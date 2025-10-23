@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
     <string name="yes">نعم</string>
@@ -13,12 +14,10 @@
     <string name="close">إغلاق</string>
     <string name="off">إيقاف</string>
     <string name="on">تشغيل</string>
-
     <!-- Tabs -->
     <string name="tab_connect">الاتصال</string>
     <string name="tab_settings">الإعدادات</string>
     <string name="tab_about">حول</string>
-
     <!-- Connect Screen -->
     <string name="connect_username_a">اكتب اسم المستخدم الخاص بك:</string>
     <string name="connect_username_b">اسم المستخدم</string>
@@ -41,7 +40,6 @@
     <string name="connect_port">المنفذ</string>
     <string name="connect_nightmodeswitch">تبديل وضع الليل/النهار.</string>
     <string name="connect_solomode">الدخول إلى وضع فردي (مشغل الفيديو فقط)</string>
-
     <!-- Room Screen -->
     <string name="room_selected_sub_error">ملف ترجمة غير صالح. الصيغ المدعومة هي: 'SRT'، 'TTML'، 'ASS'، 'SSA'، 'VTT'</string>
     <string name="room_sub_error_load_vid_first">قم بتحميل الفيديو أولاً</string>
@@ -108,7 +106,6 @@
     <string name="room_card_title_user_info">معلومات المستخدم</string>
     <string name="room_card_title_in_room_prefs">تفضيلات الغرفة</string>
     <string name="room_audio_track_not_found">لا يوجد صوت!</string>
-
     <!-- Media Directories -->
     <string name="media_directories">مجلدات الوسائط لقائمة التشغيل المشتركة</string>
     <string name="media_directories_brief">سيقوم Syncplay بالبحث في أي مجلدات وسائط تحددها هنا للعثور على اسم يتم تشغيله في قائمة تشغيل مشتركة. من الأفضل إذا قمت بتحديد مجلدات صغيرة حيث يمكن أن تتسبب عملية البحث في المشاكل وتكون بطيئة جدًا.</string>
@@ -118,7 +115,6 @@
     <string name="media_directories_add_folder">إضافة مجلد</string>
     <string name="media_directories_delete">إزالة من القائمة</string>
     <string name="media_directories_show_full_path">عرض المسار الكامل</string>
-
     <!-- Settings Categories -->
     <string name="settings_categ_general">إعدادات عامة</string>
     <string name="settings_categ_language">اللغة</string>
@@ -126,7 +122,6 @@
     <string name="settings_categ_exoplayer">Exoplayer</string>
     <string name="settings_categ_network">الشبكة</string>
     <string name="settings_categ_advanced">متقدم</string>
-
     <!-- Settings -->
     <string name="setting_night_mode_title">الوضع الليلي</string>
     <string name="setting_night_mode_summary">حدد سلوك الوضع الليلي.</string>
@@ -175,13 +170,11 @@
     <string name="setting_network_engine_netty">Netty (مستحسَن)</string>
     <string name="setting_network_engine_swift_nio">SwiftNIO (تجريبي)</string>
     <string name="setting_network_engine_ktor">Ktor (تجريبي)</string>
-
     <!-- UI Settings Categories -->
     <string name="uisetting_categ_chat_colors">ألوان الدردشة</string>
     <string name="uisetting_categ_player_settings">إعدادات المشغل</string>
     <string name="uisetting_categ_chat_properties">خصائص الدردشة</string>
     <string name="uisetting_categ_mpv">mpv</string>
-
     <!-- UI Settings -->
     <string name="uisetting_apply">تطبيق</string>
     <string name="uisetting_timestamp_title">طوابع الزمن في الدردشة</string>
@@ -246,7 +239,6 @@
     <string name="uisetting_custom_seek_front_summary">تمكين هذا سيعرض زر 'مدة التخطي' المخصص، الموجود في نافذة 'الانتقال إلى الموضع'، على الشاشة الرئيسية للاعب بين أزرار الرجوع السريع والتقديم السريع لسهولة الوصول.</string>
     <string name="uisetting_custom_seek_amount_title">مدة التخطي المخصصة</string>
     <string name="uisetting_custom_seek_amount_summary">المدة الافتراضية للتخطي هي 90 ثانية (1:30 دقيقة)، وهي مثالية للأنمي. يمكنك ضبط هذه المدة لزر التخطي المخصص هنا.</string>
-
     <!-- String templates (with placeholders) -->
     <string name="connect_button_current_engine">المحرك الحالي: %1$s</string>
     <string name="room_selected_vid">الفيديو المحدد: %1$s</string>
@@ -270,4 +262,6 @@
     <string name="room_shared_playlist_changed">غيّر %1$s اختيار القائمة</string>
     <string name="room_custom_skip_button">تخطي %1$s</string>
     <string name="media_directories_setting_summary">سيقوم Syncplay بالبحث في أي مجلدات وسائط تحددها هنا للعثور على اسم يتم تشغيله في قائمة تشغيل مشتركة.</string>
+    <string name="setting_never_show_tips_title">لا تُرني تعليمات</string>
+    <string name="setting_never_show_tips_summary">.تفعيل هذا سيمنع التعليمات من الظهور عند إقلاع التطبيق</string>
 </resources>
