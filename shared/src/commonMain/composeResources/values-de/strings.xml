@@ -1,4 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="okay">Okay</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="dont_show_again">Nicht erneut anzeigen</string>
+    <string name="play">Wiedergabe</string>
+    <string name="pause">Pause</string>
+    <string name="delete">Löschen</string>
+    <string name="confirm">Bestätigen</string>
+    <string name="done">Fertig</string>
+    <string name="close">Schließen</string>
+    <string name="off">Aus</string>
+    <string name="on">Ein</string>
+    <string name="tab_connect">Verbinden</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="tab_about">Über</string>
+    <string name="connect_username_b">Benutzername</string>
+    <string name="connect_username_c">Ein Name deiner Wahl</string>
+    <string name="connect_server_a">Syncplay-Server auswählen:</string>
+    <string name="connect_server_b">Serveradresse</string>
+    <string name="connect_button_join">Raum beitreten</string>
+    <string name="connect_port_empty_error">Port eingeben!</string>
+    <string name="connect_port">Port</string>
+    <string name="connect_solomode">Offline-Modus</string>
+    <string name="room_sub_error_load_vid_first">Video zuerst laden</string>
+    <string name="room_ready">Bereit</string>
+    <string name="room_not_ready">Nicht bereit</string>
+    <string name="room_ping_disconnected">Getrennt</string>
+    <string name="room_connection_failed">Verbindung fehlgeschlagen.</string>
+    <string name="room_tls_not_supported">Server unterstützt kein TLS</string>
+    <string name="room_sub_track_disable">Untertitel deaktivieren</string>
+    <string name="room_sub_track_notfound">Keine Untertitel gefunden!</string>
 </resources>
