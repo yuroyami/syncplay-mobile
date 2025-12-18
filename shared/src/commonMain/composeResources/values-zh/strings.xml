@@ -14,12 +14,10 @@
     <string name="close">关闭</string>
     <string name="off">关闭</string>
     <string name="on">开启</string>
-
     <!-- Tab titles -->
     <string name="tab_connect">连接</string>
     <string name="tab_settings">设置</string>
     <string name="tab_about">关于</string>
-
     <!-- Connection screen -->
     <string name="connect_username_a">输入您的用户名:</string>
     <string name="connect_username_b">用户名</string>
@@ -41,8 +39,7 @@
     <string name="connect_custom_server_password">密码(如不需要，则为空)</string>
     <string name="connect_port">端口</string>
     <string name="connect_nightmodeswitch">切换日/夜间模式。</string>
-    <string name="connect_solomode">进入单人模式（仅视频播放器）。</string>
-
+    <string name="connect_solomode">离线模式</string>
     <!-- Room screen -->
     <string name="room_selected_vid">选择的视频文件: %1$s</string>
     <string name="room_selected_sub">选择的字幕文件: %1$s</string>
@@ -57,7 +54,7 @@
     <string name="room_attempting_connect">试图连接到 %1$s:%2$s</string>
     <string name="room_connected_to_server">已连接到服务器.</string>
     <string name="room_connection_failed">未能连接到服务器.</string>
-    <string name="room_attempting_reconnection">与服务器失去连接,正在尝试重新连接…</string>
+    <string name="room_attempting_reconnection">与服务器失去连接。</string>
     <string name="room_attempting_tls">尝试建立安全连接</string>
     <string name="room_tls_supported">安全连接已建立（TLS）</string>
     <string name="room_tls_not_supported">服务器不支持 TLS</string>
@@ -129,7 +126,6 @@
     <string name="room_card_title_user_info">用户信息</string>
     <string name="room_card_title_in_room_prefs">房间偏好设置</string>
     <string name="room_custom_skip_button">跳过 %1$s</string>
-
     <!-- Media directories -->
     <string name="media_directories">共享播放列表的媒体目录</string>
     <string name="media_directories_brief">Syncplay将搜索您在这里指定的任何媒体目录，以便找到共享播放列表正在播放视频的名称. 如果指定较小的文件目录会更好，因为搜索操作可能会受限并非常慢.</string>
@@ -140,7 +136,6 @@
     <string name="media_directories_add_folder">添加文件夹</string>
     <string name="media_directories_delete">从列表中删除</string>
     <string name="media_directories_show_full_path">显示全部选项</string>
-
     <!-- Settings categories -->
     <string name="settings_categ_general">常规</string>
     <string name="settings_categ_exoplayer">Exoplayer</string>
@@ -152,7 +147,6 @@
     <string name="uisetting_categ_chat_properties">聊天属性</string>
     <string name="uisetting_categ_player_settings">视频播放器设置</string>
     <string name="uisetting_categ_mpv">mpv</string>
-
     <!-- Settings -->
     <string name="uisetting_mpv_hardware_acceleration_title">硬件加速</string>
     <string name="uisetting_mpv_hardware_acceleration_summary">禁用此选项以使用软件加速替代。</string>
@@ -192,7 +186,7 @@
     <string name="setting_ready_firsthand_title">自动将我设为已准备</string>
     <string name="setting_rewind_threshold_summary">进度过快时,倒退视频与其他人同步.</string>
     <string name="setting_rewind_threshold_title">倒退阈值</string>
-    <string name="setting_tls_summary">如果服务器支持TLS安全连接, Android将尝试通过TLS连接到它。(未提供)</string>
+    <string name="setting_tls_summary">如果服务器支持安全加密连接，Syncplay 将尝试建立它（主要是 TLS 1.3 但会回退到老版本）。如果网络引擎不支持 TLS 本设置将被忽略.</string>
     <string name="setting_tls_title">使用安全连接(TLSv1.3)[即将推出]</string>
     <string name="setting_resetdefault_title">调回默认设置</string>
     <string name="setting_resetdefault_summary">将所有内容重置为默认值(推荐)</string>
@@ -248,7 +242,7 @@
     <string name="uisetting_seek_forward_jump_title">向前跳转量（秒）</string>
     <string name="uisetting_seek_backward_jump_summary">指定向后倒带多少秒。默认为10秒。</string>
     <string name="uisetting_seek_backward_jump_title">向后跳转量（秒）</string>
-    <string name="uisetting_pip_summary">在最小化应用时播放器是否应进入窗口化画中画模式。默认为true。</string>
+    <string name="uisetting_pip_summary">最小化应用时播放器是否应进入窗口化画中画模式。默认为 true</string>
     <string name="uisetting_pip_title">画中画模式</string>
     <string name="uisetting_reconnect_interval_summary">每次连接或断开连接失败时等待多少秒进行重新连接。默认为2秒。</string>
     <string name="uisetting_reconnect_interval_title">重新连接间隔</string>
@@ -260,7 +254,6 @@
     <string name="setting_network_engine_netty">Netty（推荐）</string>
     <string name="setting_network_engine_swift_nio">SwiftNIO（实验性）</string>
     <string name="setting_network_engine_ktor">Ktor（实验性）</string>
-
     <!-- UI settings -->
     <string name="uisetting_custom_seek_front_summary">启用此功能将在主播放器屏幕上显示自定义的'跳过时长'按钮，该按钮位于快退和快进按钮之间，方便访问。</string>
     <string name="uisetting_custom_seek_front_title">在主屏幕上显示自定义跳过按钮</string>
