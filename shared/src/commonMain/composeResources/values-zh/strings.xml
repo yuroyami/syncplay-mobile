@@ -259,4 +259,7 @@
     <string name="uisetting_custom_seek_front_title">在主屏幕上显示自定义跳过按钮</string>
     <string name="uisetting_custom_seek_amount_summary">默认跳过时长为90秒（1:30分钟），适合动漫。您可以在这里调整自定义跳过按钮的时长。</string>
     <string name="uisetting_custom_seek_amount_title">自定义跳过时长</string>
+    <string name="setting_never_show_tips_title">从不显示使用小窍门</string>
+    <string name="setting_never_show_tips_summary">这会阻止在应用启动时显示使用小窍门。</string>
+    <string name="connect_button_current_engine">当前引擎：%1$s</string>
 </resources>
