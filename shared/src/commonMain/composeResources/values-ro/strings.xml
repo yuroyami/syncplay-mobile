@@ -1,3 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="yes">Da</string>
+    <string name="no">Nu</string>
+    <string name="okay">Okay</string>
+    <string name="cancel">Anulare</string>
+    <string name="dont_show_again">Nu arată din nou</string>
+    <string name="play">Redare</string>
+    <string name="pause">Pauză</string>
+    <string name="delete">Șterge</string>
+    <string name="confirm">Confirmare</string>
+    <string name="done">Terminat</string>
+    <string name="close">Închide</string>
+    <string name="off">Oprit</string>
+    <string name="on">Pornit</string>
+    <string name="tab_connect">Connectare</string>
+    <string name="tab_settings">Setări</string>
+    <string name="tab_about">Despre</string>
+    <string name="connect_username_a">Introduceți numele de utilizator:</string>
+    <string name="connect_username_b">Nume de utilizator</string>
+    <string name="connect_username_c">Un nume la alegerea ta</string>
+    <string name="connect_roomname_a">Introduceți numele camerei:</string>
+    <string name="connect_roomname_b">Numele camerei</string>
+    <string name="connect_roomname_c">Cameră unde tu și prietenii tăi vizualizați</string>
+    <string name="connect_server_a">Selectează serverul Syncplay:</string>
+    <string name="connect_server_b">Adresa serverului</string>
+    <string name="connect_server_c">Asigură-te că tu și prietenii tăi va alăturați aceluiași server.</string>
+    <string name="connect_button_join">Intrați în cameră</string>
+    <string name="connect_button_saveshortcut">Salvați configurația curentă ca scurtătură pentru pagina principală</string>
+    <string name="connect_footnote">Client Android neoficial pentru Syncplay</string>
+    <string name="connect_username_empty_error">Numele de utilizator nu trebuie să fie gol</string>
+    <string name="connect_roomname_empty_error">Numele camerei nu trebuie să fie gol</string>
+    <string name="connect_address_empty_error">Adresa serverului nu trebuie să fie goală</string>
+    <string name="connect_port_empty_error">Introdu portul!</string>
+    <string name="connect_enter_custom_server">Introdu serverul personalizat</string>
 </resources>
