@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
     <string name="yes">Oui</string>
@@ -13,12 +14,10 @@
     <string name="close">Fermer</string>
     <string name="off">Désactivé</string>
     <string name="on">Activé</string>
-
     <!-- Tabs -->
     <string name="tab_connect">Connexion</string>
     <string name="tab_settings">Paramètres</string>
     <string name="tab_about">À propos</string>
-
     <!-- Connect Screen -->
     <string name="connect_username_a">Entrez votre nom d'utilisateur :</string>
     <string name="connect_username_b">Nom d'utilisateur</string>
@@ -41,7 +40,6 @@
     <string name="connect_port">Port</string>
     <string name="connect_nightmodeswitch">Basculer entre le mode jour/nuit.</string>
     <string name="connect_solomode">Activer le mode solo (lecteur vidéo uniquement)</string>
-
     <!-- Room Screen -->
     <string name="room_selected_sub_error">Fichier de sous-titres invalide. Les formats pris en charge sont : 'SRT', 'TTML', 'ASS', 'SSA', 'VTT'</string>
     <string name="room_sub_error_load_vid_first">Chargez d'abord la vidéo</string>
@@ -101,14 +99,13 @@
     <string name="room_addmedia_online">Depuis une URL réseau</string>
     <string name="room_addmedia_online_url">Adresse URL</string>
     <string name="room_overflow_title">Plus d'options...</string>
-    <string name="room_overflow_pip">Mode image-en-image (PIP)</string>
+    <string name="room_overflow_pip">Mode image dans l\'image (PIP)</string>
     <string name="room_overflow_msghistory">Historique de chat</string>
     <string name="room_overflow_toggle_nightmode">Basculer le mode nuit</string>
     <string name="room_overflow_leave_room">Quitter la salle</string>
     <string name="room_card_title_user_info">Informations sur l'utilisateur</string>
     <string name="room_card_title_in_room_prefs">Préférences dans la salle</string>
     <string name="room_audio_track_not_found">Aucun audio trouvé !</string>
-
     <!-- Media Directories -->
     <string name="media_directories">Répertoires multimédias pour la playlist partagée</string>
     <string name="media_directories_brief">Syncplay recherchera les répertoires multimédias que vous spécifiez ici afin de trouver un nom que la playlist partagée est en train de jouer. Il est préférable de spécifier des petits répertoires, car l'opération de recherche peut être lente.</string>
@@ -118,7 +115,6 @@
     <string name="media_directories_add_folder">Ajouter un dossier</string>
     <string name="media_directories_delete">Supprimer de la liste</string>
     <string name="media_directories_show_full_path">Afficher le chemin complet</string>
-
     <!-- Settings Categories -->
     <string name="settings_categ_general">Général</string>
     <string name="settings_categ_language">Langue</string>
@@ -126,7 +122,6 @@
     <string name="settings_categ_exoplayer">Exoplayer</string>
     <string name="settings_categ_network">Réseau</string>
     <string name="settings_categ_advanced">Avancé</string>
-
     <!-- Settings -->
     <string name="setting_night_mode_title">Mode nuit</string>
     <string name="setting_night_mode_summary">Sélectionnez le comportement du mode nuit.</string>
@@ -155,7 +150,7 @@
     <string name="setting_rewind_threshold_title">Seuil de rembobinage</string>
     <string name="setting_rewind_threshold_summary">Si quelqu'un est en retard avec la valeur que vous sélectionnez ici, votre vidéo sera rembobinée pour correspondre à celle en retard.</string>
     <string name="setting_tls_title">Utiliser une connexion sécurisée (TLSv1.3) [Bientôt disponible]</string>
-    <string name="setting_tls_summary">Si un serveur prend en charge une connexion sécurisée TLS, Syncplay Android tentera de s'y connecter via TLS. (Pas encore disponible)</string>
+    <string name="setting_tls_summary">Syncplay tentera d\'établir une connexion cryptée sécurisée (principalement via TLSv1.3, mais en recourant à des versions antérieures si nécessaire) avec le serveur si celui-ci le prend en charge. Ce paramètre sera ignoré si le moteur réseau ne prend pas en charge le protocole TLS.</string>
     <string name="setting_resetdefault_title">Réinitialiser les paramètres par défaut</string>
     <string name="setting_resetdefault_summary">Réinitialisez tout à sa valeur par défaut (Recommandé)</string>
     <string name="setting_resetdefault_dialog">Êtes-vous sûr de vouloir effacer les paramètres de cet écran ?</string>
@@ -175,13 +170,11 @@
     <string name="setting_network_engine_netty">Netty (Recommandé)</string>
     <string name="setting_network_engine_swift_nio">SwiftNIO (Expérimental)</string>
     <string name="setting_network_engine_ktor">Ktor (Expérimental)</string>
-
     <!-- UI Settings Categories -->
     <string name="uisetting_categ_chat_colors">Couleurs de la discussion</string>
     <string name="uisetting_categ_player_settings">Paramètres du lecteur</string>
     <string name="uisetting_categ_chat_properties">Propriétés de la discussion</string>
     <string name="uisetting_categ_mpv">mpv</string>
-
     <!-- UI Settings -->
     <string name="uisetting_apply">APPLIQUER</string>
     <string name="uisetting_timestamp_title">Horodatages du chat</string>
@@ -246,7 +239,6 @@
     <string name="uisetting_custom_seek_front_summary">En activant cette option, le bouton de 'Période de saut' personnalisé, trouvé dans la fenêtre contextuelle 'Aller à la position', sera également affiché sur l'écran principal du lecteur entre les boutons de retour en arrière et d'avance rapide pour plus de commodité.</string>
     <string name="uisetting_custom_seek_amount_title">Durée de saut personnalisée</string>
     <string name="uisetting_custom_seek_amount_summary">La durée de saut par défaut est de 90 secondes (1:30 minute), ce qui est idéal pour les animés. Vous pouvez ajuster cette durée pour le bouton de saut personnalisé ici.</string>
-
     <!-- String templates (with placeholders) -->
     <string name="connect_button_current_engine">Moteur actuel : %1$s</string>
     <string name="room_selected_vid">Fichier vidéo sélectionné : %1$s</string>
@@ -270,4 +262,6 @@
     <string name="room_shared_playlist_changed">%1$s a changé la sélection actuelle de la playlist</string>
     <string name="room_custom_skip_button">Passer %1$s</string>
     <string name="media_directories_setting_summary">Syncplay recherchera les répertoires multimédias que vous spécifiez ici afin de trouver un nom que la playlist partagée est en train de jouer.</string>
+    <string name="setting_never_show_tips_title">Ne jamais afficher les pourboires</string>
+    <string name="setting_never_show_tips_summary">Cela empêchera les conseils de s\'afficher au lancement de l\'application.</string>
 </resources>
