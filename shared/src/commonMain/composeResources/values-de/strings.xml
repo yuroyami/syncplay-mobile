@@ -32,4 +32,25 @@
     <string name="room_tls_not_supported">Server unterstützt kein TLS</string>
     <string name="room_sub_track_disable">Untertitel deaktivieren</string>
     <string name="room_sub_track_notfound">Keine Untertitel gefunden!</string>
+    <string name="room_overflow_leave_room">Raum verlassen</string>
+    <string name="media_directories_save">Speichern &amp; Verlassen</string>
+    <string name="media_directories_add_folder">Ordner hinzufügen</string>
+    <string name="settings_categ_language">Sprache</string>
+    <string name="settings_categ_syncing">Synchronisierung</string>
+    <string name="settings_categ_exoplayer">Exoplayer</string>
+    <string name="settings_categ_network">Netzwerk</string>
+    <string name="setting_night_mode_title">Nacht Modus</string>
+    <string name="uisetting_categ_mpv">mpv</string>
+    <string name="settings_categ_general">Allgemein</string>
+    <string name="connect_roomname_a">Raumnamen eingeben:</string>
+    <string name="connect_roomname_b">Raumname</string>
+    <string name="connect_footnote">Unoffizieller Android-Client von Syncplay</string>
+    <string name="connect_username_empty_error">Benutzername darf nicht leer sein</string>
+    <string name="connect_roomname_empty_error">Raumname darf nicht leer sein</string>
+    <string name="connect_address_empty_error">Serveradresse darf nicht leer sein</string>
+    <string name="room_selected_sub_error">Ungültige Untertiteldatei. Unterstützte Formate sind: „SRT“, „TTML“, „ASS“, „SSA“, „VTT“</string>
+    <string name="room_attempting_reconnection">Die Verbindung zum Server wurde unterbrochen.</string>
+    <string name="room_file_mismatch_warning_duration">Dauer.</string>
+    <string name="room_file_mismatch_warning_size">Größe.</string>
+    <string name="room_file_mismatch_warning_name">Name.</string>
 </resources>
