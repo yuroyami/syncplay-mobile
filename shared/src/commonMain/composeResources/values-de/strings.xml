@@ -53,4 +53,5 @@
     <string name="room_file_mismatch_warning_duration">Dauer.</string>
     <string name="room_file_mismatch_warning_size">Größe.</string>
     <string name="room_file_mismatch_warning_name">Name.</string>
+    <string name="room_connected_to_server">Erfolgreich mit dem Server verbunden.</string>
 </resources>
