@@ -14,12 +14,10 @@
     <string name="close">Закрыть</string>
     <string name="off">Выкл</string>
     <string name="on">Вкл</string>
-
     <!-- Tab titles -->
     <string name="tab_connect">Подключение</string>
     <string name="tab_settings">Настройки</string>
     <string name="tab_about">О приложении</string>
-
     <!-- Connection screen -->
     <string name="connect_username_a">Введите ваше имя пользователя:</string>
     <string name="connect_username_b">Имя пользователя</string>
@@ -42,7 +40,6 @@
     <string name="connect_port">Порт</string>
     <string name="connect_nightmodeswitch">Переключить режим день/ночь</string>
     <string name="connect_solomode">Войти в режим соло (только видеоплеер)</string>
-
     <!-- Room screen -->
     <string name="room_selected_vid">Выбран видео файл: %1$s</string>
     <string name="room_selected_sub">Загружен файл субтитров: %1$s</string>
@@ -129,7 +126,6 @@
     <string name="room_card_title_user_info">Сведения о пользователе</string>
     <string name="room_card_title_in_room_prefs">Настройки комнаты</string>
     <string name="room_custom_skip_button">Пропустить %1$s</string>
-
     <!-- Media directories -->
     <string name="media_directories">Папки с медиа для общего списка воспроизведения</string>
     <string name="media_directories_brief">Syncplay будет производить поиск среди любых папок с медиа указанных вами тут, чтобы найти название, которое воспроизводится в общем списке воспроизведения. Желательно указывать небольшие папки, так как операция поиска может вызвать задержки и быть очень медленной.</string>
@@ -140,7 +136,6 @@
     <string name="media_directories_add_folder">Добавить папку</string>
     <string name="media_directories_delete">Удалить из списка</string>
     <string name="media_directories_show_full_path">Показывать полный путь</string>
-
     <!-- Settings categories -->
     <string name="settings_categ_general">Общие</string>
     <string name="settings_categ_exoplayer">Exoplayer</string>
@@ -152,7 +147,6 @@
     <string name="uisetting_categ_chat_properties">Свойства чата</string>
     <string name="uisetting_categ_player_settings">Настройки видеоплеера</string>
     <string name="uisetting_categ_mpv">mpv</string>
-
     <!-- Settings -->
     <string name="uisetting_mpv_hardware_acceleration_title">Аппаратное ускорение</string>
     <string name="uisetting_mpv_hardware_acceleration_summary">Отключите это чтобы использовать вместо этого программное ускорение.</string>
@@ -260,10 +254,12 @@
     <string name="setting_network_engine_netty">Netty (Рекомендуется)</string>
     <string name="setting_network_engine_swift_nio">SwiftNIO (Экспериментальный)</string>
     <string name="setting_network_engine_ktor">Ktor (Экспериментальный)</string>
-
     <!-- UI settings -->
     <string name="uisetting_custom_seek_front_summary">Включение этой опции покажет кнопку 'Период пропуска', находящуюся в всплывающем окне 'Перейти к позиции', на главном экране плеера между кнопками перемотки назад и вперед для удобства доступа.</string>
     <string name="uisetting_custom_seek_front_title">Показать кнопку пропуска на главном экране</string>
     <string name="uisetting_custom_seek_amount_summary">По умолчанию продолжительность пропуска составляет 90 секунд (1:30 минуты), что идеально для аниме. Вы можете настроить эту продолжительность для кнопки пропуска здесь.</string>
     <string name="uisetting_custom_seek_amount_title">Продолжительность пропуска</string>
+    <string name="setting_never_show_tips_title">Не показывать подсказки</string>
+    <string name="setting_never_show_tips_summary">Эта настройка предотвращает показ подсказок при запуске приложения.</string>
+    <string name="connect_button_current_engine">Текущий движок: %1$s</string>
 </resources>
