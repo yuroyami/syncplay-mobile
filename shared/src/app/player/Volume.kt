@@ -66,7 +66,7 @@ class VolumeController(private val player: PlayerImpl) {
     /** The ladder position, 0 to [VolumeLadder.max]: the base, or the gain once the base is full. */
     fun current(): Int {
         val ladder = ladder
-        val gain = if (ladder.hasGain) player.getGain() else VolumeLadder.BASE_MAX
+        val gain = if (ladder.hasGain) getGain() else VolumeLadder.BASE_MAX
         if (gain > VolumeLadder.BASE_MAX) return gain.coerceAtMost(ladder.max)
         return base(ladder).coerceIn(0, VolumeLadder.BASE_MAX)
     }
@@ -76,27 +76,41 @@ class VolumeController(private val player: PlayerImpl) {
         val ladder = ladder
         val target = percent.coerceIn(0, ladder.max)
         if (target <= VolumeLadder.BASE_MAX) {
-            if (ladder.hasGain) player.setGain(VolumeLadder.BASE_MAX)
+            if (ladder.hasGain) setGain(VolumeLadder.BASE_MAX)
             setBase(ladder, target)
         } else {
             setBase(ladder, VolumeLadder.BASE_MAX)
-            player.setGain(target)
+            setGain(target)
         }
     }
 
+    // While the talk button silences the movie, engine writes wait in the silence until release.
+    private val silence get() = player.playerManager.movieSilence
+
+    private fun getGain(): Int =
+        if (silence.active) silence.engineRead().coerceAtLeast(VolumeLadder.BASE_MAX) else player.getGain()
+
+    private fun setGain(percent: Int) {
+        if (silence.active) silence.engineWrite(percent) else player.setGain(percent)
+    }
+
+    private fun setEngineVolume(percent: Int) {
+        if (silence.active) silence.engineWrite(percent) else player.setEngineVolume(percent)
+    }
+
     private fun base(ladder: VolumeLadder): Int {
-        if (!ladder.deviceOwnsBase) return player.getEngineVolume()
+        if (!ladder.deviceOwnsBase) return if (silence.active) silence.engineRead() else player.getEngineVolume()
         val steps = ladder.deviceSteps.coerceAtLeast(1)
         return platformCallback.getDeviceVolume() * VolumeLadder.BASE_MAX / steps
     }
 
     private fun setBase(ladder: VolumeLadder, percent: Int) {
         if (!ladder.deviceOwnsBase) {
-            player.setEngineVolume(percent)
+            setEngineVolume(percent)
             return
         }
         // The engine's own output stays at full, so only the device volume changes what is heard.
-        player.setEngineVolume(VolumeLadder.BASE_MAX)
+        setEngineVolume(VolumeLadder.BASE_MAX)
         val steps = ladder.deviceSteps.coerceAtLeast(1)
         platformCallback.setDeviceVolume((percent * steps + VolumeLadder.BASE_MAX / 2) / VolumeLadder.BASE_MAX)
     }

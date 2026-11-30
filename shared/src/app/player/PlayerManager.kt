@@ -8,6 +8,8 @@ import app.player.models.TrackChoices
 import app.room.RoomViewmodel
 import app.utils.generateTimestampMillis
 import app.utils.platformCallback
+import app.voice.MovieSilence
+import app.voice.engineOutput
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.GlobalScope
@@ -26,6 +28,10 @@ import kotlin.concurrent.Volatile
 class PlayerManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
 
     lateinit var player: PlayerImpl
+
+    /** Silences the current engine while the user talks. The volume control goes through it. */
+    val movieSilence = MovieSilence { if (::player.isInitialized) player.engineOutput() else null }
+
     val isPlayerReady = MutableStateFlow(false)
     val media = MutableStateFlow<MediaFile?>(null)
 
