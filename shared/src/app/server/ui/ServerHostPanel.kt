@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +60,11 @@ import app.uicomponents.controls.Tag
 import app.uicomponents.controls.Text
 import app.uicomponents.controls.FontSizeRange
 import app.uicomponents.controls.Tone
+import app.utils.LocalNetworkAccess
 import app.utils.Platform
 import app.utils.platform
 import app.utils.platformCallback
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -86,6 +89,8 @@ fun ServerHostPanel(modifier: Modifier = Modifier) {
     val starting = status == ServerStatus.Starting
     val port by SERVER_PORT.watchPref()
     var errorsOnly by remember { mutableStateOf(false) }
+    val localNetworkBlocked by LocalNetworkAccess.blocked.collectAsState()
+    val scope = rememberCoroutineScope()
     val logs = ServerHostSession.serverLogs
     val shown = (if (errorsOnly) logs.filter { it.level == ServerLogLevel.Error } else logs.toList()).takeLast(LOG_LINES_SHOWN)
 
@@ -100,6 +105,14 @@ fun ServerHostPanel(modifier: Modifier = Modifier) {
             ServerHostSession.tlsFingerprint.value?.let { FingerprintBlock(it) }
         }
         StatusRow(status, clients, detail)
+        if (running && localNetworkBlocked) {
+            Text(
+                text = strings.serverHostLocalNetworkBlocked,
+                style = Type.note,
+                color = p.warn,
+                modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight),
+            )
+        }
         if (platform == Platform.IOS && running) {
             Text(
                 text = strings.serverHostIosPaused,
@@ -112,7 +125,13 @@ fun ServerHostPanel(modifier: Modifier = Modifier) {
             if (running) {
                 DestructiveAction(strings.serverHostStop, onClick = { ServerHostSession.stopServer() }, modifier = Modifier.fillMaxWidth())
             } else {
-                PrimaryAction(strings.serverHostStart, onClick = { ServerHostSession.startServer() }, modifier = Modifier.fillMaxWidth(), waiting = starting)
+                PrimaryAction(strings.serverHostStart, onClick = {
+                    // The server starts after a refusal too. The note below then says who cannot join.
+                    scope.launch {
+                        LocalNetworkAccess.ensure(LocalNetworkAccess.Purpose.Host)
+                        ServerHostSession.startServer()
+                    }
+                }, modifier = Modifier.fillMaxWidth(), waiting = starting)
             }
         }
         val editable = !running && !starting

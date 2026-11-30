@@ -28,6 +28,15 @@
     <string name="room_tv_videos_permission">Synkplay needs permission to list the videos on this device.</string>
     <string name="room_tv_videos_empty_hint">Copy a video onto this device, then open this list again.</string>
     <string name="room_tv_videos_allow">Allow access</string>
+    <!-- Local network: Android 17 asks for a permission that it names "Nearby devices". -->
+    <string name="local_network_title">Local network access</string>
+    <string name="local_network_join">This server is on your local network. From Android 17, Synkplay needs the \u201CNearby devices\u201D permission to reach it.</string>
+    <string name="local_network_host">From Android 17, Synkplay needs the \u201CNearby devices\u201D permission so that people on the same network can join your server.</string>
+    <string name="local_network_media">This link is on your local network. From Android 17, Synkplay needs the \u201CNearby devices\u201D permission to open it.</string>
+    <string name="local_network_next">Android asks you next. Synkplay uses the permission for the local network only.</string>
+    <string name="local_network_continue">Continue</string>
+    <string name="local_network_refused">Android blocks the local network for Synkplay. To allow it, open the system settings of Synkplay, then Permissions, and allow \u201CNearby devices\u201D.</string>
+    <string name="local_network_open_settings">Open settings</string>
 
     <!-- Home Screen -->
     <string name="connect_username">Username</string>
@@ -155,10 +164,12 @@
     <string name="room_connection_failed_name">Connection with server failed. The server name was not found.</string>
     <string name="room_connection_failed_refused">Connection with server failed. The server refused the connection.</string>
     <string name="room_connection_failed_timeout">Connection with server failed. The server did not answer in time.</string>
+    <string name="room_connection_failed_local_network">Connection with server failed. Android blocks the local network for Synkplay. Allow \u201CNearby devices\u201D for Synkplay in the system settings.</string>
     <string name="room_status_failure_name">Name not found</string>
     <string name="room_status_failure_refused">Refused</string>
     <string name="room_status_failure_timeout">No answer</string>
     <string name="room_status_failure_tls">Secure connection failed</string>
+    <string name="room_status_failure_local_network">Local network blocked</string>
     <string name="room_server_timeout">Connection with server timed out</string>
     <string name="room_attempting_reconnection">Connection with server lost, attempting to reconnect</string>
     <!-- Shown once after the server refused the connection, for example on a wrong password. The app does not try again. -->
@@ -759,6 +770,7 @@
     <string name="server_host_port_taken">Port %1$d is taken</string>
     <string name="server_host_log_errors_only">Errors only</string>
     <string name="server_host_ios_paused">Hosting pauses while the app is in the background.</string>
+    <string name="server_host_local_network_blocked">Android blocks the local network for Synkplay, so people on the same network cannot join. Allow \u201CNearby devices\u201D for Synkplay in the system settings.</string>
     <string name="server_host_config">Configuration</string>
     <string name="server_host_password_detail">Stored as typed, like the join password.</string>
     <!-- Home (design overhaul) -->

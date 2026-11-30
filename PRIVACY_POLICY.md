@@ -145,6 +145,10 @@ None of these permissions sends data anywhere beyond what this policy lists.
   The app declares this permission for every device, so the store listing shows it for phones too.
 - **Local network** (iOS): the app uses it when you host a server, so that devices on your network
   can join that server.
+- **Nearby devices** (Android 17 and newer): this is the name that Android gives to access to
+  your local network. The app asks when you join a server on your network, when you host a
+  server, or when you play a link to a device on your network. It uses the permission for
+  nothing else.
 - **Network access and background services** (Android, granted at install): the app uses them for
   the connection to the room, for playback, and for a server that you host.
 

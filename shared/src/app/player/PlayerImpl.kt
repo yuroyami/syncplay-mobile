@@ -24,6 +24,7 @@ import app.protocol.WireMessage
 import app.room.toFileData
 import app.room.OSDCategory
 import app.room.RoomViewmodel
+import app.utils.LocalNetworkAccess
 import app.utils.LogRedactor
 import app.utils.Platform
 import app.utils.ccExs
@@ -32,6 +33,7 @@ import app.utils.ioDispatcher
 import app.utils.loggy
 import app.utils.platform
 import app.utils.platformFileAt
+import app.utils.urlHost
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.startAccessingSecurityScopedResource
 import io.github.vinceglb.filekit.stopAccessingSecurityScopedResource
@@ -380,7 +382,14 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
      *  Each client resolves the URL itself, at load time. The shared playlist (the file list that
      *  everyone in the room follows) keeps the original page URL. YouTube stream URLs are tied to
      *  one IP address and expire, so they do not work for the other clients in the room. */
-    suspend fun injectVideoURL(url: String, onInstalled: (MediaFile) -> Unit = {}) = inject(
+    suspend fun injectVideoURL(url: String, onInstalled: (MediaFile) -> Unit = {}) {
+        // A link to a device on the local network needs the person's permission on Android 17.
+        val open = urlHost(url)?.let { LocalNetworkAccess.ensure(LocalNetworkAccess.Purpose.Media, it) } ?: true
+        if (!open) viewmodel.dispatchWarning { Localization.strings.localNetworkRefused }
+        injectResolved(url, onInstalled)
+    }
+
+    private suspend fun injectResolved(url: String, onInstalled: (MediaFile) -> Unit) = inject(
         source = url,
         onInstalled = onInstalled,
         toMedia = { input ->

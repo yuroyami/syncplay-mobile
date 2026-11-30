@@ -41,11 +41,14 @@ import app.preferences.Preferences.SUBTITLE_SIZE
 import app.preferences.value
 import app.room.RoomViewmodel
 import android.view.WindowManager
+import app.utils.AndroidLocalNetworkGate
+import app.utils.LocalNetworkAccess
 import app.utils.appResource
 import app.utils.applyActivityUiProperties
 import app.utils.bindWatchdog
 import app.utils.isTelevision
 import app.utils.changeLanguage
+import app.utils.localNetworkAnswer
 import app.utils.loggy
 import app.utils.maskHiddenSystemBars
 import app.utils.reportTopCutouts
@@ -108,6 +111,7 @@ class SyncplayActivity : ComponentActivity() {
         /** Connects the shared code to this platform. The callback holds this Activity weakly:
          * the callback outlives the Activity, which is recreated on a theme or font-size change. */
         platformCallback = AndroidPlatformCallback(WeakReference(this))
+        LocalNetworkAccess.systemGate = AndroidLocalNetworkGate(WeakReference(this))
 
         /* Android 13 and later list the app in the system's per-app language setting. That
          * setting and the in-app one stay one value. */
@@ -430,6 +434,8 @@ class SyncplayActivity : ComponentActivity() {
     /** Reapplies the track choices in the foreground, so the player does not forget them. */
     override fun onResume() {
         super.onResume()
+        // The person may have changed the permission in the system settings.
+        LocalNetworkAccess.refresh()
         lifecycleScope.launch {
             val room = roomViewmodel ?: return@launch
             if (room.playerManager.isPlayerReady.value) room.player.reapplyTrackChoices()
@@ -531,6 +537,17 @@ class SyncplayActivity : ComponentActivity() {
     private var notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
+
+    /**
+     * The system's question about the local network. The answer goes to the process, not to this
+     * Activity, because Android can recreate the Activity while the question shows.
+     */
+    internal val localNetworkLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        localNetworkAnswer?.complete(Unit)
+        localNetworkAnswer = null
+    }
 
     /**
      * The caller's result callback for the system file picker. launchSystemFilePicker stores

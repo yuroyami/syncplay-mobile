@@ -30,6 +30,7 @@ import app.room.OSDCategory
 import app.room.RoomViewmodel
 import app.room.models.isolated
 import app.room.toFileData
+import app.utils.LocalNetworkAccess
 import app.utils.SyncClock
 import app.utils.loggy
 import app.utils.platformCallback
@@ -417,7 +418,11 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
         loggy("SYNCPLAY Protocol: Connection failed :/ ${reason ?: ""}")
         // The room is asking whether to trust the server's certificate. A retry would only ask again.
         if (network.untrustedCertificate.value != null) return
-        if (reason != null) network.lastFailure.value = reason
+        // Android blocks the local network without an error, so the dial only times out. The
+        // person may have granted the permission since the room opened, so the block is read again.
+        val blocked = session.localNetworkBlocksServer && LocalNetworkAccess.blockedNow
+        val why = if (blocked) ConnectionFailure.LocalNetwork else reason
+        if (why != null) network.lastFailure.value = why
 
         hapticIf(HAPTIC_ON_CONNECTION)
         protocol.stopChannelHealthMonitoring()
@@ -427,10 +432,11 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
         viewmodel.playlistManager.noteConnectionLost()
         val osdMessage: suspend () -> String = {
             val s = Localization.strings
-            when (reason) {
+            when (why) {
                 ConnectionFailure.NameNotFound -> s.roomConnectionFailedName
                 ConnectionFailure.Refused -> s.roomConnectionFailedRefused
                 ConnectionFailure.TimedOut -> s.roomConnectionFailedTimeout
+                ConnectionFailure.LocalNetwork -> s.roomConnectionFailedLocalNetwork
                 // The encryption failure already said its reason in its own notice.
                 ConnectionFailure.Encryption, null -> s.roomConnectionFailed
             }

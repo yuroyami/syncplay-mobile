@@ -28,6 +28,7 @@ import app.preferences.watchPref
 import app.preferences.datastoreStateFlow
 import app.preferences.settings.SettingsScreenUI
 import app.uicomponents.GlassBackdrop
+import app.uicomponents.LocalNetworkNotice
 import app.uicomponents.messagePalette
 import app.utils.createWeakRef
 import app.home.HomeScreenUI
@@ -222,6 +223,7 @@ fun AdamScreen(onGlobalViewmodel: (SyncplayViewmodel) -> Unit) {
                 }
                 )
             }
+            LocalNetworkNotice()
         }
         }
         }

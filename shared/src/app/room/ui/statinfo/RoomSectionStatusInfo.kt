@@ -127,6 +127,7 @@ private fun roomStatus(): RoomStatus {
         ConnectionFailure.Refused -> strings.roomStatusFailureRefused
         ConnectionFailure.TimedOut -> strings.roomStatusFailureTimeout
         ConnectionFailure.Encryption -> strings.roomStatusFailureTls
+        ConnectionFailure.LocalNetwork -> strings.roomStatusFailureLocalNetwork
         null -> null
     }
     val state = when (connectionState) {

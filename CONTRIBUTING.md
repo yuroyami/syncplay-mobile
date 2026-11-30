@@ -831,6 +831,9 @@ string through them.
     that turns it on goes through `VisualizerNotice`, and the drawing sits in `AfterVisualizerNotice`.
   - It follows Reduce motion, the app's switch or the platform setting, through
     `AudioVizState.reducedMotion`. That takes its flashes away.
+- Android 17 blocks every address on the device's Wi-Fi or Ethernet network until the person
+  grants `ACCESS_LOCAL_NETWORK`, and a blocked connection only times out. Call
+  `LocalNetworkAccess.ensure` before new code reaches an address that can be on that network.
 - On Android, KitePlayer opens a picked file by its real path when it can, and otherwise through
   the `fd:` protocol. Never reopen a descriptor through `/proc/self/fd`, because real devices refuse
   it.

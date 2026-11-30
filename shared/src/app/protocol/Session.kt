@@ -29,6 +29,12 @@ class Session(val protocol: ProtocolManager) {
      * the address it answered on when the app was built, for a network whose DNS is broken.
      */
     var fallbackHost: String? = null
+
+    /**
+     * True when the system blocked the way to [serverHost] as the room opened: Android 17 blocks
+     * an address on the local network until the person grants a permission.
+     */
+    var localNetworkBlocksServer: Boolean = false
     var currentUsername: String = "Anonymous${(1000..9999).random()}"
     var currentRoom: String = "roomname"
     var currentPassword: String = ""

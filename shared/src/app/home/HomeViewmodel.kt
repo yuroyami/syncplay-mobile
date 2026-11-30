@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.Screen
 import app.home.components.UpdateCheckController
+import app.protocol.resolveServerEndpoint
 import app.uicomponents.DroppedMedia
 import app.uicomponents.frames.NoticeQueue
 import app.uicomponents.frames.NoticeSeverity
+import app.utils.LocalNetworkAccess
 import app.utils.ioDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,6 +27,9 @@ class HomeViewmodel(val backStack: SnapshotStateList<Screen>) : ViewModel() {
      * the saved join reaches its recent rooms.
      */
     suspend fun joinRoom(joinConfig: JoinConfig?, startMedia: DroppedMedia? = null) {
+        // Asked here, before the room covers the screen. A refusal does not stop the join: the
+        // room says why its connection fails.
+        joinConfig?.let { LocalNetworkAccess.ensure(LocalNetworkAccess.Purpose.Join, resolveServerEndpoint(it.ip).dialHost) }
         withContext(Dispatchers.Main) { backStack.add(Screen.Room(joinConfig, startMedia)) }
         withContext(ioDispatcher) { joinConfig?.save() }
     }

@@ -15,6 +15,9 @@ enum class ConnectionFailure {
 
     /** The connection opened, and the secure connection on top of it failed. */
     Encryption,
+
+    /** The server is on the local network, and the system blocks that network for the app. */
+    LocalNetwork,
 }
 
 /**

@@ -30,6 +30,7 @@ import app.utils.availablePlatformPlayerEngines
 import app.utils.instantiateNetworkManager
 import app.uicomponents.frames.NoticeQueue
 import app.uicomponents.frames.NoticeSeverity
+import app.utils.LocalNetworkAccess
 import app.utils.LogRedactor
 import app.utils.ioDispatcher
 import app.utils.loggy
@@ -191,6 +192,7 @@ class RoomViewmodel(
                     session.tlsPeerHost = endpoint.certificateHost
                     session.serverHost = endpoint.dialHost
                     session.fallbackHost = endpoint.fallbackDialHost
+                    session.localNetworkBlocksServer = LocalNetworkAccess.blocks(endpoint.dialHost)
                     session.serverPort = joinConfig.port
                     session.currentUsername = joinConfig.user
                     session.currentRoom = joinConfig.room
