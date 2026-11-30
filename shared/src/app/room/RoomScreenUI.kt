@@ -1,5 +1,6 @@
 package app.room
 
+import app.voice.lab.VoiceLabHost
 import app.room.ui.chat.LocalChatMediaSize
 import app.room.ui.chat.chatMediaCellSize
 
@@ -309,6 +310,7 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
 
         LeaveRoomAsk(viewmodel)
         ManagedRoomModal()
+        VoiceLabHost()
         UntrustedUrlAsk(viewmodel)
         CertificateAsk(viewmodel)
         MissingFileAsk(viewmodel)

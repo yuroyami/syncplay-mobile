@@ -15,14 +15,17 @@ import io.github.yuroyami.kiteaudio.output.AudioOutput
 import io.github.yuroyami.kiteaudio.output.AudioOutputEvent
 import io.github.yuroyami.kiteaudio.output.openAudioOutput
 import io.ktor.network.selector.SelectorManager
+import io.ktor.network.sockets.BoundDatagramSocket
 import io.ktor.network.sockets.Datagram
 import io.ktor.network.sockets.InetSocketAddress
 import io.ktor.network.sockets.aSocket
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.io.Buffer
@@ -31,6 +34,8 @@ import kotlin.concurrent.Volatile
 
 private const val FRAME = 960
 private const val SAMPLE_RATE = 48_000
+private const val BIND_TRIES = 10
+private const val BIND_RETRY_MS = 50L
 
 /** Opus at 32 kbit/s, mono, 20 ms. The complexity can change between two frames. */
 class KiteLabCodec(complexity: Int = 10) : LabCodec {
@@ -192,13 +197,21 @@ class UdpLabPipe(
     private val selector = SelectorManager(ioDispatcher)
     private val queue = Channel<ByteArray>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
+    // Closed directly in close(), so a new pipe can bind the same port at once.
+    @Volatile
+    private var socket: BoundDatagramSocket? = null
+
+    @Volatile
+    private var closed = false
+
     init {
         val remote = InetSocketAddress(remoteHost, remotePort)
         scope.launch {
-            val socket = try {
-                aSocket(selector).udp().bind("0.0.0.0", localPort)
-            } catch (e: Exception) {
-                onStatus("UDP port $localPort did not open: ${e.message}")
+            val socket = bind(localPort) ?: return@launch
+            this@UdpLabPipe.socket = socket
+            // A close during the bind must still free the port.
+            if (closed) {
+                socket.close()
                 return@launch
             }
             onStatus("Listening on UDP port $localPort, sending to $remoteHost:$remotePort")
@@ -223,9 +236,26 @@ class UdpLabPipe(
         queue.trySend(packet.copyOf(length))
     }
 
+    // The pipe before this one can still hold the port for a moment while it closes.
+    private suspend fun bind(port: Int): BoundDatagramSocket? {
+        repeat(BIND_TRIES) { attempt ->
+            try {
+                return aSocket(selector).udp().bind("0.0.0.0", port)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (attempt == BIND_TRIES - 1) onStatus("UDP port $port did not open: ${e.message}") else delay(BIND_RETRY_MS)
+            }
+        }
+        return null
+    }
+
     override fun close() {
+        closed = true
         onPacket = null
         queue.close()
+        socket?.close()
+        socket = null
         scope.cancel()
         selector.close()
     }

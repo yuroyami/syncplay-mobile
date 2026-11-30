@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
@@ -89,6 +90,8 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     val visibleHUD = MutableStateFlow(true)
     /** Whether the managed room dialog is open. The user picks create or identify inside it. */
     val managedRoom = MutableStateFlow(false)
+    /** Whether the voice lab is open. It lives here, so the lab stays open while the HUD hides. */
+    val voiceLab = MutableStateFlow(false)
 
     val tabCardUserInfo = MutableStateFlow(false)
     val tabCardSharedPlaylist = MutableStateFlow(false)
@@ -269,6 +272,9 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
 
     /** False while the room is not on screen. Picture-in-picture counts as on screen. */
     val visible: Boolean get() = visibleState.value
+
+    /** [visible] as a flow, for a screen that must react when the room leaves the screen. */
+    val onScreen: StateFlow<Boolean> = visibleState
 
     /** True while this device holds its playback: it stays paused, reports the room's position and takes no corrections. */
     val isHeld: Boolean get() = holds.held

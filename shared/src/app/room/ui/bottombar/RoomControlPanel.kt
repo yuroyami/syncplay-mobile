@@ -13,6 +13,7 @@ import app.room.RoomViewmodel
 import app.room.ui.tabs.PageRow
 import app.uicomponents.frames.PanelFrame
 import kotlinx.coroutines.CoroutineScope
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.VideoSettings
@@ -69,6 +70,8 @@ import app.uicomponents.LocalIsTelevision
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import app.uicomponents.controls.GlyphButton
+import app.utils.Platform
+import app.utils.platform
 import app.uicomponents.controls.SecondaryAction
 import app.uicomponents.frames.Modal
 import app.uicomponents.frames.ModalSize
@@ -149,6 +152,10 @@ private class ControlActions(
 
     /* The gesture switches are here, not in settings, so they can change during playback. */
     fun gestures() = ui.toggleGestures()
+
+    fun voiceLab() {
+        ui.voiceLab.value = true
+    }
 
     fun tracks() {
         if (ui.tabCardTracks.value) {
@@ -238,6 +245,11 @@ fun RoomControlPanelCard(modifier: Modifier) {
         GlyphButton(Icons.Filled.TouchApp, name = strings.roomGesturesPanelTitle, size = Space.glyphLarge, onClick = actions::gestures)
 
         GlyphButton(Icons.Filled.Subtitles, name = strings.roomTracks, size = Space.glyphLarge, onClick = actions::tracks)
+
+        // A test tool of the voice branch. The web app has no microphone path for it.
+        if (platform != Platform.Web) {
+            GlyphButton(Icons.Filled.Mic, name = VOICE_LAB, size = Space.glyphLarge, onClick = actions::voiceLab)
+        }
     }
 
     UndoSeekAsk(actions)
@@ -274,6 +286,7 @@ fun RoomControlsPage(modifier: Modifier, shape: Shape) {
             PageRow(Icons.Filled.AspectRatio, strings.roomAspectRatio, onClick = actions::aspectRatio)
         }
         PageRow(Icons.Filled.TouchApp, strings.roomGesturesPanelTitle, opens = true, onClick = actions::gestures)
+        if (platform != Platform.Web) PageRow(Icons.Filled.Mic, VOICE_LAB, opens = true, onClick = actions::voiceLab)
         if (viewmodel.player.supportsChapters && chapters.isNotEmpty()) {
             PageRow(Icons.Filled.FormatListNumbered, strings.roomChapters, value = chapters.size.toString(), opens = true) {
                 showChapters = true
@@ -283,6 +296,9 @@ fun RoomControlsPage(modifier: Modifier, shape: Shape) {
     UndoSeekAsk(actions)
     ChaptersModal(open = showChapters, onDismiss = { showChapters = false })
 }
+
+/** The voice lab is a test tool that never ships, so its name is not in the translation files. */
+private const val VOICE_LAB = "Voice lab"
 
 /** The undo icon in a normal 48dp key, with the return time as a small badge under it. */
 @Composable
