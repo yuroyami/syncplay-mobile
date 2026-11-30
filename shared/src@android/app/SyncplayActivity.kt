@@ -43,6 +43,8 @@ import app.room.RoomViewmodel
 import android.view.WindowManager
 import app.utils.AndroidLocalNetworkGate
 import app.utils.LocalNetworkAccess
+import app.voice.microphoneAnswer
+import app.voice.microphoneHost
 import app.utils.appResource
 import app.utils.applyActivityUiProperties
 import app.utils.bindWatchdog
@@ -112,6 +114,7 @@ class SyncplayActivity : ComponentActivity() {
          * the callback outlives the Activity, which is recreated on a theme or font-size change. */
         platformCallback = AndroidPlatformCallback(WeakReference(this))
         LocalNetworkAccess.systemGate = AndroidLocalNetworkGate(WeakReference(this))
+        microphoneHost = WeakReference(this)
 
         /* Android 13 and later list the app in the system's per-app language setting. That
          * setting and the in-app one stay one value. */
@@ -537,6 +540,14 @@ class SyncplayActivity : ComponentActivity() {
     private var notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
+
+    /** The system's question about the microphone. Like the local network one, the answer goes to the process. */
+    internal val microphoneLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        microphoneAnswer?.complete(Unit)
+        microphoneAnswer = null
+    }
 
     /**
      * The system's question about the local network. The answer goes to the process, not to this

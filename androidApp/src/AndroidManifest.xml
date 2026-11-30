@@ -9,6 +9,8 @@
     <!-- Android 17 blocks the Wi-Fi network of the device without this runtime permission: a
          server on the same network, the people who join a hosted server, and a media link. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Voice: the microphone. A television without one must still install the app. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -24,6 +26,7 @@
     <!-- Android TV: touchscreen and leanback are optional, so the app runs on phones and TVs -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
         android:banner="@drawable/tv_banner"
