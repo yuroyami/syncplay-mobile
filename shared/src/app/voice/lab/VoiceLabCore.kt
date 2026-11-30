@@ -155,6 +155,7 @@ class VoiceLabCore(
     fun close() {
         leaveScreen()
         ticker.cancel()
+        capture.close()
         playout.stop()
         pipe.onPacket = null
         pipe.close()

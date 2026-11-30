@@ -8,6 +8,9 @@ repositories:
   # NewPipe Extractor (YouTube stream resolution) is published only on JitPack.
   - id: jitpack
     url: https://jitpack.io
+  # KiteAudio 0.4.0 for the voice lab. This branch needs it until that version is on Maven
+  # Central. Build with KOTLIN_CLI_JAVA_OPTIONS=-Dmaven.repo.local=<folder that holds it>.
+  - url: mavenLocal
 
 settings:
   kotlin:

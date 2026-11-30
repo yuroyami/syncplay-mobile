@@ -70,6 +70,10 @@ dependencies@nonWeb:
   - $libs.kiteplayer.compose
   - $libs.kiteplayer.audioviz
   - $libs.kiteplayer.network
+  # KiteAudio for the voice lab: Opus packets, the speaker and the microphone
+  - $libs.kiteaudio.codec
+  - $libs.kiteaudio.output
+  - $libs.kiteaudio.input
 
 dependencies@wasmJs:
   # The browser HTTP engine

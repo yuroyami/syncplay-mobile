@@ -19,6 +19,9 @@ interface LabCodec {
 interface LabCapture {
     fun start(source: MicSource, onFrame: (FloatArray) -> Unit)
     fun stop()
+
+    /** Frees the microphone for good. */
+    fun close() {}
 }
 
 /** The speaker side. [start] asks for one 960-sample frame each 20 ms on the audio thread. */

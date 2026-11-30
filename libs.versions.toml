@@ -51,6 +51,8 @@ newpipeExtractor = "v0.27.1"
 
 # Resolved from Maven Central.
 kiteplayer = "0.4.0"
+# The voice lab. 0.4.0 is not on Maven Central yet, see common.module-template.yaml.
+kiteaudio = "0.4.0"
 aboutlibraries = "15.3.0"
 # libmpv for Android. Its artifacts come from a static Maven repository on GitHub Pages, not
 # from Central. shared/module.yaml adds that repository.
@@ -139,6 +141,9 @@ kiteplayer-compose = { module = "io.github.yuroyami:kiteplayer-compose", version
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }
 kiteplayer-audioviz = { module = "io.github.yuroyami:kiteplayer-audioviz", version.ref = "kiteplayer" }
 kiteplayer-network = { module = "io.github.yuroyami:kiteplayer-network", version.ref = "kiteplayer" }
+kiteaudio-codec = { module = "io.github.yuroyami:kiteaudio-codec", version.ref = "kiteaudio" }
+kiteaudio-output = { module = "io.github.yuroyami:kiteaudio-output", version.ref = "kiteaudio" }
+kiteaudio-input = { module = "io.github.yuroyami:kiteaudio-input", version.ref = "kiteaudio" }
 libmpvkt = { module = "io.github.yuroyami:libmpvkt", version.ref = "libmpvkt" }
 libmpvkt-view = { module = "io.github.yuroyami:libmpvkt-view", version.ref = "libmpvkt" }
 newpipe-extractor = { module = "com.github.TeamNewPipe:NewPipeExtractor", version.ref = "newpipeExtractor" }
