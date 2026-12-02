@@ -1,0 +1,9 @@
+When you join the same room again, it opens with the cards and panels that you left open.
+
+Android 17: the app now asks for the local network permission before it joins or hosts a server on your own network. Before, such a connection timed out.
+
+Android TV: the first arrow press lands on the main key, such as Join room.
+
+Fixed a crash when a command reached KitePlayer after it had closed.
+
+GIFs and stickers use a new decoder. Compose and ExoPlayer are updated.

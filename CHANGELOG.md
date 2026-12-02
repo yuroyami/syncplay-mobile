@@ -2,6 +2,23 @@
 
 Written for people who use the app. The full engineering history is in the commit log.
 
+## 0.27.1
+
+- When you join the same room again, the room opens with the cards and panels that you left open, such as the shared playlist or the room settings. The app remembers the last room only, and keeps it when the app restarts. Any other room opens with the user info card, as before. This needs "Remember joining info" to be on.
+- Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
+- KitePlayer: the app no longer crashes when a play, pause or seek reaches the player after it has closed.
+- iOS: a GIF or sticker no longer flashes white when the chat hides and shows again.
+- iOS: picture-in-picture with KitePlayer now frees its last picture when it closes.
+- iOS: YouTube links no longer play. The iOS app plays a file from the device, or a link that points directly at a media file or stream. Android and desktop still play page links.
+- iOS: "Check for updates" is removed from About. The App Store and AltStore bring the updates.
+- Android TV and desktop: the first arrow press of a remote or a keyboard now lands on the main key: Join room on the home screen, and the add key or the play key in a room. The home screen no longer starts with the cursor in Username.
+
+### Dependency Updates:
+- GIFs and stickers are now decoded by ImageKodec 0.4.0 on every platform. Before, each platform had its own decoder.
+- Compose Multiplatform is updated to 1.13.0, Media3 (ExoPlayer) to 1.12.0-rc01, Ktor to 3.6.2, Conscrypt to 2.10.0 and SwiftNIO to 2.105.3.
+- iOS: the YouTubeKit library is removed.
+- For contributors: tests now check that the iOS app has no media resolver and no update check. The new source folder `src@nonIos` holds code that the iOS app must not carry.
+
 ## 0.27.0
 
 - The room has a new portrait view with the video on top and chat below (#235, #236, #237, #238, #239, #240, #241, #244)

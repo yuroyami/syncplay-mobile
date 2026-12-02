@@ -26,7 +26,7 @@ plugins:
     enabled: true
     packageName: Synkplay
     # Written by `./kotlin do syncAppVersion` from the app version in shared/module.yaml.
-    packageVersion: "0.27.0"
+    packageVersion: "0.27.1"
     description: Synchronized media playback with Syncplay
     vendor: yuroyami
     macBundleId: com.yuroyami.syncplay.desktop
