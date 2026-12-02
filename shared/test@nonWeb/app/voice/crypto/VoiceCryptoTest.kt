@@ -77,4 +77,4 @@ class VoiceCryptoTest {
     }
 }
 
-fun hex(text: String): ByteArray = ByteArray(text.length / 2) { text.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+fun hex(text: String): ByteArray = hexOf(text)
