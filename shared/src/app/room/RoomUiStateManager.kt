@@ -6,7 +6,9 @@ import app.AbstractManager
 import app.player.PlayerImpl.TrackType
 import androidx.lifecycle.viewModelScope
 import app.preferences.Preferences
+import app.home.JoinConfig
 import app.preferences.flow
+import app.preferences.set
 import app.preferences.value
 import app.protocol.models.ConnectionState
 import app.utils.loggy
@@ -114,6 +116,12 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
 
     val gifPanelVisible = MutableStateFlow(false)
     val chatMediaSizeDp = MutableStateFlow(0f)
+
+    /** The key of the category that the in-room settings panel shows, or null for the list. */
+    val settingsCategory = MutableStateFlow<String?>(null)
+
+    /** The keys of the nested pages open in the in-room settings panel, outermost first. */
+    val settingsPages = MutableStateFlow<List<String>>(emptyList())
 
     /**
      * True in the portrait room, where the main box (the area under the video) shows one page at a
@@ -253,6 +261,50 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     fun toggleGestures(forcedState: Boolean? = null) = openSide(tabCardGestures, forcedState)
     fun toggleSeekTo(forcedState: Boolean? = null) = openSide(tabCardSeekTo, forcedState)
     fun toggleAddMedia(forcedState: Boolean? = null) = openSide(tabCardAddMedia, forcedState)
+
+    /** The open cards and panels, as the last room stores them. */
+    fun panels() = RoomPanels(
+        userInfo = tabCardUserInfo.value,
+        sharedPlaylist = tabCardSharedPlaylist.value,
+        roomPreferences = tabCardRoomPreferences.value,
+        tracks = tabCardTracks.value,
+        gestures = tabCardGestures.value,
+        seekTo = tabCardSeekTo.value,
+        addMedia = tabCardAddMedia.value,
+        gifPanel = gifPanelVisible.value,
+        controlPanel = controlPanel.value,
+        settingsCategory = settingsCategory.value.takeIf { tabCardRoomPreferences.value },
+        settingsPages = settingsPages.value.takeIf { tabCardRoomPreferences.value }.orEmpty(),
+    )
+
+    /** Reopens [panels] through the usual toggles, so a stored value cannot open two side panels. */
+    fun restore(panels: RoomPanels) {
+        if (panels.controlPanel) toggleControlPanel(true)
+        if (panels.roomPreferences) {
+            settingsCategory.value = panels.settingsCategory
+            settingsPages.value = if (panels.settingsCategory != null) panels.settingsPages else emptyList()
+        }
+        val side = listOf(
+            panels.userInfo to tabCardUserInfo, panels.sharedPlaylist to tabCardSharedPlaylist,
+            panels.roomPreferences to tabCardRoomPreferences, panels.tracks to tabCardTracks,
+            panels.gestures to tabCardGestures, panels.seekTo to tabCardSeekTo, panels.addMedia to tabCardAddMedia,
+        ).firstOrNull { it.first }?.second
+        side?.let { openSide(it, true) }
+        if (panels.gifPanel) toggleGifPanel(true)
+    }
+
+    private var memoryJob: Job? = null
+
+    /** Stores every change of the open panels as the last room's, until the room closes. */
+    fun rememberPanels(join: JoinConfig) {
+        memoryJob?.cancel()
+        memoryJob = viewmodel.viewModelScope.launch {
+            val flags = combine(sidePanels + listOf(gifPanelVisible, controlPanel)) { it.toList() }
+            combine(flags, settingsCategory, settingsPages) { _, _, _ -> panels() }
+                .distinctUntilChanged()
+                .collect { Preferences.LAST_ROOM.set(RoomMemory.remembered(join, it)) }
+        }
+    }
 
     /** How the room lifecycle hooks map to each platform (iOS / Android):
     * - [onLifecycleCreate] → `viewDidLoad` / `onCreate`
@@ -430,6 +482,9 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
 
     /** Resets all UI state to defaults. */
     override fun invalidate() {
+        // First, so the last room keeps the panels the user left open, not this reset.
+        memoryJob?.cancel()
+        memoryJob = null
         wentForFilePick = false
         hasEnteredPipMode.value = false
         visibleHUD.value = true
@@ -437,6 +492,8 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
         chatMediaSizeDp.value = 0f
         scrubbing.value = false
         sidePanels.forEach { it.value = false }
+        settingsCategory.value = null
+        settingsPages.value = emptyList()
         railActionsExpanded.value = false
         collapseMediaAdd(restore = false)
         revealedImages.clear()

@@ -140,6 +140,9 @@ object Preferences {
     /** The recent joins as JSON, newest first, with no password. See RecentJoins. */
     val RECENT_JOINS = Pref<String?>("misc_recent_joins", null)
 
+    /** The last room joined, with its open panels, as JSON. See RoomMemory. */
+    val LAST_ROOM = Pref<String?>("misc_last_room", null)
+
     /** Where the GIF panel was left: its type (GIF or STICKER) and its source (TRENDING, RECENTS or FAVORITES). */
     val GIF_PANEL_TYPE = Pref("misc_gif_panel_type", "GIF")
     val GIF_PANEL_SOURCE = Pref("misc_gif_panel_source", "TRENDING")

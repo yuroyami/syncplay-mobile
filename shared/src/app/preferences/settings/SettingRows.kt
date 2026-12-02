@@ -99,11 +99,30 @@ val LocalExpandedSettings = staticCompositionLocalOf { mutableStateMapOf<String,
  * in place of the rows, so that what the page changes stays visible beside it. Without a host,
  * rows open modals.
  */
-class InlineEditorPage(val title: String, val scrollable: Boolean = true, val content: @Composable () -> Unit)
+class InlineEditorPage(val key: String, val title: String, val scrollable: Boolean = true, val content: @Composable () -> Unit)
 
-class InlineEditorHost(private val onOpen: (InlineEditorPage) -> Unit) {
-    fun open(title: String, scrollable: Boolean = true, content: @Composable () -> Unit) =
-        onOpen(InlineEditorPage(title, scrollable, content))
+/**
+ * Shows nested pages inline. [pending] holds the keys of pages to reopen, outermost first. Each
+ * one reopens when the row with its key appears, so a page inside a page reopens too.
+ */
+class InlineEditorHost(pending: List<String> = emptyList(), private val onOpen: (InlineEditorPage) -> Unit) {
+    private val pending = ArrayDeque(pending)
+
+    /** Whether stored pages still wait to reopen. */
+    val restoring: Boolean get() = pending.isNotEmpty()
+
+    fun open(key: String, title: String, scrollable: Boolean = true, content: @Composable () -> Unit) =
+        onOpen(InlineEditorPage(key, title, scrollable, content))
+
+    /** Whether the row of [key] reopens its page now. Each stored page reopens once, in order. */
+    fun takePending(key: String): Boolean {
+        if (pending.firstOrNull() != key) return false
+        pending.removeFirst()
+        return true
+    }
+
+    /** Stops the reopening, for example when the user goes back. */
+    fun dropPending() = pending.clear()
 }
 
 val LocalInlineEditor = staticCompositionLocalOf<InlineEditorHost?> { null }
@@ -220,7 +239,7 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
                 val onColor: (Color) -> Unit = { c -> scope.launch { pref.setAny(c.toArgb()) } }
                 val onReset: () -> Unit = { scope.launch { pref.setAny(defaultArgb) } }
                 val edit: () -> Unit = {
-                    if (inline != null) inline.open(title, scrollable = false) {
+                    if (inline != null) inline.open(pref.key, title, scrollable = false) {
                         // A preference write must survive leaving the nested page or panel.
                         val editorScope = LocalGlobalViewmodel.current.viewModelScope
                         InlineColorPage(
@@ -232,6 +251,7 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
                     }
                     else editorOpen.value = true
                 }
+                if (inline != null) LaunchedEffect(inline) { if (inline.takePending(pref.key)) edit() }
                 ListRow(onClick = edit, onLongClick = ::toggleExplain, enabled = enabled, selected = highlighted) {
                     icon?.invoke()
                     RowLabel(title)
@@ -245,9 +265,11 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
 
             extra is PrefExtraConfig.Nested -> {
                 val inline = LocalInlineEditor.current
-                OpenRow(title, "", enabled, highlighted, icon, onOpen = {
-                    if (inline != null) inline.open(title, content = extra.content) else editorOpen.value = true
-                })
+                val openPage: () -> Unit = {
+                    if (inline != null) inline.open(pref.key, title, content = extra.content) else editorOpen.value = true
+                }
+                if (inline != null) LaunchedEffect(inline) { if (inline.takePending(pref.key)) openPage() }
+                OpenRow(title, "", enabled, highlighted, icon, onOpen = openPage)
                 if (inline == null) {
                     Modal(open = editorOpen.value, onDismiss = { editorOpen.value = false }, title = title, size = ModalSize.Panel, inset = false) {
                         extra.content()

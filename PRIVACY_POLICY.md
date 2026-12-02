@@ -116,6 +116,9 @@ part to the server of the page. An invite link never holds the operator password
   passwords in plain text.
 - Your recent rooms: up to five, each with the name, the room, the server and the port. The list
   holds no password. The app keeps it while **Remember joining info** is on.
+- Your last room: the server, the port, the room name and the panels that you left open. The app
+  uses it to reopen those panels when you join the same room again. The app saves it while
+  **Remember joining info** is on.
 - The certificates that you chose to trust: for each server address, the fingerprint of its
   certificate. A different certificate at that address later gets a warning.
 - The certificate of a server that you host with encryption, and its private key.

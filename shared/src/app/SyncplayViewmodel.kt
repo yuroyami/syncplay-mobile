@@ -49,7 +49,7 @@ class SyncplayViewmodel : ViewModel() {
 
     /**
      * Whether the user has entered a room at least once during this app session. The home screen
-     * shows its tips only before that, and the first room opens the user list once.
+     * shows its tips only before that.
      */
     var hasEnteredRoomOnce = false
 

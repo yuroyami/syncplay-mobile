@@ -152,6 +152,7 @@ import app.utils.timestampFromMillis
 import androidx.compose.ui.text.font.FontFamily
 import app.protocol.network.CertificatePins
 import app.preferences.Preferences
+import app.preferences.set
 import app.preferences.value
 import app.uicomponents.PopupMediaDirs.MediaDirsPopup
 import app.utils.ioDispatcher
@@ -318,13 +319,26 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         PlaylistRestoreAsk(viewmodel)
 
         val globalViewmodel = LocalGlobalViewmodel.current
-        // The user list opens once, in the first room since the app started, so a newcomer sees
-        // who is here. It waits for the roster to have someone in it, not for a fixed delay.
-        val firstRoom = remember { !globalViewmodel.hasEnteredRoomOnce }
-        val roster by viewmodel.session.userList.collectAsState()
-        LaunchedEffect(firstRoom, soloMode, roster.isNotEmpty()) {
+        /* The last room reopens with the panels the user left open (RoomMemory). Any other room
+         * starts fresh and becomes the last room, and its user list opens so a newcomer sees who
+         * is here. The list waits for the roster to have someone in it, not for a fixed delay. A
+         * solo room, or any room while Remember joining info is off, starts fresh and stores
+         * nothing. */
+        var freshStart by remember { mutableStateOf(false) }
+        LaunchedEffect(viewmodel) {
             globalViewmodel.hasEnteredRoomOnce = true
-            if (!firstRoom || soloMode || roster.isEmpty()) return@LaunchedEffect
+            val join = viewmodel.joinConfig
+            val keep = Preferences.REMEMBER_INFO.value()
+            val start = RoomMemory.start(Preferences.LAST_ROOM.value(), join, remember = keep)
+            start.remember?.let { Preferences.LAST_ROOM.set(RoomMemory.encode(it)) }
+            start.panels?.let(viewmodel.uiState::restore)
+            if (join != null && keep) viewmodel.uiState.rememberPanels(join)
+            freshStart = join != null && start.panels == null
+        }
+        val roster by viewmodel.session.userList.collectAsState()
+        LaunchedEffect(freshStart, roster.isNotEmpty()) {
+            if (!freshStart || roster.isEmpty()) return@LaunchedEffect
+            freshStart = false
             viewmodel.uiState.toggleUserInfo(true)
         }
     }

@@ -558,6 +558,15 @@ The portrait room:
   GIF drawer can be open together.
 - In the one-page mode, `back()` shows chat when a page is open. With no page open, Back asks to
   leave. Back never changes the view of the room (#244, #249).
+- The app remembers the last room and its open panels (`RoomMemory`, the `misc_last_room`
+  preference). The same server, port and room name reopen those panels. A new page or panel flag
+  in `RoomUiStateManager` must also go into `RoomPanels`, `panels()` and `restore()`.
+- `invalidate()` cancels the saving of the panels before it resets them. Keep that order, or every
+  room reopens with no panel.
+- A nested settings page needs a key (`InlineEditorHost.open`). The settings panel reopens a stored
+  page when the row with that key appears.
+- Every room of `RoomRig` has the same server and name. The rig sets the last room before each
+  test and clears it after, so a test never inherits the panels of another test.
 - The room has two views, landscape and portrait (`RoomOrientation`). The room opens in the view
   that `ROOM_ORIENTATION` stores, and landscape is the default. The device never picks the view,
   and no settings row shows it (#249).
