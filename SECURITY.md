@@ -23,7 +23,7 @@ a feature that needs them:
 - KLIPY, when you open the animated image (GIF) search. Chat also loads images from KLIPY's hosts
   without asking.
 - api.ipify.org, when you host a room, to show your public address.
-- GitHub, when you ask the app to check for a new version.
+- GitHub, when you ask the app to check for a new version. The iOS app has no such check.
 - The site of a shared link (YouTube and similar sites), when the app resolves that link to a
   video. Android and desktop use NewPipe Extractor. The iOS app and the web app resolve no link.
 

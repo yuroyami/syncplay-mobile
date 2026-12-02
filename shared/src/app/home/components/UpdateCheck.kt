@@ -1,25 +1,7 @@
 package app.home.components
 
-import SyncplayMobile.shared.KiteBuildConfig
-import app.utils.httpClient
-import app.utils.loggy
-import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-
-/**
- * Asks GitHub for the newest release.
- *
- * The app ships as a direct download as well as through stores, and a direct download has nothing
- * else that tells the user about a new version. The check runs only when the user asks. It reports
- * the result and never downloads anything.
- */
+/** What an update check can answer, and how two versions compare. */
 object UpdateCheck {
-
-    private const val LATEST = "https://api.github.com/repos/yuroyami/syncplay-mobile/releases/latest"
 
     /** The outcome of one update check. */
     sealed interface Result {
@@ -31,23 +13,6 @@ object UpdateCheck {
 
         /** The release API could not be reached, or its answer made no sense. */
         data object Unreachable : Result
-    }
-
-    suspend fun latest(): Result = try {
-        val body = httpClient.get(LATEST).bodyAsText()
-        val json = Json.parseToJsonElement(body).jsonObject
-        val tag = json["tag_name"]?.jsonPrimitive?.content?.removePrefix("v").orEmpty()
-        val url = json["html_url"]?.jsonPrimitive?.content.orEmpty()
-        when {
-            tag.isEmpty() || url.isEmpty() -> Result.Unreachable
-            isNewer(tag, KiteBuildConfig.APP_VERSION) -> Result.Newer(tag, url)
-            else -> Result.UpToDate
-        }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (e: Exception) {
-        loggy("Update check failed: ${e.message}")
-        Result.Unreachable
     }
 
     /**
@@ -66,3 +31,10 @@ object UpdateCheck {
         return false
     }
 }
+
+/**
+ * Asks for the newest release, or null on a platform without an update check. The iOS app has
+ * none: the App Store brings the updates there, and an app from the App Store must not send
+ * people to a download from another place. About shows the update row only when this is not null.
+ */
+expect val latestRelease: (suspend () -> UpdateCheck.Result)?

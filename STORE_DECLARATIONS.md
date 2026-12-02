@@ -16,7 +16,7 @@ Every answer below comes from this table. Each service also sees the IP address 
 | Klipy | the search text, the GIFs that you send, and a random ID | when you use the GIF panel, or when a Klipy GIF shows in chat |
 | OpenSubtitles | the search text, the language filter, the season and episode numbers from the file name, the OpenSubtitles hash of a local file, and the ID of a subtitle that you download | when you search for subtitles or download one |
 | api.ipify.org | the request only | when you start a server that you host |
-| GitHub | the request only | when you tap **Check for updates** |
+| GitHub | the request only | when you tap **Check for updates** (not in the iOS app) |
 | The site of a video link, and the media resolver for it | the request for the link | when you or the room play a link |
 
 The developer runs no server and keeps no user data. A Syncplay server belongs to whoever runs it.

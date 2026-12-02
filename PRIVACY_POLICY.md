@@ -94,7 +94,8 @@ from that site again.
 ### GitHub
 
 - **Check for updates** in About asks GitHub for the newest release. The app checks only when you
-  tap it, and it downloads nothing.
+  tap it, and it downloads nothing. The iOS app has no such check, because the App Store brings
+  the updates there.
 - **Report a bug** in About opens a GitHub issue form in your browser. The form already holds the
   app version, the platform, the system version, the device model and the engine names. GitHub
   receives nothing until you submit the form.

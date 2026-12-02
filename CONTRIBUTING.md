@@ -229,6 +229,8 @@ src ─┬─ src@nonWeb ─┬─ src@jvmShared ─┬─ src@android
      │              └─ src@ios
      └─ src@wasmJs
 
+src@nonIos is a side set: src@android, src@jvm and src@wasmJs also see it.
+
 test ─── test@nonWeb ─┬─ test@jvm (desktop)
                       └─ test@android
 ```
@@ -238,7 +240,9 @@ test ─── test@nonWeb ─┬─ test@jvm (desktop)
   file system, a thread that may block.
 - `src@jvmShared` holds files that Android and desktop share, not copies. The Netty network client
   and the NewPipe media resolver live there.
-- The `aliases` block of `shared/module.yaml` defines `nonWeb` and `jvmShared`.
+- `src@nonIos` holds what the iOS app must not carry. Today that is the request of the update
+  check (`GitHubReleases.kt`).
+- The `aliases` block of `shared/module.yaml` defines `nonWeb`, `jvmShared` and `nonIos`.
 - Before you add code to `src@nonWeb`, ask whether it would compile in a browser. If it would, it
   belongs in `src`.
 - The test folders follow the same split. A test that blocks a thread goes in `test@nonWeb`.
@@ -907,6 +911,10 @@ should change, open an issue and say why. Do not just do it.
     YouTube without that site's authorization. Android and desktop keep the NewPipe resolver. Keep
     resolver code in `src@jvmShared`, never in `src`, `src@nonWeb` or `src@ios`, because those
     three are compiled into the iOS app. `IosHasNoMediaResolverTest` checks them.
+19. **The iOS app has no update check.** The App Store brings the updates there, and an app from
+    the App Store must not send people to a download from another place. The request to GitHub
+    lives in `src@nonIos`, and About shows the update row only where `latestRelease` is not null.
+    `IosHasNoUpdateCheckTest` checks it.
 
 ## 7. Things that look wrong and are correct
 

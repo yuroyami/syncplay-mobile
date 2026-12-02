@@ -11,10 +11,12 @@ apply:
 # src holds what all four platforms can run. The browser has no raw TCP socket and no native
 # video decoder, so everything that needs either one lives in src@nonWeb. src@jvmShared holds the
 # code that Android and the desktop JVM share (Netty, NewPipe). Tests follow the same split: a test
-# that blocks a thread cannot run in a browser, so it goes in test@nonWeb.
+# that blocks a thread cannot run in a browser, so it goes in test@nonWeb. src@nonIos holds what
+# the iOS app must not carry: the update check, because the App Store brings the updates there.
 aliases:
   - nonWeb: [ android, iosArm64, iosSimulatorArm64, jvm ]
   - jvmShared: [ android, jvm ]
+  - nonIos: [ android, jvm, wasmJs ]
 
 dependencies:
   # Compose: foundation, UI, Material 3, resources, view models and Navigation 3. The public API of
