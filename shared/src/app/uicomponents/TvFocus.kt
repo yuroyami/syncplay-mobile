@@ -1,5 +1,6 @@
 package app.uicomponents
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -159,6 +161,18 @@ internal fun printableText(event: KeyEvent): String? {
     if (code < 0x20 || code == 0x7F) return null
     return code.toChar().toString()
 }
+
+/**
+ * Makes this screen a focus group whose first arrow press from no focus lands on [main], the
+ * screen's main action. Tab and a direct focus request keep their own targets.
+ */
+fun Modifier.arrowEntersAt(main: FocusRequester): Modifier = focusProperties {
+    onEnter = {
+        if (requestedFocusDirection in ARROWS) runCatching { main.requestFocus() }
+    }
+}.focusGroup()
+
+private val ARROWS = setOf(FocusDirection.Up, FocusDirection.Down, FocusDirection.Left, FocusDirection.Right)
 
 /**
  * Waits [millis] of frame time: the time of the frames that the screen draws. A focus request

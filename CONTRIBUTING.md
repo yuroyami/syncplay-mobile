@@ -715,6 +715,9 @@ Television:
   until Center opens the keyboard, and the direction pad moves focus out of it.
 - `Modal` places the entry focus under a remote or a keyboard: on the field that the caller names,
   or else on its first field, or else on its primary or accent action.
+- A screen opens with nothing focused. `arrowEntersAt` sends the first arrow press from there to
+  the main action of the screen: Join room on the home screen, and the add key or the play key in
+  the room. Do not focus a field when a screen opens, or the first press moves away from it.
 - Check whether the keyboard is visible, not its height (`softKeyboardVisible`). A television
   keyboard floats over the app and reports no height.
 - The render harness can press keys. `TvFieldEscapeTest`, `TvModalFocusTest` and `TvControlsTest`

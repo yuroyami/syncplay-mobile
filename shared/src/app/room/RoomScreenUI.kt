@@ -115,6 +115,7 @@ import app.uicomponents.LocalGlassDemand
 import app.uicomponents.LocalGlassSuspended
 import app.uicomponents.LocalHazeState
 import app.uicomponents.LocalIsTelevision
+import app.uicomponents.arrowEntersAt
 import app.uicomponents.awaitFrameTime
 import app.uicomponents.LocalScreenReaderActive
 import app.uicomponents.frames.NoticeHost
@@ -246,7 +247,8 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         val drop = remember(viewmodel) { MediaDropTarget(viewmodel::onMediaDrop) }
         // In portrait, the room's dark ground fills the space under the video.
         val ground = if (portrait) Modifier.background(videoPalette.ground) else Modifier
-        Box(Modifier.fillMaxSize().then(ground).roomPointer(viewmodel.uiState, pointerHidden).mediaDropTarget(drop)) {
+        // From no focus, the first arrow press lands on the main control: the add key or the play key.
+        Box(Modifier.fillMaxSize().then(ground).roomPointer(viewmodel.uiState, pointerHidden).mediaDropTarget(drop).arrowEntersAt(initialFocusRequester)) {
             /* In portrait, the video layer takes the bounds of the stage. It keeps this place in the
              * composition in both layouts, so a rotation keeps the engine and its surface. */
             val videoBounds = if (portrait) Modifier.portraitStage(portraitTopInsets()) else Modifier.matchParentSize()
