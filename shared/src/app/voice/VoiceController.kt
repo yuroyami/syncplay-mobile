@@ -1,5 +1,7 @@
 package app.voice
 
+import app.voice.protocol.SealedDescriptor
+import app.voice.protocol.RelayKind
 import app.voice.crypto.VoiceCrypto
 import app.voice.crypto.VoiceKeyPair
 import app.voice.engine.SoundOut
@@ -61,6 +63,12 @@ enum class VoiceUnavailable {
     NumbersUsedUp,
 }
 
+/** One voice link, for the voice details. [lostPercent] is what the member last reported about the own sound. */
+data class MemberDetails(val name: String, val link: LinkState, val path: String?, val roundTripMs: Long, val lostPercent: Int?)
+
+/** What the voice details show: the own addresses, the sending level and each link. */
+data class VoiceDetails(val addresses: List<String>, val sending: SendLevel, val members: List<MemberDetails>)
+
 /** One member of the room with voice, for the user list and the member menu. */
 data class MemberVoice(
     val link: LinkState,
@@ -118,13 +126,19 @@ class VoiceController(
     private var chatOn = true
     private var chatLimit = 150
 
+    /** Guards [signalling]. Never taken while [linkLock] is held: signalling calls make links. */
+    private val signalLock = SynchronizedObject()
     private val linkLock = SynchronizedObject()
+
+    /** Groups: sealed descriptors that this client carries, by newcomer: the author and the blob. */
+    private val carried = mutableMapOf<String, MutableList<Pair<String, Body.Relay>>>()
     private val links = mutableMapOf<String, PeerLink>()
     private val contexts = mutableMapOf<String, KeyContext>()
     private val rates = mutableMapOf<String, SendRate>()
     private val budget = ProbeBudget(clock = clock)
     private val muted = mutableMapOf<String, Boolean>()
     private val volumes = mutableMapOf<String, Int>()
+    private val lastLoss = mutableMapOf<String, Int>()
 
     private var transport: VoiceTransport? = null
     private var candidates: List<Candidate> = emptyList()
@@ -148,30 +162,31 @@ class VoiceController(
         ownName = userName
         chatOn = chat
         chatLimit = maxChatLength
-        signalling = VoiceSignalling(userName, VoiceEntry(pair.publicKey).encode(), signallingOutput, clock).also {
-            it.chatLimit = maxChatLength
+        synchronized(signalLock) {
+            signalling = VoiceSignalling(userName, VoiceEntry(pair.publicKey).encode(), signallingOutput, clock, MAX_VOICE_USERS).also {
+                it.chatLimit = maxChatLength
+            }
         }
         if (modeNow.value != VoiceMode.Off) startVoice()
         refreshUnavailable()
     }
 
     fun onList(rows: Map<String, String?>) {
-        val s = signalling ?: return
-        s.onList(rows)
+        synchronized(signalLock) { signalling?.onList(rows) } ?: return
         refreshUnavailable()
         publishMembers()
     }
 
     /** True when [text] is a control line, which the chat hides. */
     fun onChat(sender: String, text: String): Boolean {
-        val s = signalling ?: return app.voice.protocol.ControlLine.parse(text) != null
-        val hidden = s.onChat(sender, text)
+        val hidden = synchronized(signalLock) { signalling?.onChat(sender, text) }
+            ?: return app.voice.protocol.ControlLine.parse(text) != null
         if (hidden) refreshUnavailable()
         return hidden
     }
 
     fun onRoomSwitch() {
-        signalling?.onRoomSwitch()
+        synchronized(signalLock) { signalling?.onRoomSwitch() }
         closeLinks()
     }
 
@@ -200,6 +215,14 @@ class VoiceController(
     fun setForcedStyle(style: SpeakStyle?) = sound.setForcedStyle(style)
     val style get() = sound.style
     fun leaveScreen() = sound.leaveScreen()
+
+    /** A snapshot for the voice details. */
+    fun details(): VoiceDetails {
+        val members = synchronized(linkLock) {
+            links.values.map { MemberDetails(it.peer, it.state, it.path?.toString(), it.roundTripMs, lastLoss[it.peer]) }
+        }
+        return VoiceDetails(candidates.map { UdpAddress(it.address, it.port).toString() }, sound.sendLevel, members.sortedBy { it.name })
+    }
 
     // ---- Settings ----
 
@@ -242,6 +265,7 @@ class VoiceController(
         override fun requestList() = room.requestList()
         override fun peerDescriptor(name: String, entry: VoiceEntry, descriptor: Descriptor) = onPeer(name, entry, descriptor)
         override fun peerGone(name: String) = dropPeer(name)
+        override fun sealFor(newcomer: String, entry: VoiceEntry, session: Int) = sealFor(newcomer, entry.publicKey, session)
     }
 
     private fun startVoice() {
@@ -260,7 +284,7 @@ class VoiceController(
                 unavailableNow.value = VoiceUnavailable.NetworkBlocked
                 return@launch
             }
-            signalling?.voiceOn(found)
+            synchronized(signalLock) { signalling?.voiceOn(found) }
             startTicker()
             refreshUnavailable()
         }
@@ -269,7 +293,8 @@ class VoiceController(
     private fun endVoice() {
         starting?.cancel()
         starting = null
-        signalling?.voiceOff()
+        synchronized(signalLock) { signalling?.voiceOff() }
+        synchronized(linkLock) { carried.clear() }
         closeLinks()
         ticker?.cancel()
         ticker = null
@@ -303,7 +328,8 @@ class VoiceController(
                 step++
                 synchronized(linkLock) { links.values.forEach { it.tick() } }
                 if (step % 5 == 0) {
-                    signalling?.tick()
+                    synchronized(signalLock) { signalling?.tick() }
+                    forwardCarried()
                     refreshUnavailable()
                 }
                 if (step % 20 == 0) {
@@ -348,7 +374,8 @@ class VoiceController(
                 send = { to, bytes -> transport?.send(to, bytes) },
                 onBody = { body -> onBody(name, body) },
                 keepalive = { Body.State(modeNow.value, StateEvent.None, 0, 0, 0) },
-                onNoPath = { signalling?.noPathYet() },
+                // Runs under the link lock, so the signalling call waits for its own turn.
+                onNoPath = { scope.launch { synchronized(signalLock) { signalling?.noPathYet() } } },
             )
             peer.setCandidates(addresses)
             links[name] = peer
@@ -361,6 +388,8 @@ class VoiceController(
 
     private fun dropPeer(name: String) {
         val gone = synchronized(linkLock) {
+            carried.remove(name)
+            lastLoss.remove(name)
             rates.remove(name)
             contexts.remove(name)
             links.remove(name)
@@ -386,12 +415,83 @@ class VoiceController(
                 val rate = rates[name]
                 if (rate != null && body.event == StateEvent.None) {
                     rate.report(body.received, body.lost)
-                    val worst = rates.values.maxOfOrNull { it.level.ordinal }?.let { SendLevel.entries[it] } ?: SendLevel.Full
-                    sound.setSendLevel(worst)
+                    val total = body.received + body.lost
+                    if (total > 0) lastLoss[name] = body.lost * 100 / total
+                    applySendLevel()
                 }
                 if (body.event == StateEvent.Goodbye) scope.launch { dropPeer(name) }
             }
+            is Body.Relay -> {
+                // Called under the link lock. The signalling part runs on its own turn.
+                scope.launch { onRelay(name, body) }
+            }
             else -> Unit
+        }
+    }
+
+    /** The worst level that a listener reports, and never more than the device limit for a group. */
+    private fun applySendLevel() {
+        val (worst, listeners) = synchronized(linkLock) {
+            (rates.values.maxOfOrNull { it.level.ordinal } ?: 0) to links.size
+        }
+        val cap = if (listeners >= REDUCED_FROM_LISTENERS) SendLevel.Reduced.ordinal else 0
+        sound.setSendLevel(SendLevel.entries[maxOf(worst, cap)])
+    }
+
+    // ---- Groups: sealed descriptors ----
+
+    /** Seals the own descriptor for [newcomer] and asks the first answerer to carry it. */
+    private fun sealFor(newcomer: String, newcomerKey: ByteArray, session: Int) {
+        val pair = keys ?: return
+        val s = signalling ?: return
+        val own = s.ownDescriptor ?: return
+        val carrier = s.firstAnswerer(newcomer) ?: return
+        val blob = SealedDescriptor.seal(crypto, pair.privateKey, pair.publicKey, ownName, newcomerKey, newcomer, session, own) ?: return
+        val relay = Body.Relay(RelayKind.ForwardRequest, newcomer, own.session, own.sequence, blob)
+        synchronized(linkLock) { links[carrier]?.takeIf { it.state == LinkState.Connected }?.send(relay) }
+    }
+
+    private fun onRelay(from: String, body: Body.Relay) {
+        when (body.kind) {
+            // Author to carrier: keep it until the newcomer is connected.
+            RelayKind.ForwardRequest -> {
+                synchronized(linkLock) { carried.getOrPut(body.user) { mutableListOf() } += from to body }
+                forwardCarried()
+            }
+            // Carrier to newcomer: the sealed descriptor of the author.
+            RelayKind.Forward -> {
+                val pair = keys ?: return
+                val opened = synchronized(signalLock) {
+                    val s = signalling ?: return
+                    val author = s.entryOf(body.user) ?: return
+                    val d = SealedDescriptor.open(crypto, pair.privateKey, pair.publicKey, ownName, s.session, author.publicKey, body.user, body.blob)
+                        ?: return
+                    s.onSealed(body.user, d)
+                    d
+                }
+                val reply = Body.Relay(RelayKind.Delivered, body.user, opened.session, opened.sequence, ByteArray(0))
+                synchronized(linkLock) { links[from]?.send(reply) }
+            }
+            // Newcomer to carrier: tell the author.
+            RelayKind.Delivered -> {
+                val report = Body.Relay(RelayKind.DeliveryReport, from, body.session, body.sequence, ByteArray(0))
+                synchronized(linkLock) { links[body.user]?.send(report) }
+            }
+            // Carrier to author: the newcomer has the own descriptor.
+            RelayKind.DeliveryReport -> synchronized(signalLock) { signalling?.delivered(body.user) }
+        }
+    }
+
+    /** Sends the carried descriptors to each newcomer whose link is up. */
+    private fun forwardCarried() {
+        synchronized(linkLock) {
+            val ready = carried.keys.filter { links[it]?.state == LinkState.Connected }
+            for (newcomer in ready) {
+                val link = links.getValue(newcomer)
+                carried.remove(newcomer)?.forEach { (author, request) ->
+                    link.send(Body.Relay(RelayKind.Forward, author, request.session, request.sequence, request.blob))
+                }
+            }
         }
     }
 
@@ -420,6 +520,12 @@ class VoiceController(
     }
 
     private companion object {
+        /** The largest voice group. */
+        const val MAX_VOICE_USERS = 5
+
+        /** From this many listeners on, the device sends at the reduced rate. */
+        const val REDUCED_FROM_LISTENERS = 3
+
         const val TICK_MS = 50L
     }
 }

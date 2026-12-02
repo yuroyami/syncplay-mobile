@@ -96,6 +96,9 @@ class VoiceSoundCore(
     private var sending = false
     private var nextTimestamp = 0L
     @Volatile private var level = SendLevel.Full
+
+    /** The current sending level, for the voice details. */
+    val sendLevel get() = level
     private var gate = VoiceGate()
     private val encoded = ByteArray(MAX_OPUS)
     val encodeTimes = TimingStats()

@@ -180,4 +180,55 @@ class VoiceControllerTest {
         assertTrue(alice.members.value.isEmpty())
         assertTrue(bob.members.value["alice"] == null, "the goodbye closed it")
     }
+
+    @Test
+    fun aNewcomerReachesAGroupWithOneChatAnswer() = runTest {
+        val amy = client("amy", 1)
+        val bob = client("bob", 2)
+        val cid = client("cid", 3)
+        room.list()
+        listOf(amy, bob, cid).forEach { it.setMode(VoiceMode.Hear) }
+        advanceTimeBy(20_000); runCurrent()
+        assertEquals(LinkState.Connected, cid.members.value["amy"]?.link)
+        assertEquals(LinkState.Connected, cid.members.value["bob"]?.link)
+
+        val dan = client("dan", 4)
+        room.list()
+        room.chat.clear()
+        dan.setMode(VoiceMode.Hear)
+        advanceTimeBy(15_000); runCurrent()
+        listOf("amy", "bob", "cid").forEach { assertEquals(LinkState.Connected, dan.members.value[it]?.link, it) }
+        val senders = room.chat.map { it.first }
+        assertEquals(listOf("dan", "amy"), senders, "a request and one answer: ${room.chat}")
+    }
+
+    @Test
+    fun aSixthVoiceUserIsToldThatVoiceIsFull() = runTest {
+        val all = (1..6).map { client("user$it", it) }
+        room.list()
+        all.forEach {
+            it.setMode(VoiceMode.Hear)
+            advanceTimeBy(1_000); runCurrent()
+        }
+        advanceTimeBy(30_000); runCurrent()
+        assertNull(all[4].unavailable.value, "five users fit")
+        assertEquals(VoiceUnavailable.Full, all.last().unavailable.value)
+    }
+
+    @Test
+    fun theDetailsShowThePathAndTheOwnAddress() = runTest {
+        val alice = client("alice", 1)
+        val bob = client("bob", 2)
+        room.list()
+        alice.setMode(VoiceMode.Hear)
+        bob.setMode(VoiceMode.Hear)
+        advanceTimeBy(2_000); runCurrent()
+        val details = alice.details()
+        assertEquals(listOf("203.0.113.1:50000"), details.addresses)
+        val member = details.members.single()
+        assertEquals("bob", member.name)
+        assertEquals(LinkState.Connected, member.link)
+        assertEquals("203.0.113.2:50000", member.path)
+        assertTrue(member.roundTripMs >= 0)
+    }
 }

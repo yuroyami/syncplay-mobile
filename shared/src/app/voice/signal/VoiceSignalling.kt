@@ -45,6 +45,12 @@ interface SignallingOutput {
 
     /** A member's descriptor is no longer valid: the member left, reconnected, or the session ended. */
     fun peerGone(name: String)
+
+    /**
+     * Groups: seal the own descriptor for [newcomer] and send it through the member who answers
+     * first. A seal that arrives in time makes the own chat answer needless.
+     */
+    fun sealFor(newcomer: String, entry: VoiceEntry, session: Int) {}
 }
 
 /**
@@ -73,6 +79,9 @@ class VoiceSignalling(
     val isVoiceOn get() = voiceOn
     val session get() = sessionNumber
 
+    /** The own descriptor of this session, for a seal. */
+    val ownDescriptor get() = current
+
     private var voiceOn = false
     private var roomConfirmed = true
     private var sessionNumber = 0
@@ -97,6 +106,9 @@ class VoiceSignalling(
     private var tries = 0
     private val sentAt = ArrayDeque<Long>()
     private var waiting: Pair<String, Boolean>? = null
+
+    /** Groups: the chat answers that wait for their turn, by newcomer, with the time they are due. */
+    private val pendingAnswers = mutableMapOf<String, Long>()
 
     // ---- Inputs from the room ----
 
@@ -150,6 +162,24 @@ class VoiceSignalling(
         unknownListAsked = false
     }
 
+    /** Groups: the sealed descriptor of [author], opened by the controller. It counts as an answer. */
+    fun onSealed(author: String, descriptor: Descriptor) {
+        if (!voiceOn || !roomConfirmed || !sessionActive || author in refused) return
+        val entry = entries[author] ?: return
+        handle(author, entry, descriptor.copy(request = false))
+    }
+
+    /** Groups: the own seal reached [newcomer], so the own chat answer is not needed. */
+    fun delivered(newcomer: String) {
+        pendingAnswers.remove(newcomer)
+    }
+
+    /** The voice entry of a member of the room. */
+    fun entryOf(name: String): VoiceEntry? = entries[name]
+
+    /** Groups: the member who answers a request of [newcomer] first, or null when it is the own client. */
+    fun firstAnswerer(newcomer: String): String? = answerers(newcomer).firstOrNull()?.takeIf { it != ownName }
+
     // ---- Inputs from the voice controller ----
 
     fun voiceOn(candidates: List<Candidate>) {
@@ -186,6 +216,11 @@ class VoiceSignalling(
                 waiting = null
                 send(text, own)
             }
+        }
+        val due = pendingAnswers.filterValues { it <= now }.keys
+        if (due.isNotEmpty()) {
+            pendingAnswers.keys.removeAll(due)
+            answer()
         }
         val line = inFlight ?: return
         if (now - inFlightSentAt < ECHO_WAIT_MS) return
@@ -240,6 +275,7 @@ class VoiceSignalling(
 
     private fun forget(name: String) {
         order.remove(name)
+        pendingAnswers.remove(name)
         if (stored.remove(name) != null) output.peerGone(name)
     }
 
@@ -265,6 +301,7 @@ class VoiceSignalling(
         inFlight = null
         waiting = null
         current = null
+        pendingAnswers.clear()
     }
 
     private fun maybeSendRequest() {
@@ -294,9 +331,8 @@ class VoiceSignalling(
     private fun handle(sender: String, entry: VoiceEntry, descriptor: Descriptor) {
         if (sender !in order) order += sender
         if (descriptor.full && !descriptor.request) {
-            // Only a member of a full set sends this, so the own request came too late.
-            order.remove(sender)
-            problem = VoiceProblem.Full
+            // The line names nobody. It is for the own client only while no member answered it yet.
+            if (stored.isEmpty()) problem = VoiceProblem.Full
             return
         }
         val previous = stored[sender]
@@ -309,7 +345,17 @@ class VoiceSignalling(
         }
         if (!descriptor.request) return
         when {
-            inSet -> answer()
+            inSet -> {
+                // The members answer in name order. The first answers now, each next one 5 seconds
+                // later, and only while its sealed descriptor has not arrived.
+                val rank = answerers(sender).indexOf(ownName)
+                if (rank <= 0) {
+                    answer()
+                } else {
+                    output.sealFor(sender, entry, descriptor.session)
+                    pendingAnswers[sender] = clock() + rank * GROUP_STEP_MS
+                }
+            }
             inSet(ownName) && voiceSet().minOrNull() == ownName -> {
                 val full = Descriptor(request = false, full = true, session = sessionNumber, sequence = maxOf(sequence, 1), candidates = emptyList())
                 queue(ControlLine.encode(full), own = false)
@@ -324,6 +370,9 @@ class VoiceSignalling(
         tries = 1
         queue(ControlLine.encode(descriptor.copy(request = false)), own = true)
     }
+
+    /** The members of the voice set who answer a request of [newcomer], in name order. */
+    private fun answerers(newcomer: String) = voiceSet().filter { it != newcomer }.sorted()
 
     /** The members that form the voice set, in the order of their first control line. The own client is last until its echo. */
     private fun voiceSet(): List<String> {
@@ -360,5 +409,6 @@ class VoiceSignalling(
         const val MAX_TRIES = 3
         const val RATE_LIMIT = 6
         const val RATE_WINDOW_MS = 60_000L
+        const val GROUP_STEP_MS = 5_000L
     }
 }

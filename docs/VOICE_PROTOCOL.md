@@ -117,8 +117,8 @@ If candidates were left out and no path works after the first 10 seconds of prob
 5. **Room switch.** The voice session ends at the moment of the switch. The client cancels its waiting lookups, timers and control lines, and drops a control line of the ended session at the moment of sending. It ignores incoming control lines until a `List` reply shows it in the new room.
 6. **Unknown sender.** A control line from a member whose voice entry the client does not know waits. The client asks for one new `List`, then handles the line.
 7. When a member leaves the user list, the client closes that link and drops that descriptor.
-8. **Two users.** The first two members with voice on form a pair, in the order of their request lines in the room's chat. The member of the pair whose user name sorts first answers a later request with the full bit and no candidates.
-9. **Groups of up to 5.** See section 7.
+8. **Voice is full.** The first 5 members with voice on form the voice set, in the order of their first control lines in the room's chat. The member of the set whose user name sorts first answers a later request with the full bit and no candidates. A full answer names nobody. So a client takes it as its own only while no member has answered its request yet.
+9. **Groups.** In a set of more than two members, the answers follow section 7.
 
 ## 4. Keys
 

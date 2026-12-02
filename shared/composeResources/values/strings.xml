@@ -1023,6 +1023,18 @@
     <string name="voice_setting_noise">Noise suppression</string>
     <string name="voice_setting_servers">Address lookup servers</string>
     <string name="voice_setting_servers_note">These servers tell the app its public address. Write each one as host:port, with a space between servers.</string>
+    <string name="voice_details">Details</string>
+    <string name="voice_details_addresses">Your addresses</string>
+    <string name="voice_details_none">None yet</string>
+    <string name="voice_details_sending">Sending</string>
+    <string name="voice_level_full">Full quality</string>
+    <string name="voice_level_reduced">Reduced quality</string>
+    <string name="voice_level_paused">Paused, weak connection</string>
+    <!-- %1$s is a round trip time in milliseconds, such as 42. -->
+    <string name="voice_details_round_trip">%1$s ms</string>
+    <!-- %1$s is a number from 0 to 100. -->
+    <string name="voice_details_lost">%1$s percent lost</string>
+    <string name="voice_details_copy">Copy details</string>
     <string name="voice_desktop_key">Hold the ` key to talk.</string>
     <string-array name="tips">
         <!-- %1$s is the app name, Synkplay. -->

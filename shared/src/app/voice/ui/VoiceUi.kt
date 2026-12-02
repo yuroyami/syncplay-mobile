@@ -71,6 +71,13 @@ import app.voice.VoiceUnavailable
 import app.voice.net.LinkState
 import app.voice.protocol.VoiceMode
 import app.voice.speakStyleFor
+import app.uicomponents.controls.GroupHeading
+import app.uicomponents.controls.RowValue
+import app.utils.platformCallback
+import app.voice.MemberDetails
+import app.voice.VoiceDetails
+import app.voice.net.SendLevel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /*
@@ -285,7 +292,58 @@ fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
         if (platform == Platform.Desktop) {
             Text(strings.voiceDesktopKey, color = palette.inkDim, modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight))
         }
+        if (mode != VoiceMode.Off) VoiceDetailsSection(voice)
     }
+}
+
+/** The local details of voice, for troubleshooting. They refresh every second and never leave the device unless copied. */
+@Composable
+private fun VoiceDetailsSection(voice: RoomVoice) {
+    var details by remember { mutableStateOf(voice.controller.details()) }
+    LaunchedEffect(voice) {
+        while (true) {
+            delay(DETAILS_REFRESH_MS)
+            details = voice.controller.details()
+        }
+    }
+    val s = strings
+    GroupHeading(s.voiceDetails)
+    ListRow {
+        RowLabel(s.voiceDetailsAddresses)
+        RowValue(details.addresses.joinToString(", ").ifEmpty { s.voiceDetailsNone })
+    }
+    ListRow {
+        RowLabel(s.voiceDetailsSending)
+        RowValue(levelName(s, details.sending))
+    }
+    details.members.forEach { m ->
+        ListRow {
+            RowLabel(m.name)
+            RowValue(memberLine(s, m))
+        }
+    }
+    Row(Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight)) {
+        SecondaryAction(s.voiceDetailsCopy, onClick = { platformCallback.copyText(detailsReport(s, details)) })
+    }
+}
+
+private fun memberLine(s: AppStrings, m: MemberDetails): String = listOfNotNull(
+    linkName(s, m.link),
+    m.path,
+    m.roundTripMs.takeIf { it >= 0 }?.let { s.voiceDetailsRoundTrip(it.toString()) },
+    m.lostPercent?.let { s.voiceDetailsLost(it.toString()) },
+).joinToString(", ")
+
+private fun levelName(s: AppStrings, level: SendLevel): String = when (level) {
+    SendLevel.Full -> s.voiceLevelFull
+    SendLevel.Reduced -> s.voiceLevelReduced
+    SendLevel.Paused -> s.voiceLevelPaused
+}
+
+private fun detailsReport(s: AppStrings, d: VoiceDetails): String = buildString {
+    appendLine("${s.voiceDetailsAddresses}: ${d.addresses.joinToString(", ").ifEmpty { s.voiceDetailsNone }}")
+    appendLine("${s.voiceDetailsSending}: ${levelName(s, d.sending)}")
+    d.members.forEach { appendLine("${it.name}: ${memberLine(s, it)}") }
 }
 
 /** The voice of one member in the user list: the link mark, and the mute and volume actions. */
@@ -366,3 +424,4 @@ private val TALK_BOTTOM = 112.dp
 private val TALK_WIDTH = 160.dp
 private const val VOLUME_STEP = 25
 private const val VOLUME_MAX = 200
+private const val DETAILS_REFRESH_MS = 1_000L
