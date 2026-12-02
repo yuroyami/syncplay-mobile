@@ -28,6 +28,7 @@ import app.player.PlayerEngine
 import app.player.exo.ExoEngine
 import app.player.kite.AndroidKiteMediaResolver
 import app.player.kite.KiteEngine
+import app.player.kite.youTubeMediaPath
 import app.player.mpv.MpvEngine
 import app.preferences.Preferences.NETWORK_ENGINE
 import app.preferences.value
@@ -82,7 +83,7 @@ actual val availablePlatformPlayerEngines: List<PlayerEngine> = buildList {
     add(ExoEngine)
     add(MpvEngine)
     // One KitePlayer entry: the renderer (native view or pure Compose) is a toggle in the room.
-    add(KiteEngine(AndroidKiteMediaResolver))
+    add(KiteEngine(AndroidKiteMediaResolver, streamPath = ::youTubeMediaPath))
 }
 
 actual fun RoomViewmodel.instantiateNetworkManager(): NetworkManager {

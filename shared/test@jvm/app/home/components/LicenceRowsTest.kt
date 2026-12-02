@@ -38,7 +38,9 @@ class LicenceRowsTest {
             assertTrue(list.named("FFmpeg, in KitePlayer").isNotEmpty(), "$platform misses KitePlayer's FFmpeg")
         }
         assertTrue(rows(Platform.IOS).named("VLCKit").isNotEmpty())
-        assertTrue(rows(Platform.IOS).named("YouTubeKit").isNotEmpty())
+        assertTrue(rows(Platform.IOS).named("SwiftNIO").isNotEmpty())
+        // The iOS app has no media resolver, so it lists no package for one.
+        assertTrue(rows(Platform.IOS).named("YouTubeKit").isEmpty(), "iOS lists a media resolver package")
     }
 
     /** The components that the hand-written list used to miss now come from the build itself. */
@@ -50,6 +52,18 @@ class LicenceRowsTest {
         }
         assertTrue(android.named("libass, in KitePlayer").isNotEmpty())
         assertTrue(android.all { it.version != null || it.url != null })
+    }
+
+    /** Every build decodes its animated images with ImageKodec, so it names the code inside it. */
+    @Test
+    fun everyBuildNamesImageKodecAndTheCodeItPorted() {
+        for (platform in Platform.entries) for (exoOnly in listOf(false, true)) {
+            val list = rows(platform, exoOnly)
+            assertTrue(list.any { it.version != null && it.name.contains("ImageKodec") }, "$platform misses ImageKodec")
+            for (name in listOf("libwebp", "libjxl", "jxrlib", "Little CMS", "Independent JPEG Group")) {
+                assertTrue(list.named("$name").any { it.name.endsWith("in ImageKodec") }, "$platform misses $name")
+            }
+        }
     }
 
     @Test

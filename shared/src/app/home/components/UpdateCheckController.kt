@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
  */
 class UpdateCheckController(
     private val scope: CoroutineScope,
-    private val fetchLatest: suspend () -> UpdateCheck.Result = UpdateCheck::latest,
+    private val fetchLatest: suspend () -> UpdateCheck.Result,
 ) {
     var result: UpdateCheck.Result? by mutableStateOf(null)
         private set

@@ -229,6 +229,8 @@ src ─┬─ src@nonWeb ─┬─ src@jvmShared ─┬─ src@android
      │              └─ src@ios
      └─ src@wasmJs
 
+src@nonIos is a side set: src@android, src@jvm and src@wasmJs also see it.
+
 test ─── test@nonWeb ─┬─ test@jvm (desktop)
                       └─ test@android
 ```
@@ -238,7 +240,9 @@ test ─── test@nonWeb ─┬─ test@jvm (desktop)
   file system, a thread that may block.
 - `src@jvmShared` holds files that Android and desktop share, not copies. The Netty network client
   and the NewPipe media resolver live there.
-- The `aliases` block of `shared/module.yaml` defines `nonWeb` and `jvmShared`.
+- `src@nonIos` holds what the iOS app must not carry. Today that is the request of the update
+  check (`GitHubReleases.kt`).
+- The `aliases` block of `shared/module.yaml` defines `nonWeb`, `jvmShared` and `nonIos`.
 - Before you add code to `src@nonWeb`, ask whether it would compile in a browser. If it would, it
   belongs in `src`.
 - The test folders follow the same split. A test that blocks a thread goes in `test@nonWeb`.
@@ -554,6 +558,15 @@ The portrait room:
   GIF drawer can be open together.
 - In the one-page mode, `back()` shows chat when a page is open. With no page open, Back asks to
   leave. Back never changes the view of the room (#244, #249).
+- The app remembers the last room and its open panels (`RoomMemory`, the `misc_last_room`
+  preference). The same server, port and room name reopen those panels. A new page or panel flag
+  in `RoomUiStateManager` must also go into `RoomPanels`, `panels()` and `restore()`.
+- `invalidate()` cancels the saving of the panels before it resets them. Keep that order, or every
+  room reopens with no panel.
+- A nested settings page needs a key (`InlineEditorHost.open`). The settings panel reopens a stored
+  page when the row with that key appears.
+- Every room of `RoomRig` has the same server and name. The rig sets the last room before each
+  test and clears it after, so a test never inherits the panels of another test.
 - The room has two views, landscape and portrait (`RoomOrientation`). The room opens in the view
   that `ROOM_ORIENTATION` stores, and landscape is the default. The device never picks the view,
   and no settings row shows it (#249).
@@ -658,11 +671,17 @@ Chat:
 - Chat never strips backslashes. The JSON layer escapes them.
 - The chat message cap is the server's advertised limit, floored at 1, so that a server that
   advertises 0 cannot block every message.
-- On iOS, an animated image ignores Compose alpha modifiers. Pass alpha as the `alpha` parameter of
-  `AnimatedImage`.
+- `AnimatedImage` draws GIFs and stickers on every platform from shared code: Coil fetches and
+  caches the files, and ImageKodec decodes them. It reads Coil's memory cache during composition
+  (`AnimatedImages.cached`), so a cached image draws on its first frame. A load that waits for the
+  loader's result shows one empty frame on a device, so never route a cache hit through it.
+- Pass the opacity of an animated image as the `alpha` parameter of `AnimatedImage`. At alpha 0
+  the animation stops and keeps its place.
+- ImageKodec builds every frame of an animation at full size before it scales them.
+  `AnimatedImageBudget.plan` bounds that memory with the frame count, so a very long GIF plays
+  only its first frames.
 - Give each GIF tile a fixed size, full width with a square aspect ratio, and let the image fill it
-  with `matchParentSize`. On iOS an empty image view reports zero size, and Compose never measures
-  it again.
+  with `matchParentSize`, so the grid does not move while images load.
 - Keep `expectSuccess = true` on the animated image client, and leave `coerceInputValues` off. Then
   a refused request never decodes as an empty result.
 
@@ -705,6 +724,9 @@ Television:
   until Center opens the keyboard, and the direction pad moves focus out of it.
 - `Modal` places the entry focus under a remote or a keyboard: on the field that the caller names,
   or else on its first field, or else on its primary or accent action.
+- A screen opens with nothing focused. `arrowEntersAt` sends the first arrow press from there to
+  the main action of the screen: Join room on the home screen, and the add key or the play key in
+  the room. Do not focus a field when a screen opens, or the first press moves away from it.
 - Check whether the keyboard is visible, not its height (`softKeyboardVisible`). A television
   keyboard floats over the app and reports no height.
 - The render harness can press keys. `TvFieldEscapeTest`, `TvModalFocusTest` and `TvControlsTest`
@@ -820,8 +842,9 @@ string through them.
   controls.
 - KitePlayer fetches network media through its own `kiteplayer-network` module, which uses Ktor
   (OkHttp on Android and desktop, Darwin on iOS).
-- A YouTube file stream opens through `youTubeMediaPath` (`KiteStreamReader.kt`). It wraps
-  KitePlayer's own reader in `ReadThroughMediaIo`, under the label `youtube:<video id>/<format>`.
+- On Android and desktop, a YouTube file stream opens through `youTubeMediaPath`
+  (`YouTubeStream.kt` in `src@jvmShared`). It wraps KitePlayer's own reader in
+  `ReadThroughMediaIo`, under the label `youtube:<video id>/<format>`.
   - The label keeps the visualizer's study of a song across plays. YouTube gives the stream a new
     address on every resolve, and the study is keyed by the item's address.
   - The read-through serves a short forward skip from the open stream. Without it, a scan of the
@@ -901,6 +924,15 @@ should change, open an issue and say why. Do not just do it.
     colour setting still sets the colour of everybody else.
 17. **The KLIPY API key is committed in plain text on purpose**, so that outside builds match the
     published ones.
+18. **The iOS app has no media resolver.** A media resolver turns the page link of a media site
+    into a stream. App Review guideline 5.2.3 limits apps that take media from a site such as
+    YouTube without that site's authorization. Android and desktop keep the NewPipe resolver. Keep
+    resolver code in `src@jvmShared`, never in `src`, `src@nonWeb` or `src@ios`, because those
+    three are compiled into the iOS app. `IosHasNoMediaResolverTest` checks them.
+19. **The iOS app has no update check.** The App Store brings the updates there, and an app from
+    the App Store must not send people to a download from another place. The request to GitHub
+    lives in `src@nonIos`, and About shows the update row only where `latestRelease` is not null.
+    `IosHasNoUpdateCheckTest` checks it.
 
 ## 7. Things that look wrong and are correct
 

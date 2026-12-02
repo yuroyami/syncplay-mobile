@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,10 +43,26 @@ object CardRoomPrefs {
     fun InRoomSettingsCard(shape: Shape = Radius.panelShape) {
         val viewmodel = LocalRoomViewmodel.current
         var categories: List<SettingCategory>? by remember { mutableStateOf(null) }
-        var open by remember { mutableStateOf<SettingCategory?>(null) }
+        val ui = viewmodel.uiState
+        // The category and the page keys live in the room state, so a rejoined room reopens them.
+        val openKey by ui.settingsCategory.collectAsState()
+        val open = categories?.firstOrNull { it.key == openKey }
         // Nested pages (chat colors, then one color) stack inline here, so the chat stays in view.
         val pages = remember { mutableStateListOf<InlineEditorPage>() }
-        val host = remember { InlineEditorHost { page -> pages.add(page) } }
+        // The stored pages reopen one by one, as each row that opens the next page appears.
+        val host = remember { InlineEditorHost(pending = ui.settingsPages.value) { page -> pages.add(page) } }
+        LaunchedEffect(host) {
+            snapshotFlow { pages.map { it.key } }.collect { if (!host.restoring) ui.settingsPages.value = it }
+        }
+        // A panel closed in the room opens on the category list next time, as before.
+        DisposableEffect(ui) {
+            onDispose {
+                if (!ui.tabCardRoomPreferences.value) {
+                    ui.settingsCategory.value = null
+                    ui.settingsPages.value = emptyList()
+                }
+            }
+        }
 
         LaunchedEffect(Unit) {
             categories = roomSettings(viewmodel.player.configurableSettings(), viewmodel.player.supportsAudioVisualization)
@@ -59,7 +78,8 @@ object CardRoomPrefs {
             actions = {
                 if (open != null || pages.isNotEmpty()) {
                     GlyphButton(BackGlyph, name = strings.actionBack) {
-                        if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) else open = null
+                        host.dropPending()
+                        if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) else ui.settingsCategory.value = null
                     }
                 }
             },
@@ -76,7 +96,7 @@ object CardRoomPrefs {
                     val current = open
                     when {
                         page != null -> InRoomNestedPage(page.content)
-                        current == null -> SettingsCategoryList(list, columns = 2) { open = it }
+                        current == null -> SettingsCategoryList(list, columns = 2) { host.dropPending(); ui.settingsCategory.value = it.key }
                         else -> SettingsCategoryBody(current)
                     }
                 }

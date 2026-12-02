@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.DesignServices
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FileDownload
 import app.i18n.strings
+import app.player.resolver.mediaResolver
 import app.utils.ioDispatcher
 import app.utils.rememberFileSaver
 import app.utils.writeBytesCompat
@@ -138,6 +139,9 @@ object Preferences {
 
     /** The recent joins as JSON, newest first, with no password. See RecentJoins. */
     val RECENT_JOINS = Pref<String?>("misc_recent_joins", null)
+
+    /** The last room joined, with its open panels, as JSON. See RoomMemory. */
+    val LAST_ROOM = Pref<String?>("misc_last_room", null)
 
     /** Where the GIF panel was left: its type (GIF or STICKER) and its source (TRENDING, RECENTS or FAVORITES). */
     val GIF_PANEL_TYPE = Pref("misc_gif_panel_type", "GIF")
@@ -402,9 +406,10 @@ object Preferences {
         detail = { it.settingTlsRequiredDetail }
         icon = Icons.Filled.Lock
     }
-    /** When true, a page URL (YouTube, SoundCloud and so on) entered as media goes through the
-     *  platform's native extractor before it reaches the player. A quick check skips the
-     *  extractor when the URL is already direct media, so the common case costs nothing. */
+    /** When true, a page URL of a media site entered as media goes through the platform's native
+     *  extractor before it reaches the player. Only a platform with a media resolver shows this
+     *  setting. A quick check skips the extractor when the URL is already direct media, so the
+     *  common case costs nothing. */
     val MEDIA_RESOLVER_ENABLED = Pref("pref_media_resolver_enabled", true) {
         title = { it.settingMediaResolverTitle }
         summary = { it.settingMediaResolverSummary }
@@ -430,7 +435,7 @@ object Preferences {
     }
 
     /** ------------ Security -------------*/
-    val TRUSTED_DOMAINS = Pref("pref_trusted_domains", "youtube.com\nyoutu.be") {
+    val TRUSTED_DOMAINS = Pref("pref_trusted_domains", mediaResolver.defaultTrustedDomains) {
         title = { it.settingTrustedDomainsTitle }
         summary = { it.settingTrustedDomainsSummary }
         detail = { it.settingTrustedDomainsDetail }

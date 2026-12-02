@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Stream
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VideoLabel
+import app.player.resolver.hasMediaResolver
 import app.preferences.Preferences.AUDIO_VISUALIZATION
 import app.preferences.Preferences.AUDIO_LANG
 import app.preferences.Preferences.CHAT_COLORS_ENTRY
@@ -141,7 +142,7 @@ val GLOBAL_NETWORK = SettingCategory(
         +NETWORK_ENGINE
     }
     group({ it.settingsGroupLinks }) {
-        +MEDIA_RESOLVER_ENABLED
+        if (hasMediaResolver) +MEDIA_RESOLVER_ENABLED
         +TRUSTED_DOMAINS
     }
 }

@@ -77,12 +77,13 @@ contacts the site of the link directly. No other service takes part.
 
 - On Android, the resolver is NewPipe Extractor. It handles YouTube, SoundCloud, PeerTube,
   Bandcamp and media.ccc.de.
-- On iOS, the resolver is YouTubeKit. It handles YouTube only.
+- The iOS app has no resolver. A link reaches the player as it is.
 
 A resolver runs when you paste a link to one of these sites, and when the room plays such a link.
 A link that someone else adds to the shared playlist plays by itself only when its site is on
-your **Trusted domains** list (youtube.com and youtu.be by default). For any other site, the app
-asks you first. **Resolve streaming URLs** in the settings turns the resolvers off.
+your **Trusted domains** list. On Android, the list starts with youtube.com and youtu.be. On
+iOS, the list starts empty. For any other site, the app asks you first. On Android, **Resolve
+streaming URLs** in the settings turns the resolver off.
 
 ### The site of a video link
 
@@ -93,7 +94,8 @@ from that site again.
 ### GitHub
 
 - **Check for updates** in About asks GitHub for the newest release. The app checks only when you
-  tap it, and it downloads nothing.
+  tap it, and it downloads nothing. The iOS app has no such check, because the App Store brings
+  the updates there.
 - **Report a bug** in About opens a GitHub issue form in your browser. The form already holds the
   app version, the platform, the system version, the device model and the engine names. GitHub
   receives nothing until you submit the form.
@@ -107,11 +109,16 @@ part to the server of the page. An invite link never holds the operator password
 ## What stays on your device
 
 - Your settings, your custom themes and your saved GIF favorites.
+- Copies of the GIFs and stickers that the app showed, in an image cache of at most 250 MB. The
+  system can clear the cache at any time.
 - Your last join details: name, room, server, port, server password and operator password. The
   app saves them while **Remember joining info** is on, which is the default. The app saves the
   passwords in plain text.
 - Your recent rooms: up to five, each with the name, the room, the server and the port. The list
   holds no password. The app keeps it while **Remember joining info** is on.
+- Your last room: the server, the port, the room name and the panels that you left open. The app
+  uses it to reopen those panels when you join the same room again. The app saves it while
+  **Remember joining info** is on.
 - The certificates that you chose to trust: for each server address, the fingerprint of its
   certificate. A different certificate at that address later gets a warning.
 - The certificate of a server that you host with encryption, and its private key.

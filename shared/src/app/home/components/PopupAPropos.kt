@@ -73,9 +73,9 @@ object PopupAPropos {
             glass = GlassKind.Liquid,
         ) {
             AboutBody(
-                updateResult = updateCheck.result,
-                updateChecking = updateCheck.isChecking,
-                onCheckUpdate = updateCheck::check,
+                updateResult = updateCheck?.result,
+                updateChecking = updateCheck?.isChecking == true,
+                onCheckUpdate = updateCheck?.let { it::check },
                 onOpenUri = uriHandler::openUri,
                 onLicences = { licencesOpen.value = true },
                 onWatchAlone = {
@@ -99,7 +99,7 @@ object PopupAPropos {
     internal fun AboutBody(
         updateResult: UpdateCheck.Result?,
         updateChecking: Boolean,
-        onCheckUpdate: () -> Unit,
+        onCheckUpdate: (() -> Unit)?,
         onOpenUri: (String) -> Unit,
         onLicences: () -> Unit,
         onWatchAlone: () -> Unit,
@@ -193,7 +193,7 @@ object PopupAPropos {
     private fun Links(
         updateResult: UpdateCheck.Result?,
         updateChecking: Boolean,
-        onCheckUpdate: () -> Unit,
+        onCheckUpdate: (() -> Unit)?,
         onOpenUri: (String) -> Unit,
         onLicences: () -> Unit,
         onWatchAlone: () -> Unit,
@@ -212,13 +212,16 @@ object PopupAPropos {
                 onSecondClick = onLicences,
             )
             // The user starts the update check; it never runs by itself. A direct download has no
-            // other way to learn that a newer version exists.
-            UpdateCheckAction(
-                result = updateResult,
-                isChecking = updateChecking,
-                onCheck = onCheckUpdate,
-                onOpenRelease = onOpenUri,
-            )
+            // other way to learn that a newer version exists. A platform without an update check
+            // passes no action, and the row is not there.
+            if (onCheckUpdate != null) {
+                UpdateCheckAction(
+                    result = updateResult,
+                    isChecking = updateChecking,
+                    onCheck = onCheckUpdate,
+                    onOpenRelease = onOpenUri,
+                )
+            }
             Spacer(Modifier.height(Space.gapTight))
             AccentAction(text = strings.connectWatchAlone, onClick = onWatchAlone, modifier = Modifier.fillMaxWidth())
         }

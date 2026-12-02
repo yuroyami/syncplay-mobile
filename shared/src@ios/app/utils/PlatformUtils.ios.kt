@@ -31,7 +31,6 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
-import platform.Foundation.NSURLCache
 import platform.Foundation.NSURLRequestUseProtocolCachePolicy
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.toKString
@@ -89,7 +88,7 @@ actual val platform: Platform = Platform.IOS
  * (the GIF service) stops downloading after a few seconds. One shared client avoids that.
  *
  * These defaults apply to every caller of `httpClient` (subtitle search, Klipy downloads,
- * AnimatedImage and others):
+ * the image loader of AnimatedImage and others):
  *
  *  - HttpTimeout: NSURLSession on Darwin has no default timeouts, so a flaky CDN can hang a
  *    request forever. The limits are 15 s per request, 10 s to connect and 15 s without data.
@@ -101,23 +100,10 @@ actual val httpClient: HttpClient by lazy {
         engine {
             /* Respect the response's `Cache-Control`. Ktor's Darwin engine sets
              * `NSURLRequestReloadIgnoringCacheData` on every request in `toNSUrlRequest()`, which
-             * makes NSURLSession skip NSURLCache, so cacheable GIFs (the Klipy CDN sends
-             * `max-age=86400`) download again on every HUD toggle. configureRequest runs after
-             * toNSUrlRequest(), so this sets the policy back to protocol-driven caching. */
+             * makes NSURLSession skip NSURLCache. configureRequest runs after toNSUrlRequest(), so
+             * this sets the policy back to protocol-driven caching. The images of AnimatedImage
+             * have their own disk cache in Coil. */
             configureRequest { setCachePolicy(NSURLRequestUseProtocolCachePolicy) }
-            /* Enlarge NSURLCache (default about 4 MB in memory and 20 MB on disk) to hold a panel
-             * of GIFs (24 × about 200 KB) plus the scroll history. The memory cache makes a HUD
-             * toggle repaint at once. The disk cache survives restarts, so the trending panel
-             * opens already filled. */
-            configureSession {
-                setURLCache(
-                    NSURLCache(
-                        memoryCapacity = 32uL * 1024uL * 1024uL,
-                        diskCapacity = 256uL * 1024uL * 1024uL,
-                        diskPath = "ktor-http-cache"
-                    )
-                )
-            }
         }
         install(HttpTimeout) {
             requestTimeoutMillis = 15_000
@@ -128,7 +114,7 @@ actual val httpClient: HttpClient by lazy {
          * filter. Logging image or subtitle downloads breaks them on Darwin: the plugin copies
          * `response.rawContent` into a transcript channel and a consumer channel, and on
          * Kotlin/Native that split delivers truncated bytes under load. A GIF body then comes
-         * back partial, and CGImageSourceCreateWithData returns null (blank tiles). API hosts
+         * back partial, and its decode fails (blank tiles). API hosts
          * cover all useful diagnostics, and image fetches skip the interceptor. */
         install(Logging) {
             logger = app.utils.KtorLoggyLogger

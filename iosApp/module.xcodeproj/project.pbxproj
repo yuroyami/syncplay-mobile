@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		00AB36FFA94C13CE2D01DAC6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 36FF5B1CCB6D50E91B971174 /* PrivacyInfo.xcprivacy */; };
-		02FB671D91E24A7CB7E7A012 /* YouTubeKitBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68924F8AA816462CBBC97055 /* YouTubeKitBridge.swift */; };
 		0404ED202BB9374F00FCDAB5 /* NIO in Frameworks */ = {isa = PBXBuildFile; productRef = 0404ED1F2BB9374F00FCDAB5 /* NIO */; };
 		0404ED222BB9374F00FCDAB5 /* NIOConcurrencyHelpers in Frameworks */ = {isa = PBXBuildFile; productRef = 0404ED212BB9374F00FCDAB5 /* NIOConcurrencyHelpers */; };
 		0404ED242BB9374F00FCDAB5 /* NIOCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0404ED232BB9374F00FCDAB5 /* NIOCore */; };
@@ -33,7 +32,6 @@
 		058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557BA273AAA24004C7B11 /* Assets.xcassets */; };
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
-		4FD3AE45A5F9405184490A5A /* YouTubeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 58170E465ECA4DCB82958108 /* YouTubeKit */; };
 		D5678880AB67AF8510BFF507 /* NioConnectionHandlers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23F22FEB281DEAE8C6D1E53 /* NioConnectionHandlers.swift */; };
 		5A1C0B0D2F00000000000003 /* VLCKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5A1C0B0D2F00000000000002 /* VLCKit.xcframework */; };
 		5A1C0B0D2F00000000000004 /* VLCKit.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 5A1C0B0D2F00000000000002 /* VLCKit.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -79,7 +77,6 @@
 		058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		2152FB032600AC8F00CF470E /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		36FF5B1CCB6D50E91B971174 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		68924F8AA816462CBBC97055 /* YouTubeKitBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeKitBridge.swift; sourceTree = "<group>"; };
 		7555FF7B242A565900829871 /* Synkplay.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Synkplay.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F23F22FEB281DEAE8C6D1E53 /* NioConnectionHandlers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NioConnectionHandlers.swift; sourceTree = "<group>"; };
@@ -100,7 +97,6 @@
 				04EE38EC2BC00C5100E830A3 /* NIOExtras in Frameworks */,
 				04BF80022B9704B9002E2EDE /* AudioToolbox.framework in Frameworks */,
 				0404ED262BB9374F00FCDAB5 /* NIOEmbedded in Frameworks */,
-				4FD3AE45A5F9405184490A5A /* YouTubeKit in Frameworks */,
 				0404ED202BB9374F00FCDAB5 /* NIO in Frameworks */,
 				0404ED222BB9374F00FCDAB5 /* NIOConcurrencyHelpers in Frameworks */,
 				0404ED282BB9374F00FCDAB5 /* NIOFoundationCompat in Frameworks */,
@@ -172,7 +168,6 @@
 		7555FF7D242A565900829871 /* iosApp */ = {
 			isa = PBXGroup;
 			children = (
-				68924F8AA816462CBBC97055 /* YouTubeKitBridge.swift */,
 				058557BA273AAA24004C7B11 /* Assets.xcassets */,
 				7555FF8C242A565B00829871 /* Info.plist */,
 				36FF5B1CCB6D50E91B971174 /* PrivacyInfo.xcprivacy */,
@@ -218,7 +213,6 @@
 				0404ED382BB96D4C00FCDAB5 /* NIOSSL */,
 				04FEEA392BBD821400E9AC8F /* NIOTransportServices */,
 				04EE38EB2BC00C5100E830A3 /* NIOExtras */,
-				58170E465ECA4DCB82958108 /* YouTubeKit */,
 			);
 			productName = iosApp;
 			productReference = 7555FF7B242A565900829871 /* Synkplay.app */;
@@ -260,7 +254,6 @@
 				0404ED372BB96D4C00FCDAB5 /* XCRemoteSwiftPackageReference "swift-nio-ssl" */,
 				04FEEA382BBD821400E9AC8F /* XCRemoteSwiftPackageReference "swift-nio-transport-services" */,
 				04EE38EA2BC00C5100E830A3 /* XCRemoteSwiftPackageReference "swift-nio-extras" */,
-				CFFEC47450D849B6945A6C7A /* XCRemoteSwiftPackageReference "YouTubeKit" */,
 			);
 			productRefGroup = 7555FF7C242A565900829871 /* Products */;
 			projectDirPath = "";
@@ -313,7 +306,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
-				02FB671D91E24A7CB7E7A012 /* YouTubeKitBridge.swift in Sources */,
 				045FEB1D2B91A34200F9C842 /* SyncplayScreen.swift in Sources */,
 				0404ED362BB9379800FCDAB5 /* SwiftNioNetworkManager.swift in Sources */,
 				D5678880AB67AF8510BFF507 /* NioConnectionHandlers.swift in Sources */,
@@ -446,7 +438,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1000027001;
+				CURRENT_PROJECT_VERSION = 1000027011;
 				DEVELOPMENT_ASSET_PATHS = "\"src/Preview Content\"";
 				DEVELOPMENT_TEAM = B5573QN48P;
 				ENABLE_PREVIEWS = YES;
@@ -460,7 +452,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.27.0;
+				MARKETING_VERSION = 0.27.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yuroyami.syncplay.iosApp;
 				PRODUCT_NAME = "Synkplay";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -476,7 +468,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1000027001;
+				CURRENT_PROJECT_VERSION = 1000027011;
 				DEVELOPMENT_ASSET_PATHS = "\"src/Preview Content\"";
 				DEVELOPMENT_TEAM = B5573QN48P;
 				ENABLE_PREVIEWS = YES;
@@ -490,7 +482,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.27.0;
+				MARKETING_VERSION = 0.27.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yuroyami.syncplay.iosApp;
 				PRODUCT_NAME = "Synkplay";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -528,7 +520,7 @@
 			repositoryURL = "https://github.com/apple/swift-nio.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.105.0;
+				minimumVersion = 2.105.3;
 			};
 		};
 		0404ED372BB96D4C00FCDAB5 /* XCRemoteSwiftPackageReference "swift-nio-ssl" */ = {
@@ -536,7 +528,7 @@
 			repositoryURL = "https://github.com/apple/swift-nio-ssl";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.37.6;
+				minimumVersion = 2.37.8;
 			};
 		};
 		04EE38EA2BC00C5100E830A3 /* XCRemoteSwiftPackageReference "swift-nio-extras" */ = {
@@ -544,7 +536,7 @@
 			repositoryURL = "https://github.com/apple/swift-nio-extras.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.35.2;
+				minimumVersion = 1.35.3;
 			};
 		};
 		04FEEA382BBD821400E9AC8F /* XCRemoteSwiftPackageReference "swift-nio-transport-services" */ = {
@@ -553,14 +545,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.28.0;
-			};
-		};
-		CFFEC47450D849B6945A6C7A /* XCRemoteSwiftPackageReference "YouTubeKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/alexeichhorn/YouTubeKit.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.4.10;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -635,11 +619,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 04FEEA382BBD821400E9AC8F /* XCRemoteSwiftPackageReference "swift-nio-transport-services" */;
 			productName = NIOTransportServices;
-		};
-		58170E465ECA4DCB82958108 /* YouTubeKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = CFFEC47450D849B6945A6C7A /* XCRemoteSwiftPackageReference "YouTubeKit" */;
-			productName = YouTubeKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

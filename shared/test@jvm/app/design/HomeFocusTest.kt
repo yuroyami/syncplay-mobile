@@ -285,15 +285,41 @@ class HomeFocusTest {
         }
     }
 
+    /** The home screen opens with nothing focused, and the first press of any arrow lands on the join key. */
+    @Test
+    fun theFirstPressLandsOnTheJoinKey() {
+        for (television in listOf(true, false)) {
+            for (key in listOf(Key.DirectionDown, Key.DirectionUp, Key.DirectionLeft, Key.DirectionRight)) {
+                withHome(if (television) TELEVISION else WIDE, television = television, keyboard = true) { form ->
+                    form.settle()
+                    val where = if (television) "on a television" else "with a keyboard"
+                    assertEquals("(nothing)", form.focusedName(), "the home screen opens with nothing focused $where")
+                    form.remote(key)
+                    assertEquals(JOIN, form.focusedName(), "the first $key $where")
+                }
+            }
+        }
+    }
+
     /**
-     * On a television, a remote starts in Username and must reach every part of the form, above
-     * all the join key. A text field that keeps the arrow keys would end the walk at Username.
+     * On a television, a remote starts on the join key and must reach every part of the form. A
+     * text field that keeps the arrow keys would end the walk at Username.
      */
     @Test
     fun aRemoteWalksTheJoinFormOnATelevision() {
         withHome(TELEVISION, television = true) { form ->
-            // Under keyboard input the form focuses Username after 150 ms of frame time.
             form.settle()
+            form.remote(Key.DirectionDown)
+            assertEquals(JOIN, form.focusedName(), "the first press lands on the join key")
+            // Up climbs a column, and Left crosses from the second column to the first.
+            val climb = mutableListOf(form.focusedName())
+            for (key in listOf(Key.DirectionLeft) + List(6) { Key.DirectionUp }) {
+                if (climb.last() != USERNAME) {
+                    form.remote(key)
+                    climb += form.focusedName()
+                }
+            }
+            assertEquals(USERNAME, climb.last(), "the remote climbs back to Username: ${climb.joinToString(" -> ")}")
             val walk = mutableListOf(form.focusedName())
             repeat(4) {
                 form.remote(Key.DirectionDown)
@@ -320,6 +346,7 @@ class HomeFocusTest {
         config: JoinConfig = OFFICIAL,
         screen: @Composable (HomeViewmodel) -> Unit = { HomeScreenUI(it) },
         television: Boolean = false,
+        keyboard: Boolean = television,
         block: (HomeForm) -> Unit,
     ) {
         DesignHarness.initDatastore()
@@ -352,7 +379,7 @@ class HomeFocusTest {
                         CompositionLocalProvider(
                             LocalPlatformWindowInsets provides insets,
                             // A television is never in touch mode; its remote is a keyboard to Compose.
-                            LocalInputModeManager provides if (television) KeyboardInput else TouchInput,
+                            LocalInputModeManager provides if (keyboard) KeyboardInput else TouchInput,
                         ) {
                             val focusManager = LocalFocusManager.current
                             SideEffect { focusManagerHolder[0] = focusManager }
@@ -408,10 +435,7 @@ class HomeFocusTest {
         assertEquals(null, Preferences.RECENT_JOINS.value(), "the recent rooms never left the datastore")
     }
 
-    /**
-     * A phone has touch input. Under keyboard input the form gives username focus on arrival,
-     * after a delay in real time, which would race every test here.
-     */
+    /** A phone has touch input. */
     private object TouchInput : InputModeManager {
         override val inputMode: InputMode get() = InputMode.Touch
         override fun requestInputMode(inputMode: InputMode): Boolean = false

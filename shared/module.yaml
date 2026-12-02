@@ -11,10 +11,12 @@ apply:
 # src holds what all four platforms can run. The browser has no raw TCP socket and no native
 # video decoder, so everything that needs either one lives in src@nonWeb. src@jvmShared holds the
 # code that Android and the desktop JVM share (Netty, NewPipe). Tests follow the same split: a test
-# that blocks a thread cannot run in a browser, so it goes in test@nonWeb.
+# that blocks a thread cannot run in a browser, so it goes in test@nonWeb. src@nonIos holds what
+# the iOS app must not carry: the update check, because the App Store brings the updates there.
 aliases:
   - nonWeb: [ android, iosArm64, iosSimulatorArm64, jvm ]
   - jvmShared: [ android, jvm ]
+  - nonIos: [ android, jvm, wasmJs ]
 
 dependencies:
   # Compose: foundation, UI, Material 3, resources, view models and Navigation 3. The public API of
@@ -53,8 +55,11 @@ dependencies:
   - $libs.logging.kermit
   - $libs.filekit
   - $libs.atomicfu
+  # Animated images: Coil fetches and caches them, and ImageKodec decodes them (AnimatedImage).
   - $libs.coil.compose
   - $libs.coil.network.ktor
+  - $libs.imagekodec.coil
+  - $libs.imagekodec.compose
   # HTTP: Klipy and OpenSubtitles through Ktorfit. The common-ksp plugin generates the clients.
   - $libs.ktor.client.core
   - $libs.ktor.client.content.negotiation
@@ -82,7 +87,6 @@ dependencies@wasmJs:
   - $libs.kotlinx.browser
 
 dependencies@android:
-  - $libs.coil.gif
   - $libs.jetpack.activity.compose
   - $libs.jetpack.appcompat
   - $libs.jetpack.core
@@ -162,7 +166,7 @@ settings:
     minSdk: 26
   compose:
     enabled: true
-    version: 1.13.0-rc01
+    version: 1.13.0
     resources:
       # The package of the generated resource accessors (`Res`). The code imports them from it.
       packageName: syncplaymobile.shared.generated.resources
@@ -181,7 +185,7 @@ plugins:
     enabled: true
     appName: Synkplay
     # The app version for every platform. After a change, run `./kotlin do syncAppVersion`.
-    version: 0.27.0
+    version: 0.27.1
     rebuild: 1
     buildConfigPackage: SyncplayMobile.shared
     # Public on purpose. The key ships inside every APK and travels in the URL path of every

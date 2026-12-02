@@ -11,20 +11,14 @@ struct iOSApp: App {
     /// Gives the scene a delegate of its own, the only place where iOS delivers a Quick Action.
     @UIApplicationDelegateAdaptor(QuickActionAppDelegate.self) private var quickActions
 
-    /// Runs before the UI: initializes the DataStore and registers the SwiftNIO / YouTubeKit
-    /// factory bridges. These libraries are pure Swift with no ObjC surface, so Kotlin/Native
-    /// calls a registered factory closure instead of instantiating them through cinterop.
+    /// Runs before the UI: initializes the DataStore and registers the SwiftNIO factory bridge.
+    /// SwiftNIO is pure Swift with no ObjC surface, so Kotlin/Native calls a registered factory
+    /// closure instead of instantiating it through cinterop.
     init() {
         DatastoreInitKt.initializeDS()
 
         SwiftNioNetworkManagerKt.instantiateSwiftNioNetworkManager = { (roomViewmodel: RoomViewmodel) -> NetworkManager in
             return SwiftNioNetworkManager(viewmodel: roomViewmodel) as NetworkManager
-        }
-
-        // Without this registration, the iOS MediaResolver does nothing, and page URLs reach the
-        // player unresolved (fine for direct media files).
-        YouTubeKitBridgeKt.instantiateYouTubeKitBridge = {
-            return YouTubeKitBridgeImpl()
         }
     }
 

@@ -5,12 +5,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 /**
- * The reader behind a YouTube stream. A short forward seek reads through the open stream, because
- * a new request for every video chunk that an audio scan skips made the scan ten times slower. The
- * label stays the same for the same video, so the visualizer finds the study it already made.
+ * The reader behind a resolved stream. A short forward seek reads through the open stream, because
+ * a new request for every video chunk that an audio scan skips made the scan ten times slower.
  */
 class KiteStreamReaderTest {
 
@@ -97,23 +95,5 @@ class KiteStreamReaderTest {
         io.seek(500)
         assertEquals(0, io.read(ByteArray(8), 0, 8))
         assertContentEquals(source.copyOfRange(500, 508), io.readExactly(8))
-    }
-
-    @Test
-    fun aYouTubeFileStreamIsLabelledByVideoAndFormat() {
-        val stream = "https://rr2---sn-abc.googlevideo.com/videoplayback?expire=1&itag=18&source=youtube"
-        assertEquals("youtube:dQw4w9WgXcQ/18", youTubeStreamLabel(stream, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
-        assertEquals("youtube:dQw4w9WgXcQ/140", youTubeStreamLabel("https://rr2---sn-abc.googlevideo.com/videoplayback?itag=140", "https://youtu.be/dQw4w9WgXcQ"))
-    }
-
-    @Test
-    fun anythingElseKeepsItsOwnAddress() {
-        val watch = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-        // A live stream's manifest, another host, no page link, no format, a page that is not YouTube.
-        assertNull(youTubeStreamLabel("https://manifest.googlevideo.com/api/manifest/hls_variant/id/1", watch))
-        assertNull(youTubeStreamLabel("https://example.com/videoplayback?itag=18", watch))
-        assertNull(youTubeStreamLabel("https://rr2---sn-abc.googlevideo.com/videoplayback?itag=18", null))
-        assertNull(youTubeStreamLabel("https://rr2---sn-abc.googlevideo.com/videoplayback?expire=1", watch))
-        assertNull(youTubeStreamLabel("https://rr2---sn-abc.googlevideo.com/videoplayback?itag=18", "https://soundcloud.com/a/b"))
     }
 }

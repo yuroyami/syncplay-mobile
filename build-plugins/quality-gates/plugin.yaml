@@ -8,7 +8,7 @@ tasks:
       modules: ${pluginSettings.modules}
       config: ${pluginSettings.detektConfig}
       detektClasspath:
-        - dev.detekt:detekt-cli:2.0.0-alpha.6
+        - dev.detekt:detekt-cli:2.0.0-alpha.7
       reportDir: ${project.rootDir}/build/reports/detekt
 
 checks:

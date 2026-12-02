@@ -88,6 +88,7 @@ import app.theme.Tier
 import app.theme.Type
 import app.theme.palette
 import app.uicomponents.AnimatedImage
+import app.uicomponents.isAnimatedImageReady
 import app.uicomponents.controls.ListRow
 import app.uicomponents.controls.ProgressBar
 import app.uicomponents.controls.RowGap
@@ -396,24 +397,17 @@ internal fun BoxScope.GifResults(
                 verticalArrangement = Arrangement.spacedBy(CHAT_MEDIA_GAP),
             ) {
                 items(results, key = { it.id }) { media ->
-                    /* Fixed width and height on the tile: an empty UIImageView reports zero
-                     * size, and Compose never measures UIKit interop again after the image
-                     * loads. Alpha is a parameter for the same interop reason, and it follows
-                     * the HUD only. At alpha 0 Android composes no image at all, so an alpha
-                     * gated on "loaded" would never start the load, and the shimmer would
-                     * stay. The shimmer sits over the image until the image loads or fails:
-                     * on iOS the image is a native view that clears its own area of the
-                     * Compose canvas, so a shimmer under it would never show. */
-                    var loading by remember(media.id) { mutableStateOf(true) }
+                    /* Fixed width and height on the tile, so the grid never moves while
+                     * images load. Alpha follows the HUD only: at alpha 0 the animation stops.
+                     * An image that is still in memory starts with no shimmer, so a reopened
+                     * panel shows its tiles on the first frame. */
+                    var loading by remember(media.id) { mutableStateOf(!isAnimatedImageReady(media.previewUrl)) }
                     Box(
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
                             .clip(Radius.tightShape)
-                            /* The name goes on the tile, not on the image inside it. On iOS
-                             * the image is a native view that the Compose accessibility
-                             * bridge cannot reach, so the grid would read as unlabeled
-                             * buttons. */
+                            // The name goes on the tile, so a screen reader reads one labelled button.
                             .semantics(mergeDescendants = true) {
                                 contentDescription = media.title.ifBlank { untitledGif }
                                 role = Role.Button

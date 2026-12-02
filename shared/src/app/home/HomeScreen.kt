@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
@@ -114,6 +115,7 @@ import app.theme.Radius
 import app.theme.Space
 import app.theme.Type
 import app.theme.palette
+import app.uicomponents.arrowEntersAt
 import app.uicomponents.controls.Feedback
 import app.uicomponents.controls.Field
 import app.uicomponents.controls.FontSizeRange
@@ -141,7 +143,6 @@ import app.utils.consumePendingShortcut
 import app.utils.ioDispatcher
 import app.utils.platform
 import app.uicomponents.LocalIsTelevision
-import app.uicomponents.awaitFrameTime
 import app.utils.platformCallback
 import app.utils.substringSafely
 import kotlinx.coroutines.Dispatchers
@@ -271,7 +272,9 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
         }
     }
 
-    Box(Modifier.fillMaxSize().mediaDropTarget(drop)) {
+    // The screen opens with nothing focused. The first arrow press from there lands on Join room.
+    val joinFocus = remember { FocusRequester() }
+    Box(Modifier.fillMaxSize().mediaDropTarget(drop).arrowEntersAt(joinFocus)) {
         Column(Modifier.fillMaxSize()) {
             HomeTopBar(viewmodel)
 
@@ -331,16 +334,6 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
                     if (askPassword == 0) return@LaunchedEffect
                     delay(100)
                     runCatching { passwordFocus.requestFocus() }
-                }
-
-                // Focuses the first field only in keyboard input mode, so a touch user gets no soft
-                // keyboard when the screen opens.
-                val inputModeManager = LocalInputModeManager.current
-                LaunchedEffect(Unit) {
-                    if (inputModeManager.inputMode == InputMode.Keyboard) {
-                        awaitFrameTime(150)
-                        runCatching { usernameFocus.requestFocus() }
-                    }
                 }
 
                 /* The join key and the shortcut key share one validation, so the shortcut key
@@ -567,6 +560,7 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
                     val passwordNeeded = strings.homeRecentPassword
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.gap)) {
                         JoinRow(
+                            joinFocus = joinFocus,
                             onJoin = {
                                 error = validate()
                                 if (error == null) globalViewmodel.viewModelScope.launch(Dispatchers.Default) { viewmodel.joinRoom(currentConfig()) }
@@ -718,6 +712,7 @@ internal fun JoinRow(
     recents: List<RecentJoin> = emptyList(),
     onPickRecent: (RecentJoin) -> Unit = {},
     onForgetRecent: (RecentJoin) -> Unit = {},
+    joinFocus: FocusRequester? = null,
 ) {
     var recentsOpen by rememberSaveable { mutableStateOf(false) }
     val showRecents = recents.isNotEmpty()
@@ -737,7 +732,7 @@ internal fun JoinRow(
     ) {
         PrimaryAction(
             text = strings.connectButtonJoin,
-            modifier = Modifier.fillMaxWidth().padding(end = keyStep * keys),
+            modifier = (if (joinFocus != null) Modifier.focusRequester(joinFocus) else Modifier).fillMaxWidth().padding(end = keyStep * keys),
             onClick = onJoin,
         )
         if (onSaveShortcut != null) {

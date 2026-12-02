@@ -17,6 +17,7 @@ Two words appear everywhere in this repository:
 | [`shared/`](../shared) | The Compose UI, the room state, the protocol, the sync decisions and the built-in server. Platform code lives in the platform source sets. |
 | [`shared/src@nonWeb/`](../shared/src@nonWeb) | Code that a browser cannot run: TCP sockets, the KitePlayer engine and blocking reads. |
 | [`shared/src@jvmShared/`](../shared/src@jvmShared) | The Netty client and the NewPipe media resolver, for Android and desktop. A media resolver turns a page link, such as a YouTube link, into a video stream. |
+| [`shared/src@nonIos/`](../shared/src@nonIos) | Code for every platform except iOS: the request of the update check. The App Store brings the updates of the iOS app. |
 | [`androidApp/`](../androidApp), [`iosApp/`](../iosApp), [`desktopApp/`](../desktopApp), [`webApp/`](../webApp) | The platform app shells. |
 | [`build-plugins/`](../build-plugins) | Local build plugins: the generated constants and the release identity, the KSP run, VLCKit, the quality gates, the Android release checks and the desktop installers. |
 | [`tools/android-lint/`](../tools/android-lint) | A small program that runs Android Lint on the Android app. |
@@ -250,7 +251,7 @@ open iosApp/module.xcodeproj
 Build the `app` scheme in Xcode. For a device build, select a development team. The first build
 phase of the app target runs the Kotlin Toolchain, which builds the shared code as a framework.
 The Swift code imports it as `KotlinModules`. The project links and embeds VLCKit from
-`build/vlckit/`, and it gets SwiftNIO and YouTubeKit as Swift packages.
+`build/vlckit/`, and it gets SwiftNIO as Swift packages.
 
 Build the app for the simulator without Xcode open:
 
@@ -355,7 +356,7 @@ Two gaps block a usable web client. Both are tracked:
 Some features cannot exist in a browser:
 
 - hosting a server, because a tab cannot listen on a port
-- the media resolvers, because NewPipe Extractor is a JVM library and YouTubeKit is Swift
+- the media resolver, because NewPipe Extractor is a JVM library
 - scanning a folder for the shared playlist (the list of files that everyone in the room follows)
 - files on disk, so the web client keeps no log file and no downloaded subtitles
 

@@ -70,6 +70,7 @@ import androidx.compose.foundation.combinedClickable
 import app.LocalRoomViewmodel
 import app.utils.platformCallback
 import app.uicomponents.AnimatedImage
+import app.uicomponents.isAnimatedImageReady
 import app.uicomponents.controls.shimmer
 
 /**
@@ -370,10 +371,10 @@ private fun Modifier.groupDash(color: Color, side: Dp, top: Dp, bottom: Dp): Mod
  */
 @Composable
 private fun ChatMedia(message: Message, size: Dp, alpha: Float, onlyName: Boolean, menuOpen: Boolean, onMenuDismiss: () -> Unit) {
-    var loading by remember(message.content) { mutableStateOf(true) }
+    var loading by remember(message.content) { mutableStateOf(!isAnimatedImageReady(message.content)) }
     Box(Modifier.padding(top = 2.dp).size(size).clip(Radius.controlShape)) {
         if (!onlyName) {
-            /* Alpha is a parameter: the iOS UIImageView ignores Compose alpha modifiers. */
+            // Alpha is a parameter: at alpha 0 the animation stops.
             AnimatedImage(
                 url = message.content,
                 // A screen reader says who sent the image, which is what a sighted user sees too.
@@ -384,9 +385,8 @@ private fun ChatMedia(message: Message, size: Dp, alpha: Float, onlyName: Boolea
                 onFailed = { loading = false },
                 modifier = Modifier.matchParentSize(),
             )
-            /* Over the image, not under it: on iOS the image is a native view that clears its own
-             * area of the Compose canvas. Chat has no panel behind it, so the tile brings its own
-             * tint, or the shimmer would vanish over video. */
+            /* Over the image, until it loads. Chat has no panel behind it, so the tile brings its
+             * own tint, or the shimmer would vanish over video. */
             if (loading && alpha > 0f) {
                 Box(Modifier.matchParentSize().background(palette.panel.copy(alpha = LOADING_TILE_TINT)).shimmer())
             }

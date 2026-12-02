@@ -134,18 +134,6 @@ class SyncplayActivity : ComponentActivity() {
         }
 
         setContent {
-            coil3.compose.setSingletonImageLoaderFactory { context ->
-                coil3.ImageLoader.Builder(context)
-                    .components {
-                        if (Build.VERSION.SDK_INT >= 28) {
-                            add(coil3.gif.AnimatedImageDecoder.Factory())
-                        } else {
-                            add(coil3.gif.GifDecoder.Factory())
-                        }
-                    }
-                    .build()
-            }
-
             /* The status bar icon color follows the theme: a light theme gets dark icons, and a
              * dark theme gets light icons. A fixed value gives white-on-white icons on a light
              * theme such as Daylight. */

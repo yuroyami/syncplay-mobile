@@ -33,7 +33,11 @@ import app.player.models.Chapter
 import app.player.models.MediaFile
 import app.player.models.MediaFileLocation
 import app.player.models.Track
+import androidx.datastore.preferences.core.edit
 import app.preferences.Preferences.HUD_AUTO_HIDE_SECONDS
+import app.preferences.Preferences.LAST_ROOM
+import app.preferences.datastore
+import app.preferences.prefKey
 import app.preferences.flow
 import app.preferences.set
 import app.preferences.settings.SettingCategory
@@ -114,6 +118,7 @@ internal object RoomRig {
      * @param canHoldLandscape what the platform says about the landscape hold of the full-screen key.
      * @param chapters the chapters of the loaded file. A list that is not empty turns on chapter support.
      * @param picture what the player shows, in place of a video frame.
+     * @param remembered the stored last room (RoomMemory), or null for none.
      */
     fun drive(
         solo: Boolean = true,
@@ -128,8 +133,9 @@ internal object RoomRig {
         canHoldLandscape: Boolean = false,
         chapters: List<Chapter> = emptyList(),
         picture: (@Composable (Modifier) -> Unit)? = null,
+        remembered: String? = null,
         drive: Room.() -> Unit,
-    ) = inRoom(solo, withVideo, pictureInPicture, canHoldLandscape, chapters, picture) { viewmodel, destination ->
+    ) = inRoom(solo, withVideo, pictureInPicture, canHoldLandscape, chapters, picture, remembered) { viewmodel, destination ->
         DesignHarness.drive(widthDp = widthDp, heightDp = heightDp, television = television, content = {
             WithInsets(keyboardPx, gesturesPx) {
                 CompositionLocalProvider(
@@ -211,9 +217,12 @@ internal object RoomRig {
         canHoldLandscape: Boolean,
         chapters: List<Chapter>,
         picture: (@Composable (Modifier) -> Unit)? = null,
+        remembered: String? = null,
         block: (RoomViewmodel, Screen.Room) -> T,
     ): T {
         DesignHarness.initDatastore()
+        // Every rig room has the same server and name, so a test starts from the last room it asks for.
+        storeLastRoom(remembered)
         val destroyField = PlayerManager::class.java.getDeclaredField("pendingDestroy").apply { isAccessible = true }
         val previousDestroy = destroyField.get(null)
         val callbackField = Class.forName("app.utils.PlatformUtilsKt")
@@ -251,11 +260,17 @@ internal object RoomRig {
                     runBlocking { withTimeout(2_000) { viewmodel.viewModelScope.coroutineContext[Job]?.join() } }
                 }
             } finally {
+                storeLastRoom(null)
                 held.complete()
                 destroyField.set(null, previousDestroy)
                 callbackField.set(null, previousCallback)
             }
         }
+    }
+
+    private fun storeLastRoom(value: String?) = runBlocking {
+        if (value == null) datastore.edit { it.remove(LAST_ROOM.prefKey()) } else LAST_ROOM.set(value)
+        withTimeout(2_000) { LAST_ROOM.flow().first { it == value } }
     }
 
     /** Runs [block] with the controls' idle timer set to [seconds], then restores the default. */

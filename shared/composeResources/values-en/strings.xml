@@ -818,7 +818,7 @@
     <string name="setting_tls_detail">Mainly TLS 1.3, older versions as a fallback. Ignored when the network engine cannot do TLS.</string>
     <string name="setting_trusted_domains_detail">Matches the exact host, its www variant, *.wildcards and an optional path prefix such as example.com/videos. Comma-separated. When empty, nothing another user pushes auto-loads.</string>
     <string name="setting_disable_glass_detail">Turns off the blurred surfaces everywhere and puts video back on the efficient hardware path. Use it if playback stutters, drains the battery, or you want HDR passthrough. Applies the next time you enter a room.</string>
-    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp and media.ccc.de on Android and desktop; YT on iOS. Resolved on the device, nothing else installed.</string>
+    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp and media.ccc.de. Resolved on the device, nothing else installed.</string>
     <string name="ui_setting_mpv_interpolation_detail">Only applies when video sync is set to a display mode; otherwise it is ignored. It can misbehave on some devices.</string>
     <string name="ui_setting_mpv_vidsync_detail">Anything but audio can cause problems on displays above 60 Hz. Lower the device's refresh rate if it does.</string>
     <string name="ui_setting_mpv_profile_detail">Fast is the phone-friendly default. Low-latency helps when streaming from a live source.</string>

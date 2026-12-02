@@ -36,6 +36,18 @@ private val kitePlayerNative = listOf(
     Attribution("FriBidi, in KitePlayer", "LGPL 2.1 or later", "https://github.com/fribidi/fribidi", LGPL_21),
 )
 
+/**
+ * The code that ImageKodec ported from other projects, from its NOTICE. ImageKodec decodes the
+ * animated images on every platform.
+ */
+private val imageKodecPorts = listOf(
+    Attribution("libwebp, in ImageKodec", "BSD 3-Clause", "https://chromium.googlesource.com/webm/libwebp", "libwebp"),
+    Attribution("libjxl and jpegli, in ImageKodec", "BSD 3-Clause", "https://github.com/libjxl/libjxl", "libjxl"),
+    Attribution("jxrlib, in ImageKodec", "BSD 2-Clause", "https://github.com/4creators/jxrlib", "jxrlib"),
+    Attribution("Little CMS, in ImageKodec", "MIT", "https://www.littlecms.com", "lcms2"),
+    Attribution("Independent JPEG Group code, in ImageKodec", "IJG License", "https://github.com/libjpeg-turbo/libjpeg-turbo", "ijg"),
+)
+
 /** The Media3 FFmpeg audio extension, in both Android builds, as Jellyfin builds it (docs/ffmpeg-extension.md). */
 private val exoPlayerFfmpeg =
     Attribution(
@@ -65,14 +77,13 @@ private val iosPackages = listOf(
     Attribution("VLCKit and libVLC", "LGPL 2.1 or later", "https://code.videolan.org/videolan/VLCKit", LGPL_21),
     Attribution("SwiftNIO and SwiftNIO SSL", "Apache 2.0", "https://github.com/apple/swift-nio", "Apache-2.0"),
     Attribution("BoringSSL, in SwiftNIO SSL", "OpenSSL and ISC", "https://boringssl.googlesource.com/boringssl", "boringssl"),
-    Attribution("YouTubeKit", "MIT", "https://github.com/alexeichhorn/YouTubeKit", "youtubekit"),
 )
 
 /**
  * The hand-written entries of the running build. The ExoPlayer-only Android build carries no mpv
  * and no KitePlayer native code, so its only FFmpeg is the LGPL one of the audio extension.
  */
-fun handWrittenAttributions(platform: Platform, exoOnly: Boolean): List<Attribution> = credits + when (platform) {
+fun handWrittenAttributions(platform: Platform, exoOnly: Boolean): List<Attribution> = credits + imageKodecPorts + when (platform) {
     Platform.Android -> if (exoOnly) listOf(exoPlayerFfmpeg) else mpvNative + kitePlayerNative + exoPlayerFfmpeg
     Platform.IOS -> iosPackages + kitePlayerNative
     Platform.Desktop -> kitePlayerNative

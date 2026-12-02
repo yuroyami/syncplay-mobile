@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import app.i18n.AppStrings
 import app.i18n.strings
 import app.player.resolver.ResolvedMedia
-import app.player.resolver.extractYtId
 import app.player.resolver.mediaResolver
 import app.player.resolver.urlLooksLikeDirectMedia
 import app.utils.getText
@@ -327,9 +326,7 @@ object CardAddMedia {
     private fun recognise(url: String, resolverOn: Boolean): LinkKind {
         if (url.isBlank()) return LinkKind.Empty
         if (urlLooksLikeDirectMedia(url)) return LinkKind.Direct
-        val host = url.substringAfter("://").substringBefore('/').lowercase()
-        val resolvable = extractYtId(url) != null ||
-            (platform != Platform.IOS && listOf("soundcloud.com", "bandcamp.com", "media.ccc.de").any { host.endsWith(it) })
+        val resolvable = mediaResolver.recognises(url)
         return when {
             resolvable && resolverOn -> LinkKind.Resolvable
             resolvable -> LinkKind.ResolverOff

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.Screen
 import app.home.components.UpdateCheckController
+import app.home.components.latestRelease
 import app.protocol.resolveServerEndpoint
 import app.uicomponents.DroppedMedia
 import app.uicomponents.frames.NoticeQueue
@@ -18,7 +19,8 @@ import kotlinx.coroutines.withContext
 /** The home screen's view model: joining, and the notices the screen shows at its bottom edge. */
 class HomeViewmodel(val backStack: SnapshotStateList<Screen>) : ViewModel() {
 
-    val updateCheck = UpdateCheckController(viewModelScope)
+    /** Null on a platform without an update check, see [latestRelease]. */
+    val updateCheck: UpdateCheckController? = latestRelease?.let { UpdateCheckController(viewModelScope, it) }
 
     /**
      * Opens the room, then saves [joinConfig] when the remember setting is on. A null [joinConfig]

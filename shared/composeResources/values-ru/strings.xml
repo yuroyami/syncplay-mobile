@@ -22,6 +22,14 @@
     <string name="room_tv_videos_permission">Synkplay нужно разрешение, чтобы показать видео на этом устройстве.</string>
     <string name="room_tv_videos_empty_hint">Скопируйте видео на это устройство, затем снова откройте этот список.</string>
     <string name="room_tv_videos_allow">Разрешить доступ</string>
+    <string name="local_network_title">Доступ к локальной сети</string>
+    <string name="local_network_join">Этот сервер находится в вашей локальной сети. Начиная с Android 17, Synkplay нужно разрешение «Устройства поблизости», чтобы подключиться к нему.</string>
+    <string name="local_network_host">Начиная с Android 17, Synkplay нужно разрешение «Устройства поблизости», чтобы люди в той же сети могли присоединиться к вашему серверу.</string>
+    <string name="local_network_media">Эта ссылка ведёт в вашу локальную сеть. Начиная с Android 17, Synkplay нужно разрешение «Устройства поблизости», чтобы открыть её.</string>
+    <string name="local_network_next">Далее Android спросит вас. Synkplay использует это разрешение только для локальной сети.</string>
+    <string name="local_network_continue">Продолжить</string>
+    <string name="local_network_refused">Android блокирует локальную сеть для Synkplay. Чтобы разрешить её, откройте системные настройки Synkplay, затем Разрешения, и разрешите «Устройства поблизости».</string>
+    <string name="local_network_open_settings">Открыть настройки</string>
 
     <!-- Home Screen -->
     <string name="connect_username">Имя пользователя</string>
@@ -80,10 +88,12 @@
     <string name="room_connection_failed_name">Не удалось подключиться к серверу. Имя сервера не найдено.</string>
     <string name="room_connection_failed_refused">Не удалось подключиться к серверу. Сервер отклонил подключение.</string>
     <string name="room_connection_failed_timeout">Не удалось подключиться к серверу. Сервер не ответил вовремя.</string>
+    <string name="room_connection_failed_local_network">Не удалось подключиться к серверу. Android блокирует локальную сеть для Synkplay. Разрешите «Устройства поблизости» для Synkplay в системных настройках.</string>
     <string name="room_status_failure_name">Имя не найдено</string>
     <string name="room_status_failure_refused">Отклонено</string>
     <string name="room_status_failure_timeout">Нет ответа</string>
     <string name="room_status_failure_tls">Сбой защищённого соединения</string>
+    <string name="room_status_failure_local_network">Локальная сеть заблокирована</string>
     <string name="room_server_timeout">Подключение к серверу превысило лимит времени</string>
     <string name="room_attempting_reconnection">Соединение с сервером потеряно, переподключение</string>
     <string name="room_disconnected">Отключено от сервера</string>
@@ -606,6 +616,8 @@
     <string name="room_user_not_ready_label">%1$s, не готов</string>
     <string name="room_user_ready_label">%1$s, готов</string>
     <string name="room_user_set_not_ready">Отметить не готовым</string>
+    <string name="setting_keep_sound_away_title">Сохранять звук в фоне</string>
+    <string name="setting_keep_sound_away_summary">Когда вы блокируете телефон или выходите из приложения, комната продолжает воспроизводить здесь свой звук. Этот телефон тогда следует за комнатой и никогда не ставит её на паузу и не перематывает. Видео останавливается, пока вас нет.</string>
     <string name="room_user_set_ready">Отметить готовым</string>
     <string name="room_user_unmute">Снять заглушение</string>
     <string name="room_user_you">Вы</string>
@@ -633,6 +645,7 @@
     <string name="server_host_config">Настройка</string>
     <string name="server_host_copy">Копировать</string>
     <string name="server_host_ios_paused">Раздача приостанавливается, пока приложение в фоне.</string>
+    <string name="server_host_local_network_blocked">Android блокирует локальную сеть для Synkplay, поэтому люди в той же сети не могут присоединиться. Разрешите «Устройства поблизости» для Synkplay в системных настройках.</string>
     <string name="server_host_log_errors_only">Только ошибки</string>
     <string name="server_host_on_network">В этой сети</string>
     <string name="server_host_no_address">Сетевой адрес не найден. Подключитесь к Wi-Fi или другой сети и снова запустите сервер.</string>
@@ -669,7 +682,7 @@
     <string name="setting_import_settings_summary">Прочитать настройки обратно из файла.</string>
     <string name="setting_import_settings_title">Импорт настроек</string>
     <string name="setting_language_no_preference">Без предпочтения</string>
-    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp и media.ccc.de на Android и десктопе; YT на iOS. Разбирается на устройстве, больше ничего ставить не нужно.</string>
+    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp и media.ccc.de. Разбирается на устройстве, больше ничего ставить не нужно.</string>
     <string name="setting_media_resolver_summary">Проигрывает ссылки на страницы поддерживаемых сайтов.</string>
     <string name="setting_media_resolver_title">Разбирать ссылки на стримы</string>
     <string name="setting_reduce_motion_summary">Каждый переход становится перекрёстным затуханием.</string>
