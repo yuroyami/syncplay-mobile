@@ -401,35 +401,35 @@ internal class KiteImpl(
         // shared player setting (SUBTITLE_SIZE); a second slider here would fight it on every
         // file load.
         +KITE_SUBTITLE_DELAY_MS.withControl(PrefExtraConfig.Slider(maxValue = 10_000, minValue = -10_000) { ms ->
-                kite?.setSubtitleDelay(ms.milliseconds)
+                toPlayer { setSubtitleDelay(ms.milliseconds) }
             })
         +KITE_AUDIO_DELAY_MS.withControl(PrefExtraConfig.Slider(maxValue = 1_000, minValue = -1_000) { ms ->
-                kite?.setAudioDelay(ms.milliseconds)
+                toPlayer { setAudioDelay(ms.milliseconds) }
             })
         +KITE_PRESERVE_PITCH.withControl(PrefExtraConfig.BooleanCallback { preserve ->
                 // At 1.0x both pitch modes are the same bypass. At other speeds the engine
                 // switches through an internal precise seek, and on an unseekable source it
                 // refuses with UnsupportedOperationException.
                 try {
-                    kite?.setPreservePitch(preserve)
+                    toPlayer { setPreservePitch(preserve) }
                 } catch (refused: UnsupportedOperationException) {
                     loggy("KitePlayer: pitch-law change refused: ${refused.message}")
                 }
             })
         +KITE_SUBTITLE_POS.withControl(PrefExtraConfig.Slider(maxValue = 100, minValue = 10) { percent ->
-                kite?.setSubtitlePosition(subtitlePositionFromPref(percent))
+                toPlayer { setSubtitlePosition(subtitlePositionFromPref(percent)) }
             })
         +KITE_EQ_BRIGHTNESS.withControl(PrefExtraConfig.Slider(maxValue = 100, minValue = -100) { _ ->
-                kite?.setVideoAdjustments(adjustmentsFromPrefs())
+                toPlayer { setVideoAdjustments(adjustmentsFromPrefs()) }
             })
         +KITE_EQ_CONTRAST.withControl(PrefExtraConfig.Slider(maxValue = 200, minValue = 0) { _ ->
-                kite?.setVideoAdjustments(adjustmentsFromPrefs())
+                toPlayer { setVideoAdjustments(adjustmentsFromPrefs()) }
             })
         +KITE_EQ_SATURATION.withControl(PrefExtraConfig.Slider(maxValue = 200, minValue = 0) { _ ->
-                kite?.setVideoAdjustments(adjustmentsFromPrefs())
+                toPlayer { setVideoAdjustments(adjustmentsFromPrefs()) }
             })
         +KITE_EQ_HUE.withControl(PrefExtraConfig.Slider(maxValue = 180, minValue = -180) { _ ->
-                kite?.setVideoAdjustments(adjustmentsFromPrefs())
+                toPlayer { setVideoAdjustments(adjustmentsFromPrefs()) }
             })
         +KITE_DEBUG_STATS.withControl(PrefExtraConfig.BooleanCallback { enabled ->
                 if (enabled) watchEngineStats() else {
@@ -724,12 +724,18 @@ internal class KiteImpl(
         }
     }
 
+    /** Sends [command] to the player, if there is one. A closed player refuses it, see [playerCommand]. */
+    private inline fun toPlayer(command: KitePlayer.() -> Unit) {
+        val player = kite ?: return
+        playerCommand { player.command() }
+    }
+
     override suspend fun pause() {
-        kite?.pause()
+        toPlayer { pause() }
     }
 
     override suspend fun play() {
-        kite?.play()
+        toPlayer { play() }
     }
 
     override suspend fun setSpeed(speed: Double) {
@@ -737,7 +743,7 @@ internal class KiteImpl(
         // source, because there is no epoch boundary to switch at. The room's 0.95x slowdown
         // then does not happen, which is the correct outcome for a live stream.
         try {
-            kite?.setSpeed(speed.coerceIn(KitePlayer.SPEED_MIN, KitePlayer.SPEED_MAX))
+            toPlayer { setSpeed(speed.coerceIn(KitePlayer.SPEED_MIN, KitePlayer.SPEED_MAX)) }
         } catch (refused: UnsupportedOperationException) {
             loggy("KitePlayer: speed change refused: ${refused.message}")
         }
@@ -755,7 +761,7 @@ internal class KiteImpl(
         // once, so the keyframe and the exact frame arrive a moment apart and the picture flashes
         // twice for every seek. With either mode, KitePlayer's position() reports the target
         // until the seek lands. requestSeek throws on a negative position.
-        kite?.requestSeek(toPositionMs.coerceAtLeast(0L).milliseconds, SeekMode.Precise)
+        toPlayer { requestSeek(toPositionMs.coerceAtLeast(0L).milliseconds, SeekMode.Precise) }
     }
 
     @UiThread
@@ -775,7 +781,7 @@ internal class KiteImpl(
             VideoScale.Fill -> VideoScale.Stretch
             VideoScale.Stretch -> VideoScale.Fit
         }
-        player.setVideoScale(next)
+        playerCommand { player.setVideoScale(next) }
         return when (next) {
             VideoScale.Fit -> Localization.strings.roomAspectFit
             VideoScale.Fill -> Localization.strings.roomAspectFill
@@ -789,7 +795,7 @@ internal class KiteImpl(
      * meaning the same thing on every engine.
      */
     override suspend fun changeSubtitleSize(newSize: Int) {
-        kite?.setSubtitleScale((newSize / 16f).coerceAtLeast(0.05f))
+        toPlayer { setSubtitleScale((newSize / 16f).coerceAtLeast(0.05f)) }
     }
 
     @Composable
@@ -910,7 +916,7 @@ internal class KiteImpl(
         ((kite?.state?.value?.volume ?: 1f) * 100).toInt().coerceIn(0, 100)
 
     override fun setEngineVolume(percent: Int) {
-        kite?.setVolume(percent.coerceIn(0, 100) / 100f)
+        toPlayer { setVolume(percent.coerceIn(0, 100) / 100f) }
     }
 
     private companion object {

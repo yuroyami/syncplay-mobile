@@ -110,15 +110,18 @@ private class IosKitePictureInPicture(private val onActive: (Boolean) -> Unit) :
         UIKitView(factory = { SampleBufferView(sampleLayer) }, modifier = modifier)
         DisposableEffect(player, sampleLayer) {
             val renderer = SampleBufferVideoRenderer(sampleLayer, kiteResolver)
-            player.attachRenderer(renderer)
+            // A player that is closed already refuses the renderer, and the window stays empty.
+            playerCommand { player.attachRenderer(renderer) }
             val opened = KitePlayerPictureInPicture.createOrNull(player, sampleLayer)
             window = opened
             session = scope.launch { open(opened) }
             onDispose {
                 session?.cancel()
                 session = null
-                player.detachRenderer(renderer)
+                playerCommand { player.detachRenderer(renderer) }
                 opened?.close()
+                // The renderer keeps the last picture, and nothing else frees it.
+                renderer.close()
                 if (window === opened) window = null
             }
         }
