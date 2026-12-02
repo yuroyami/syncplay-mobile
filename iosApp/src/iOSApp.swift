@@ -20,6 +20,9 @@ struct iOSApp: App {
         SwiftNioNetworkManagerKt.instantiateSwiftNioNetworkManager = { (roomViewmodel: RoomViewmodel) -> NetworkManager in
             return SwiftNioNetworkManager(viewmodel: roomViewmodel) as NetworkManager
         }
+
+        // Voice chat takes its X25519, HMAC and ChaCha20-Poly1305 from CryptoKit.
+        VoiceCryptoBridgeKt.voiceCryptoBridge = VoiceCryptoKit()
     }
 
     /// Root scene: a single `SyncplayScreen` ignoring safe-area insets for fullscreen video.

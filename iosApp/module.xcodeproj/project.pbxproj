@@ -33,6 +33,7 @@
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
 		D5678880AB67AF8510BFF507 /* NioConnectionHandlers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23F22FEB281DEAE8C6D1E53 /* NioConnectionHandlers.swift */; };
+		A1C0FFEE00000000000000B1 /* VoiceCryptoKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE00000000000000F1 /* VoiceCryptoKit.swift */; };
 		5A1C0B0D2F00000000000003 /* VLCKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5A1C0B0D2F00000000000002 /* VLCKit.xcframework */; };
 		5A1C0B0D2F00000000000004 /* VLCKit.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 5A1C0B0D2F00000000000002 /* VLCKit.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -80,6 +81,7 @@
 		7555FF7B242A565900829871 /* Synkplay.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Synkplay.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F23F22FEB281DEAE8C6D1E53 /* NioConnectionHandlers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NioConnectionHandlers.swift; sourceTree = "<group>"; };
+		A1C0FFEE00000000000000F1 /* VoiceCryptoKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCryptoKit.swift; sourceTree = "<group>"; };
 		5A1C0B0D2F00000000000002 /* VLCKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = VLCKit.xcframework; path = ../build/vlckit/VLCKit.xcframework; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -175,6 +177,7 @@
 				045FEB1C2B91A34200F9C842 /* SyncplayScreen.swift */,
 				0404ED352BB9379800FCDAB5 /* SwiftNioNetworkManager.swift */,
 				F23F22FEB281DEAE8C6D1E53 /* NioConnectionHandlers.swift */,
+				A1C0FFEE00000000000000F1 /* VoiceCryptoKit.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
 			);
 			path = src;
@@ -309,6 +312,7 @@
 				045FEB1D2B91A34200F9C842 /* SyncplayScreen.swift in Sources */,
 				0404ED362BB9379800FCDAB5 /* SwiftNioNetworkManager.swift in Sources */,
 				D5678880AB67AF8510BFF507 /* NioConnectionHandlers.swift in Sources */,
+				A1C0FFEE00000000000000B1 /* VoiceCryptoKit.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
