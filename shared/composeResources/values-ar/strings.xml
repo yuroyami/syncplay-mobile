@@ -28,6 +28,14 @@
     <string name="room_tv_videos_permission">يحتاج Synkplay إلى إذن لعرض مقاطع الفيديو على هذا الجهاز.</string>
     <string name="room_tv_videos_empty_hint">انسخ مقطع فيديو إلى هذا الجهاز، ثم افتح هذه القائمة مرة أخرى.</string>
     <string name="room_tv_videos_allow">السماح بالوصول</string>
+    <string name="local_network_title">الوصول إلى الشبكة المحلية</string>
+    <string name="local_network_join">هذا الخادم موجود على شبكتك المحلية. بدءًا من Android 17، يحتاج Synkplay إلى إذن «الأجهزة المجاورة» للوصول إليه.</string>
+    <string name="local_network_host">بدءًا من Android 17، يحتاج Synkplay إلى إذن «الأجهزة المجاورة» حتى يتمكن الأشخاص على نفس الشبكة من الانضمام إلى خادمك.</string>
+    <string name="local_network_media">هذا الرابط موجود على شبكتك المحلية. بدءًا من Android 17، يحتاج Synkplay إلى إذن «الأجهزة المجاورة» لفتحه.</string>
+    <string name="local_network_next">سيسألك Android بعد ذلك. يستخدم Synkplay هذا الإذن للشبكة المحلية فقط.</string>
+    <string name="local_network_continue">متابعة</string>
+    <string name="local_network_refused">يحظر Android الشبكة المحلية على Synkplay. للسماح بها، افتح إعدادات النظام الخاصة بـ Synkplay، ثم الأذونات، واسمح بـ «الأجهزة المجاورة».</string>
+    <string name="local_network_open_settings">فتح الإعدادات</string>
 
     <!-- Home Screen -->
     <string name="connect_username">اسم المستخدم</string>
@@ -89,10 +97,12 @@
     <string name="room_connection_failed_name">فشل الاتصال بالخادم. لم يُعثر على اسم الخادم.</string>
     <string name="room_connection_failed_refused">فشل الاتصال بالخادم. رفض الخادم الاتصال.</string>
     <string name="room_connection_failed_timeout">فشل الاتصال بالخادم. لم يستجب الخادم في الوقت المحدد.</string>
+    <string name="room_connection_failed_local_network">فشل الاتصال بالخادم. يحظر Android الشبكة المحلية على Synkplay. اسمح بـ «الأجهزة المجاورة» لـ Synkplay في إعدادات النظام.</string>
     <string name="room_status_failure_name">الاسم غير موجود</string>
     <string name="room_status_failure_refused">مرفوض</string>
     <string name="room_status_failure_timeout">لا استجابة</string>
     <string name="room_status_failure_tls">فشل الاتصال الآمن</string>
+    <string name="room_status_failure_local_network">الشبكة المحلية محظورة</string>
     <string name="room_server_timeout">انتهت مهلة الاتصال بالخادم</string>
     <string name="room_attempting_reconnection">انقطع الاتصال بالخادم، جارٍ محاولة إعادة الاتصال</string>
     <string name="room_disconnected">تم قطع الاتصال بالخادم</string>
@@ -604,6 +614,8 @@
     <string name="room_user_not_ready_label">%1$s، غير جاهز</string>
     <string name="room_user_ready_label">%1$s، جاهز</string>
     <string name="room_user_set_not_ready">علّمه غير جاهز</string>
+    <string name="setting_keep_sound_away_title">إبقاء الصوت في الخلفية</string>
+    <string name="setting_keep_sound_away_summary">عند قفل الهاتف أو مغادرة التطبيق، تستمر الغرفة في تشغيل صوتها هنا. يتبع هذا الهاتف الغرفة عندها ولا يوقفها مؤقتًا أو يحرّكها أبدًا. يتوقف الفيديو أثناء غيابك.</string>
     <string name="room_user_set_ready">علّمه جاهزًا</string>
     <string name="room_user_unmute">إلغاء الكتم</string>
     <string name="room_user_you">أنت</string>
@@ -631,6 +643,7 @@
     <string name="server_host_config">الإعدادات</string>
     <string name="server_host_copy">نسخ</string>
     <string name="server_host_ios_paused">تتوقف الاستضافة مؤقتًا عندما يكون التطبيق في الخلفية.</string>
+    <string name="server_host_local_network_blocked">يحظر Android الشبكة المحلية على Synkplay، لذا لا يستطيع الأشخاص على نفس الشبكة الانضمام. اسمح بـ «الأجهزة المجاورة» لـ Synkplay في إعدادات النظام.</string>
     <string name="server_host_log_errors_only">الأخطاء فقط</string>
     <string name="server_host_on_network">على هذه الشبكة</string>
     <string name="server_host_no_address">لم يُعثر على عنوان شبكة. اتصل بشبكة Wi-Fi أو بشبكة أخرى، ثم ابدأ الخادم من جديد.</string>

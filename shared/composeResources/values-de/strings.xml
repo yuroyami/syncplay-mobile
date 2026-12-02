@@ -28,6 +28,14 @@
     <string name="room_tv_videos_permission">Synkplay braucht die Berechtigung, die Videos auf diesem Gerät aufzulisten.</string>
     <string name="room_tv_videos_empty_hint">Kopiere ein Video auf dieses Gerät und öffne diese Liste erneut.</string>
     <string name="room_tv_videos_allow">Zugriff erlauben</string>
+    <string name="local_network_title">Zugriff auf das lokale Netzwerk</string>
+    <string name="local_network_join">Dieser Server ist in deinem lokalen Netzwerk. Ab Android 17 braucht Synkplay die Berechtigung „Geräte in der Nähe“, um ihn zu erreichen.</string>
+    <string name="local_network_host">Ab Android 17 braucht Synkplay die Berechtigung „Geräte in der Nähe“, damit Personen im selben Netzwerk deinem Server beitreten können.</string>
+    <string name="local_network_media">Dieser Link ist in deinem lokalen Netzwerk. Ab Android 17 braucht Synkplay die Berechtigung „Geräte in der Nähe“, um ihn zu öffnen.</string>
+    <string name="local_network_next">Android fragt dich als Nächstes. Synkplay nutzt die Berechtigung nur für das lokale Netzwerk.</string>
+    <string name="local_network_continue">Weiter</string>
+    <string name="local_network_refused">Android blockiert das lokale Netzwerk für Synkplay. Um es zu erlauben, öffne die Systemeinstellungen von Synkplay, dann Berechtigungen, und erlaube „Geräte in der Nähe“.</string>
+    <string name="local_network_open_settings">Einstellungen öffnen</string>
 
     <!-- Home Screen -->
     <string name="connect_username">Benutzername</string>
@@ -89,10 +97,12 @@
     <string name="room_connection_failed_name">Verbindung zum Server fehlgeschlagen. Der Servername wurde nicht gefunden.</string>
     <string name="room_connection_failed_refused">Verbindung zum Server fehlgeschlagen. Der Server hat die Verbindung abgelehnt.</string>
     <string name="room_connection_failed_timeout">Verbindung zum Server fehlgeschlagen. Der Server hat nicht rechtzeitig geantwortet.</string>
+    <string name="room_connection_failed_local_network">Verbindung zum Server fehlgeschlagen. Android blockiert das lokale Netzwerk für Synkplay. Erlaube „Geräte in der Nähe“ für Synkplay in den Systemeinstellungen.</string>
     <string name="room_status_failure_name">Name nicht gefunden</string>
     <string name="room_status_failure_refused">Abgelehnt</string>
     <string name="room_status_failure_timeout">Keine Antwort</string>
     <string name="room_status_failure_tls">Sichere Verbindung fehlgeschlagen</string>
+    <string name="room_status_failure_local_network">Lokales Netzwerk blockiert</string>
     <string name="room_server_timeout">Timeout: Verbindung zum Server fehlgeschlagen</string>
     <string name="room_attempting_reconnection">Verbindung zum Server verloren, versuche erneut</string>
     <string name="room_disconnected">Verbindung zum Server getrennt</string>
@@ -602,6 +612,8 @@
     <string name="room_user_not_ready_label">%1$s, nicht bereit</string>
     <string name="room_user_ready_label">%1$s, bereit</string>
     <string name="room_user_set_not_ready">Als nicht bereit markieren</string>
+    <string name="setting_keep_sound_away_title">Ton im Hintergrund behalten</string>
+    <string name="setting_keep_sound_away_summary">Wenn du das Telefon sperrst oder die App verlässt, spielt der Raum seinen Ton hier weiter. Dieses Telefon folgt dann dem Raum und pausiert oder verschiebt ihn nie. Das Video stoppt, solange du weg bist.</string>
     <string name="room_user_set_ready">Als bereit markieren</string>
     <string name="room_user_unmute">Stummschaltung aufheben</string>
     <string name="room_user_you">Du</string>
@@ -629,6 +641,7 @@
     <string name="server_host_config">Konfiguration</string>
     <string name="server_host_copy">Kopieren</string>
     <string name="server_host_ios_paused">Das Hosten pausiert, während die App im Hintergrund ist.</string>
+    <string name="server_host_local_network_blocked">Android blockiert das lokale Netzwerk für Synkplay, deshalb können Personen im selben Netzwerk nicht beitreten. Erlaube „Geräte in der Nähe“ für Synkplay in den Systemeinstellungen.</string>
     <string name="server_host_log_errors_only">Nur Fehler</string>
     <string name="server_host_on_network">In diesem Netzwerk</string>
     <string name="server_host_no_address">Keine Netzwerkadresse gefunden. Verbinde dich mit einem WLAN oder einem anderen Netzwerk und starte den Server dann neu.</string>

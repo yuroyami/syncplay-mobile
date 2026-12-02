@@ -22,6 +22,14 @@
     <string name="room_tv_videos_permission">Synkplay necesita permiso para ver los vídeos de este dispositivo.</string>
     <string name="room_tv_videos_empty_hint">Copia un vídeo en este dispositivo y vuelve a abrir esta lista.</string>
     <string name="room_tv_videos_allow">Permitir acceso</string>
+    <string name="local_network_title">Acceso a la red local</string>
+    <string name="local_network_join">Este servidor está en tu red local. Desde Android 17, Synkplay necesita el permiso «Dispositivos cercanos» para llegar a él.</string>
+    <string name="local_network_host">Desde Android 17, Synkplay necesita el permiso «Dispositivos cercanos» para que las personas de la misma red puedan unirse a tu servidor.</string>
+    <string name="local_network_media">Este enlace está en tu red local. Desde Android 17, Synkplay necesita el permiso «Dispositivos cercanos» para abrirlo.</string>
+    <string name="local_network_next">Android te lo pregunta a continuación. Synkplay usa el permiso solo para la red local.</string>
+    <string name="local_network_continue">Continuar</string>
+    <string name="local_network_refused">Android bloquea la red local para Synkplay. Para permitirla, abre los ajustes del sistema de Synkplay, luego Permisos, y permite «Dispositivos cercanos».</string>
+    <string name="local_network_open_settings">Abrir ajustes</string>
 
     <!-- Home Screen -->
     <string name="connect_username">Nombre de usuario</string>
@@ -80,10 +88,12 @@
     <string name="room_connection_failed_name">Falló la conexión con el servidor. No se encontró el nombre del servidor.</string>
     <string name="room_connection_failed_refused">Falló la conexión con el servidor. El servidor rechazó la conexión.</string>
     <string name="room_connection_failed_timeout">Falló la conexión con el servidor. El servidor no respondió a tiempo.</string>
+    <string name="room_connection_failed_local_network">Falló la conexión con el servidor. Android bloquea la red local para Synkplay. Permite «Dispositivos cercanos» para Synkplay en los ajustes del sistema.</string>
     <string name="room_status_failure_name">Nombre no encontrado</string>
     <string name="room_status_failure_refused">Rechazada</string>
     <string name="room_status_failure_timeout">Sin respuesta</string>
     <string name="room_status_failure_tls">Falló la conexión segura</string>
+    <string name="room_status_failure_local_network">Red local bloqueada</string>
     <string name="room_server_timeout">La conexión con el servidor ha caducado</string>
     <string name="room_attempting_reconnection">Se perdió la conexión con el servidor, intentando reconectar</string>
     <string name="room_disconnected">Desconectado del servidor</string>
@@ -606,6 +616,8 @@
     <string name="room_user_not_ready_label">%1$s, no listo</string>
     <string name="room_user_ready_label">%1$s, listo</string>
     <string name="room_user_set_not_ready">Marcar como no listo</string>
+    <string name="setting_keep_sound_away_title">Mantener el sonido en segundo plano</string>
+    <string name="setting_keep_sound_away_summary">Cuando bloqueas el teléfono o sales de la app, la sala sigue reproduciendo su sonido aquí. Este teléfono sigue entonces a la sala y nunca la pausa ni la mueve. El vídeo se detiene mientras no estás.</string>
     <string name="room_user_set_ready">Marcar como listo</string>
     <string name="room_user_unmute">Dejar de silenciar</string>
     <string name="room_user_you">Tú</string>
@@ -633,6 +645,7 @@
     <string name="server_host_config">Configuración</string>
     <string name="server_host_copy">Copiar</string>
     <string name="server_host_ios_paused">El alojamiento se pausa mientras la app está en segundo plano.</string>
+    <string name="server_host_local_network_blocked">Android bloquea la red local para Synkplay, así que las personas de la misma red no pueden unirse. Permite «Dispositivos cercanos» para Synkplay en los ajustes del sistema.</string>
     <string name="server_host_log_errors_only">Solo errores</string>
     <string name="server_host_on_network">En esta red</string>
     <string name="server_host_no_address">No se encontró ninguna dirección de red. Conéctate a una red wifi u otra red y vuelve a iniciar el servidor.</string>
