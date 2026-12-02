@@ -1222,9 +1222,9 @@
         },
         {
             "uniqueId": "androidx.vectordrawable:vectordrawable",
-            "artifactVersion": "1.2.0",
-            "name": "VectorDrawable",
-            "website": "https://developer.android.com/jetpack/androidx/releases/vectordrawable#1.2.0",
+            "artifactVersion": "1.1.0",
+            "name": "Android Support VectorDrawable",
+            "website": "https://developer.android.com/jetpack/androidx",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -1234,9 +1234,9 @@
         },
         {
             "uniqueId": "androidx.vectordrawable:vectordrawable-animated",
-            "artifactVersion": "1.2.0",
-            "name": "AnimatedVectorDrawable",
-            "website": "https://developer.android.com/jetpack/androidx/releases/vectordrawable#1.2.0",
+            "artifactVersion": "1.1.0",
+            "name": "Android Support AnimatedVectorDrawable",
+            "website": "https://developer.android.com/jetpack/androidx",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -1812,18 +1812,6 @@
             ]
         },
         {
-            "uniqueId": "io.coil-kt.coil3:coil-gif",
-            "artifactVersion": "3.6.3",
-            "name": "coil-gif",
-            "website": "https://github.com/coil-kt/coil",
-            "licenses": [
-                "Apache-2.0"
-            ],
-            "targets": [
-                "android"
-            ]
-        },
-        {
             "uniqueId": "io.coil-kt.coil3:coil-network-core",
             "artifactVersion": "3.6.3",
             "name": "coil-network-core",
@@ -1890,6 +1878,66 @@
             "website": "https://github.com/vinceglb/FileKit",
             "licenses": [
                 "MIT"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata",
+                "wasmJs"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:archivekodec",
+            "artifactVersion": "0.2.0",
+            "name": "ArchiveKodec",
+            "website": "https://github.com/yuroyami/ArchiveKodec",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata",
+                "wasmJs"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:imagekodec",
+            "artifactVersion": "0.4.0",
+            "name": "ImageKodec",
+            "website": "https://github.com/yuroyami/ImageKodec",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata",
+                "wasmJs"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:imagekodec-coil",
+            "artifactVersion": "0.4.0",
+            "name": "ImageKodec Coil",
+            "website": "https://github.com/yuroyami/ImageKodec",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata",
+                "wasmJs"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:imagekodec-compose",
+            "artifactVersion": "0.4.0",
+            "name": "ImageKodec Compose",
+            "website": "https://github.com/yuroyami/ImageKodec",
+            "licenses": [
+                "Apache-2.0"
             ],
             "targets": [
                 "android",
@@ -3963,6 +4011,27 @@
             "spdxId": "MIT",
             "hash": "harfbuzz"
         },
+        "ijg": {
+            "name": "Independent JPEG Group License",
+            "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/README.ijg",
+            "content": "This software is based in part on the work of the Independent JPEG Group.\n\nThe authors make NO WARRANTY or representation, either express or implied,\nwith respect to this software, its quality, accuracy, merchantability, or\nfitness for a particular purpose.  This software is provided \"AS IS\", and you,\nits user, assume the entire risk as to its quality and accuracy.\n\nThis software is copyright (C) 1991-2020, Thomas G. Lane, Guido Vollbeding.\nAll Rights Reserved except as specified below.\n\nPermission is hereby granted to use, copy, modify, and distribute this\nsoftware (or portions thereof) for any purpose, without fee, subject to these\nconditions:\n(1) If any part of the source code for this software is distributed, then this\nREADME file must be included, with this copyright and no-warranty notice\nunaltered; and any additions, deletions, or changes to the original files\nmust be clearly indicated in accompanying documentation.\n(2) If only executable code is distributed, then the accompanying\ndocumentation must state that \"this software is based in part on the work of\nthe Independent JPEG Group\".\n(3) Permission for use of this software is granted only if the user accepts\nfull responsibility for any undesirable consequences; the authors accept\nNO LIABILITY for damages of any kind.\n\nThese conditions apply to any software derived from or based on the IJG code,\nnot just to the unmodified library.  If you use our work, you ought to\nacknowledge us.\n\nPermission is NOT granted for the use of any IJG author's name or company name\nin advertising or publicity relating to this software or products derived from\nit.  This software may be referred to only as \"the Independent JPEG Group's\nsoftware\".\n\nWe specifically permit and encourage the use of this software as the basis of\ncommercial products, provided that all warranty or liability claims are\nassumed by the product vendor.",
+            "internalHash": "ijg",
+            "hash": "ijg"
+        },
+        "jxrlib": {
+            "name": "BSD 2-Clause License (jxrlib)",
+            "url": "https://github.com/4creators/jxrlib/blob/master/LICENSE",
+            "content": "BSD 2-Clause License\n\nCopyright (c) Microsoft Corp.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.",
+            "internalHash": "jxrlib",
+            "hash": "jxrlib"
+        },
+        "lcms2": {
+            "name": "MIT License (Little CMS)",
+            "url": "https://github.com/mm2/Little-CMS/blob/master/LICENSE",
+            "content": "Little CMS\nCopyright (c) 1998-2022 Marti Maria Saguer\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell copies of the\nSoftware, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN\nAN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+            "internalHash": "lcms2",
+            "hash": "lcms2"
+        },
         "libass": {
             "name": "ISC License (libass)",
             "url": "https://github.com/libass/libass/blob/master/COPYING",
@@ -3970,12 +4039,26 @@
             "internalHash": "libass",
             "hash": "libass"
         },
+        "libjxl": {
+            "name": "BSD 3-Clause License (libjxl and jpegli)",
+            "url": "https://github.com/libjxl/libjxl/blob/main/LICENSE",
+            "content": "Copyright (c) the JPEG XL Project Authors.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.",
+            "internalHash": "libjxl",
+            "hash": "libjxl"
+        },
         "libunibreak": {
             "name": "zlib License (libunibreak)",
             "url": "https://github.com/adah1972/libunibreak/blob/master/LICENCE",
             "content": "Copyright (C) Wu Yongwei <wuyongwei at gmail dot com>\nCopyright (C) Tom Hacohen <tom at stosb dot com>\nCopyright (C) Petr Filipsky <philodej at gmail dot com>\nCopyright (C) Andreas R\u00f6ver <roever at users dot sf dot net>\n\nThis software is provided 'as-is', without any express or implied\nwarranty.  In no event will the author be held liable for any damages\narising from the use of this software.\n\nPermission is granted to anyone to use this software for any purpose,\nincluding commercial applications, and to alter it and redistribute it\nfreely, subject to the following restrictions:\n\n1. The origin of this software must not be misrepresented; you must not\n   claim that you wrote the original software.  If you use this software\n   in a product, an acknowledgement in the product documentation would\n   be appreciated but is not required.\n2. Altered source versions must be plainly marked as such, and must not\n   be misrepresented as being the original software.\n3. This notice may not be removed or altered from any source\n   distribution.\n",
             "internalHash": "libunibreak",
             "hash": "libunibreak"
+        },
+        "libwebp": {
+            "name": "BSD 3-Clause License (libwebp)",
+            "url": "https://chromium.googlesource.com/webm/libwebp/+/refs/heads/main/COPYING",
+            "content": "Copyright (c) 2010, Google Inc. All rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are\nmet:\n\n  * Redistributions of source code must retain the above copyright\n    notice, this list of conditions and the following disclaimer.\n\n  * Redistributions in binary form must reproduce the above copyright\n    notice, this list of conditions and the following disclaimer in\n    the documentation and/or other materials provided with the\n    distribution.\n\n  * Neither the name of Google nor the names of its contributors may\n    be used to endorse or promote products derived from this software\n    without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS\n\"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT\nLIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR\nA PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT\nHOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,\nSPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT\nLIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.",
+            "internalHash": "libwebp",
+            "hash": "libwebp"
         },
         "lua": {
             "name": "MIT License (Lua)",

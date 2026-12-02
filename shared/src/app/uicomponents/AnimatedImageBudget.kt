@@ -1,69 +1,70 @@
 package app.uicomponents
 
-import androidx.compose.ui.unit.IntSize
-import io.ktor.client.HttpClient
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.contentLength
-import io.ktor.http.isSuccess
-import io.ktor.utils.io.readRemaining
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.io.readByteArray
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * The limits for an animated image (a GIF in chat or in the GIF panel) on iOS and desktop. These
- * two platforms decode such images themselves, while Android and the web use Coil. Each limit
+ * The limits for an animated image (a GIF or a sticker in chat or in the GIF panel). Each limit
  * applies before the large allocation that it guards.
  */
 internal object AnimatedImageBudget {
-    /** A download stops, and the image fails, once its body passes this many bytes. */
-    const val MAX_DOWNLOAD_BYTES: Long = 8L * 1024 * 1024
+    /** A file over this many bytes is refused before it is read into memory. */
+    const val MAX_FILE_BYTES: Long = 8L * 1024 * 1024
 
-    /** An image with more frames is refused. */
+    /** At most this many frames decode. A longer animation plays its first frames only. */
     const val MAX_FRAMES = 400
 
-    /** An image with more pixels in one frame is refused, because each frame is first decoded at full size. */
+    /** An image with more pixels in one frame is refused. */
     const val MAX_SOURCE_PIXELS = 4_000_000
 
-    /** The decoded frames of one image hold at most this many bytes, at four bytes a pixel. */
-    const val MAX_DECODED_BYTES: Long = 24L * 1024 * 1024
+    /**
+     * The full-size frames of one decode hold at most this many bytes. ImageKodec builds every
+     * frame at full size before it scales them, so a longer animation decodes fewer frames.
+     */
+    const val MAX_FULL_DECODE_BYTES: Long = 48L * 1024 * 1024
 
-    /** The short edge of a decoded frame, in pixels. Chat and the GIF panel draw smaller square tiles. */
-    const val TILE_EDGE_PX = 512
+    /** The scaled frames of one image hold at most this many bytes, at four bytes a pixel. */
+    const val MAX_DECODED_BYTES: Long = 4L * 1024 * 1024
 
-    /** An image that needs a smaller short edge than this to fit [MAX_DECODED_BYTES] is refused. */
+    /** The short edge of a decoded frame, in pixels. A chat or panel tile is about 75dp wide. */
+    const val TILE_EDGE_PX = 256
+
+    /** The short edge never goes below this many pixels for the byte budget. Fewer frames decode instead. */
     const val MIN_EDGE_PX = 64
 
-    /** The downloads and decodes that run at the same time. Every other tile waits for a turn. */
-    val loads = Semaphore(4)
+    /** The decodes that run at the same time. Each one can hold [MAX_FULL_DECODE_BYTES]. */
+    const val DECODES = 2
+
+    /** The downloads that run at the same time. */
+    const val DOWNLOADS = 4
+
+    /** The decoded images in memory. A full panel of 24 tiles at [MAX_DECODED_BYTES] each fits. */
+    const val MEMORY_CACHE_BYTES: Long = 128L * 1024 * 1024
+
+    /** How to decode one image: the size of each frame and the most frames to decode. */
+    data class Plan(val width: Int, val height: Int, val frames: Int)
 
     /**
-     * The size at which to decode the frames of a [width] by [height] image with [frames] frames,
-     * or null when the image is over a limit. It never enlarges an image.
+     * The plan for a [width] by [height] image with [frameCount] frames, or null when the image has
+     * no size or too many pixels. It never enlarges an image. A long animation first gets smaller
+     * frames, down to [MIN_EDGE_PX] on the short edge, and then fewer frames.
      */
-    fun decodeSize(width: Int, height: Int, frames: Int): IntSize? {
-        if (width <= 0 || height <= 0 || frames <= 0) return null
-        if (frames > MAX_FRAMES || width.toLong() * height > MAX_SOURCE_PIXELS) return null
+    fun plan(width: Int, height: Int, frameCount: Int): Plan? {
+        if (width <= 0 || height <= 0 || frameCount <= 0) return null
+        if (width.toLong() * height > MAX_SOURCE_PIXELS) return null
+        val fullFrameBytes = width.toLong() * height * 4
+        var frames = minOf(frameCount.toLong(), MAX_FRAMES.toLong(), MAX_FULL_DECODE_BYTES / fullFrameBytes).toInt().coerceAtLeast(1)
         val shortEdge = min(width, height)
         var scale = min(1.0, TILE_EDGE_PX.toDouble() / shortEdge)
         val bytes = frames * (width * scale) * (height * scale) * 4
         if (bytes > MAX_DECODED_BYTES) scale *= sqrt(MAX_DECODED_BYTES / bytes)
-        if (scale < 1.0 && shortEdge * scale < MIN_EDGE_PX) return null
-        return IntSize((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1))
+        val smallest = min(1.0, MIN_EDGE_PX.toDouble() / shortEdge)
+        if (scale < smallest) {
+            scale = smallest
+            val frameBytes = (width * scale) * (height * scale) * 4
+            frames = (MAX_DECODED_BYTES / frameBytes).toInt().coerceIn(1, frames)
+        }
+        return Plan((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1), frames)
     }
 }
-
-/**
- * Downloads [url] whole, or returns null when the answer is not a success or its body passes
- * [maxBytes]. The body is read as it arrives, so a larger body is never held in memory.
- */
-internal suspend fun HttpClient.downloadAtMost(url: String, maxBytes: Long): ByteArray? =
-    prepareGet(url).execute { response ->
-        if (!response.status.isSuccess()) return@execute null
-        if ((response.contentLength() ?: 0L) > maxBytes) return@execute null
-        val body = response.bodyAsChannel().readRemaining(maxBytes + 1).readByteArray()
-        body.takeIf { it.size <= maxBytes }
-    }

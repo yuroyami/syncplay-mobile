@@ -55,8 +55,11 @@ dependencies:
   - $libs.logging.kermit
   - $libs.filekit
   - $libs.atomicfu
+  # Animated images: Coil fetches and caches them, and ImageKodec decodes them (AnimatedImage).
   - $libs.coil.compose
   - $libs.coil.network.ktor
+  - $libs.imagekodec.coil
+  - $libs.imagekodec.compose
   # HTTP: Klipy and OpenSubtitles through Ktorfit. The common-ksp plugin generates the clients.
   - $libs.ktor.client.core
   - $libs.ktor.client.content.negotiation
@@ -80,7 +83,6 @@ dependencies@wasmJs:
   - $libs.kotlinx.browser
 
 dependencies@android:
-  - $libs.coil.gif
   - $libs.jetpack.activity.compose
   - $libs.jetpack.appcompat
   - $libs.jetpack.core

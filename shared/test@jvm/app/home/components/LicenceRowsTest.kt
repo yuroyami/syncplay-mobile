@@ -54,6 +54,18 @@ class LicenceRowsTest {
         assertTrue(android.all { it.version != null || it.url != null })
     }
 
+    /** Every build decodes its animated images with ImageKodec, so it names the code inside it. */
+    @Test
+    fun everyBuildNamesImageKodecAndTheCodeItPorted() {
+        for (platform in Platform.entries) for (exoOnly in listOf(false, true)) {
+            val list = rows(platform, exoOnly)
+            assertTrue(list.any { it.version != null && it.name.contains("ImageKodec") }, "$platform misses ImageKodec")
+            for (name in listOf("libwebp", "libjxl", "jxrlib", "Little CMS", "Independent JPEG Group")) {
+                assertTrue(list.named("$name").any { it.name.endsWith("in ImageKodec") }, "$platform misses $name")
+            }
+        }
+    }
+
     @Test
     fun everyEntryWithALicenceHasItsText() {
         for (platform in Platform.entries) for (exoOnly in listOf(false, true)) {

@@ -51,6 +51,8 @@ newpipeExtractor = "v0.27.1"
 
 # Resolved from Maven Central.
 kiteplayer = "0.4.0"
+# Decodes and plays the GIFs and stickers through Coil (AnimatedImage).
+imagekodec = "0.4.0"
 aboutlibraries = "15.3.0"
 # libmpv for Android. Its artifacts come from a static Maven repository on GitHub Pages, not
 # from Central. shared/module.yaml adds that repository.
@@ -88,8 +90,9 @@ haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 materialKolor = { module = "com.materialkolor:material-kolor", version.ref = "materialkolor" }
 atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
-coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
 coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+imagekodec-coil = { module = "io.github.yuroyami:imagekodec-coil", version.ref = "imagekodec" }
+imagekodec-compose = { module = "io.github.yuroyami:imagekodec-compose", version.ref = "imagekodec" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }

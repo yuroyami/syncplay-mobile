@@ -662,11 +662,17 @@ Chat:
 - Chat never strips backslashes. The JSON layer escapes them.
 - The chat message cap is the server's advertised limit, floored at 1, so that a server that
   advertises 0 cannot block every message.
-- On iOS, an animated image ignores Compose alpha modifiers. Pass alpha as the `alpha` parameter of
-  `AnimatedImage`.
+- `AnimatedImage` draws GIFs and stickers on every platform from shared code: Coil fetches and
+  caches the files, and ImageKodec decodes them. It reads Coil's memory cache during composition
+  (`AnimatedImages.cached`), so a cached image draws on its first frame. A load that waits for the
+  loader's result shows one empty frame on a device, so never route a cache hit through it.
+- Pass the opacity of an animated image as the `alpha` parameter of `AnimatedImage`. At alpha 0
+  the animation stops and keeps its place.
+- ImageKodec builds every frame of an animation at full size before it scales them.
+  `AnimatedImageBudget.plan` bounds that memory with the frame count, so a very long GIF plays
+  only its first frames.
 - Give each GIF tile a fixed size, full width with a square aspect ratio, and let the image fill it
-  with `matchParentSize`. On iOS an empty image view reports zero size, and Compose never measures
-  it again.
+  with `matchParentSize`, so the grid does not move while images load.
 - Keep `expectSuccess = true` on the animated image client, and leave `coerceInputValues` off. Then
   a refused request never decodes as an empty result.
 
