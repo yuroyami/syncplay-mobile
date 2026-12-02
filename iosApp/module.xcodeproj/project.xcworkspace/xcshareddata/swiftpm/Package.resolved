@@ -162,15 +162,6 @@
         "revision" : "869129b7bf4ecc57b97d0193ad29690ca2134750",
         "version" : "1.8.1"
       }
-    },
-    {
-      "identity" : "youtubekit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/alexeichhorn/YouTubeKit.git",
-      "state" : {
-        "revision" : "89854c93207ad0d2b3d78d6f1aea24595ca66552",
-        "version" : "0.4.10"
-      }
     }
   ],
   "version" : 3

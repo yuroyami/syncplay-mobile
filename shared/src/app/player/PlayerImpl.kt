@@ -14,6 +14,7 @@ import app.player.models.PlayerOptions
 import app.player.models.Track
 import app.player.models.TrackChoice
 import app.player.models.VisualizerControls
+import app.player.resolver.hasMediaResolver
 import app.player.resolver.mediaResolver
 import app.player.resolver.urlLooksLikeDirectMedia
 import app.preferences.Preferences.MEDIA_RESOLVER_ENABLED
@@ -417,7 +418,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
     }
 
     private suspend fun maybeResolve(url: String) = when {
-        !MEDIA_RESOLVER_ENABLED.value() -> null
+        !hasMediaResolver || !MEDIA_RESOLVER_ENABLED.value() -> null
         urlLooksLikeDirectMedia(url) -> null
         else -> {
             viewmodel.dispatchOSD { Localization.strings.roomMsgResolvingUrl }

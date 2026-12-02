@@ -31,6 +31,15 @@ internal object NewPipeMediaResolver : MediaResolver {
     @Volatile private var initialized = false
     private val initLock = Any()
 
+    override val defaultTrustedDomains: String = "youtube.com\nyoutu.be"
+
+    /** PeerTube has no host of its own, so a PeerTube link is not recognised here. It still resolves. */
+    override fun recognises(url: String): Boolean {
+        if (extractYtId(url) != null) return true
+        val host = url.substringAfter("://").substringBefore('/').lowercase()
+        return RECOGNISED_HOSTS.any { host.endsWith(it) }
+    }
+
     override suspend fun resolve(url: String): ResolvedMedia? = withContext(Dispatchers.IO) {
         runCatching {
             ensureInit()
@@ -117,5 +126,24 @@ private object NewPipeOkHttpDownloader : Downloader() {
         )
     }
 }
+
+/** The sites, other than YouTube, whose links [NewPipeMediaResolver.recognises] knows by their host. */
+private val RECOGNISED_HOSTS = listOf("soundcloud.com", "bandcamp.com", "media.ccc.de")
+
+/**
+ * Pulls the 11-character video ID out of any common YouTube URL form:
+ *  - youtube.com/watch?v=ID
+ *  - youtu.be/ID
+ *  - youtube.com/embed/ID, /v/ID, /shorts/ID and /live/ID
+ *  - youtube-nocookie.com, and subdomains such as m.youtube.com and music.youtube.com
+ *
+ * Returns null when the URL is not a recognizable YouTube link.
+ */
+internal fun extractYtId(url: String): String? = YT_ID_REGEX.find(url)?.groupValues?.getOrNull(1)
+
+private val YT_ID_REGEX = Regex(
+    pattern = """(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|v/|shorts/|live/)|youtu\.be/)([\w-]{11})""",
+    option = RegexOption.IGNORE_CASE,
+)
 
 actual val mediaResolver: MediaResolver = NewPipeMediaResolver

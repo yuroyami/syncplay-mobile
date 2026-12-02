@@ -665,7 +665,7 @@
     <string name="setting_import_settings_summary">Einstellungen aus einer Datei zurücklesen.</string>
     <string name="setting_import_settings_title">Einstellungen importieren</string>
     <string name="setting_language_no_preference">Keine Vorgabe</string>
-    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp und media.ccc.de auf Android und Desktop; YT auf iOS. Wird auf dem Gerät aufgelöst, es wird nichts weiter installiert.</string>
+    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp und media.ccc.de. Wird auf dem Gerät aufgelöst, es wird nichts weiter installiert.</string>
     <string name="setting_media_resolver_summary">Spielt Seitenlinks von unterstützten Seiten ab.</string>
     <string name="setting_media_resolver_title">Streaming-Links auflösen</string>
     <string name="setting_reduce_motion_summary">Jeder Übergang wird zu einer Überblendung.</string>

@@ -669,7 +669,7 @@
     <string name="setting_import_settings_summary">Прочитать настройки обратно из файла.</string>
     <string name="setting_import_settings_title">Импорт настроек</string>
     <string name="setting_language_no_preference">Без предпочтения</string>
-    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp и media.ccc.de на Android и десктопе; YT на iOS. Разбирается на устройстве, больше ничего ставить не нужно.</string>
+    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp и media.ccc.de. Разбирается на устройстве, больше ничего ставить не нужно.</string>
     <string name="setting_media_resolver_summary">Проигрывает ссылки на страницы поддерживаемых сайтов.</string>
     <string name="setting_media_resolver_title">Разбирать ссылки на стримы</string>
     <string name="setting_reduce_motion_summary">Каждый переход становится перекрёстным затуханием.</string>

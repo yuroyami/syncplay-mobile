@@ -42,6 +42,11 @@ internal class KiteEngine(
      * whatever KITE_COMPOSE_RENDERER and the frosted-glass setting say.
      */
     val forcesComposeCanvas: Boolean = false,
+    /**
+     * Gives a resolved stream a reader of its own, or null to open the address as it is. Android
+     * and desktop pass the reader for the streams of their media resolver. iOS has no resolver.
+     */
+    val streamPath: (streamUrl: String, pageUrl: String?) -> KiteMediaPath? = { _, _ -> null },
 ) : PlayerEngine {
 
     override val name: String = "KitePlayer"

@@ -678,7 +678,7 @@
     <string name="setting_import_settings_summary">Wczytaj ustawienia z pliku.</string>
     <string name="setting_import_settings_title">Importuj ustawienia</string>
     <string name="setting_language_no_preference">Bez preferencji</string>
-    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp i media.ccc.de na Androidzie i komputerze; YT na iOS. Rozwiązywane na urządzeniu, nic więcej nie trzeba instalować.</string>
+    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp i media.ccc.de. Rozwiązywane na urządzeniu, nic więcej nie trzeba instalować.</string>
     <string name="setting_media_resolver_summary">Odtwarza linki do stron z obsługiwanych serwisów.</string>
     <string name="setting_media_resolver_title">Rozwiązuj linki strumieniowe</string>
     <string name="setting_reduce_motion_summary">Każde przejście staje się przenikaniem.</string>

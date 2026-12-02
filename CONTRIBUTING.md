@@ -820,8 +820,9 @@ string through them.
   controls.
 - KitePlayer fetches network media through its own `kiteplayer-network` module, which uses Ktor
   (OkHttp on Android and desktop, Darwin on iOS).
-- A YouTube file stream opens through `youTubeMediaPath` (`KiteStreamReader.kt`). It wraps
-  KitePlayer's own reader in `ReadThroughMediaIo`, under the label `youtube:<video id>/<format>`.
+- On Android and desktop, a YouTube file stream opens through `youTubeMediaPath`
+  (`YouTubeStream.kt` in `src@jvmShared`). It wraps KitePlayer's own reader in
+  `ReadThroughMediaIo`, under the label `youtube:<video id>/<format>`.
   - The label keeps the visualizer's study of a song across plays. YouTube gives the stream a new
     address on every resolve, and the study is keyed by the item's address.
   - The read-through serves a short forward skip from the open stream. Without it, a scan of the
@@ -901,6 +902,11 @@ should change, open an issue and say why. Do not just do it.
     colour setting still sets the colour of everybody else.
 17. **The KLIPY API key is committed in plain text on purpose**, so that outside builds match the
     published ones.
+18. **The iOS app has no media resolver.** A media resolver turns the page link of a media site
+    into a stream. App Review guideline 5.2.3 limits apps that take media from a site such as
+    YouTube without that site's authorization. Android and desktop keep the NewPipe resolver. Keep
+    resolver code in `src@jvmShared`, never in `src`, `src@nonWeb` or `src@ios`, because those
+    three are compiled into the iOS app. `IosHasNoMediaResolverTest` checks them.
 
 ## 7. Things that look wrong and are correct
 

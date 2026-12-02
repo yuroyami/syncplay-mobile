@@ -684,7 +684,7 @@
     <string name="setting_import_settings_summary">Relit les réglages depuis un fichier.</string>
     <string name="setting_import_settings_title">Importer les réglages</string>
     <string name="setting_language_no_preference">Aucune préférence</string>
-    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp et media.ccc.de sur Android et bureau ; YT sur iOS. Résolu sur l'appareil, rien d'autre à installer.</string>
+    <string name="setting_media_resolver_detail">YT, SoundCloud, PeerTube, Bandcamp et media.ccc.de. Résolu sur l'appareil, rien d'autre à installer.</string>
     <string name="setting_media_resolver_summary">Lit les liens de page des sites pris en charge.</string>
     <string name="setting_media_resolver_title">Résoudre les liens de streaming</string>
     <string name="setting_reduce_motion_summary">Chaque transition devient un fondu.</string>

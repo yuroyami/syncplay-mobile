@@ -38,7 +38,9 @@ class LicenceRowsTest {
             assertTrue(list.named("FFmpeg, in KitePlayer").isNotEmpty(), "$platform misses KitePlayer's FFmpeg")
         }
         assertTrue(rows(Platform.IOS).named("VLCKit").isNotEmpty())
-        assertTrue(rows(Platform.IOS).named("YouTubeKit").isNotEmpty())
+        assertTrue(rows(Platform.IOS).named("SwiftNIO").isNotEmpty())
+        // The iOS app has no media resolver, so it lists no package for one.
+        assertTrue(rows(Platform.IOS).named("YouTubeKit").isEmpty(), "iOS lists a media resolver package")
     }
 
     /** The components that the hand-written list used to miss now come from the build itself. */

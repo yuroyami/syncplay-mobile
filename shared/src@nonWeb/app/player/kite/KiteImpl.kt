@@ -671,7 +671,7 @@ internal class KiteImpl(
 
     override suspend fun injectVideoURLImpl(location: MediaFileLocation.Remote) {
         val player = awaitPresentedPlayer()
-        openAndKeep(player, youTubeMediaPath(location.url, location.pageUrl) ?: kiteMediaPathOf(location.url))
+        openAndKeep(player, kiteEngine.streamPath(location.url, location.pageUrl) ?: kiteMediaPathOf(location.url))
     }
 
     /**

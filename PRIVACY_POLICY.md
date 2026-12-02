@@ -77,12 +77,13 @@ contacts the site of the link directly. No other service takes part.
 
 - On Android, the resolver is NewPipe Extractor. It handles YouTube, SoundCloud, PeerTube,
   Bandcamp and media.ccc.de.
-- On iOS, the resolver is YouTubeKit. It handles YouTube only.
+- The iOS app has no resolver. A link reaches the player as it is.
 
 A resolver runs when you paste a link to one of these sites, and when the room plays such a link.
 A link that someone else adds to the shared playlist plays by itself only when its site is on
-your **Trusted domains** list (youtube.com and youtu.be by default). For any other site, the app
-asks you first. **Resolve streaming URLs** in the settings turns the resolvers off.
+your **Trusted domains** list. On Android, the list starts with youtube.com and youtu.be. On
+iOS, the list starts empty. For any other site, the app asks you first. On Android, **Resolve
+streaming URLs** in the settings turns the resolver off.
 
 ### The site of a video link
 

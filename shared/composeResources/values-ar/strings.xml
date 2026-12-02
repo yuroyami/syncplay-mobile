@@ -667,7 +667,7 @@
     <string name="setting_import_settings_summary">استرجع الإعدادات من ملف.</string>
     <string name="setting_import_settings_title">استيراد الإعدادات</string>
     <string name="setting_language_no_preference">بلا تفضيل</string>
-    <string name="setting_media_resolver_detail">YT وSoundCloud وPeerTube وBandcamp وmedia.ccc.de على أندرويد وسطح المكتب؛ وYT على iOS. يُحلَّل على الجهاز، دون تثبيت أي شيء آخر.</string>
+    <string name="setting_media_resolver_detail">YT وSoundCloud وPeerTube وBandcamp وmedia.ccc.de. يُحلَّل على الجهاز، دون تثبيت أي شيء آخر.</string>
     <string name="setting_media_resolver_summary">يشغّل روابط الصفحات من المواقع المدعومة.</string>
     <string name="setting_media_resolver_title">تحليل روابط البث</string>
     <string name="setting_reduce_motion_summary">كل انتقال يصبح تلاشيًا متقاطعًا.</string>

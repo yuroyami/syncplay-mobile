@@ -250,7 +250,7 @@ open iosApp/module.xcodeproj
 Build the `app` scheme in Xcode. For a device build, select a development team. The first build
 phase of the app target runs the Kotlin Toolchain, which builds the shared code as a framework.
 The Swift code imports it as `KotlinModules`. The project links and embeds VLCKit from
-`build/vlckit/`, and it gets SwiftNIO and YouTubeKit as Swift packages.
+`build/vlckit/`, and it gets SwiftNIO as Swift packages.
 
 Build the app for the simulator without Xcode open:
 
@@ -355,7 +355,7 @@ Two gaps block a usable web client. Both are tracked:
 Some features cannot exist in a browser:
 
 - hosting a server, because a tab cannot listen on a port
-- the media resolvers, because NewPipe Extractor is a JVM library and YouTubeKit is Swift
+- the media resolver, because NewPipe Extractor is a JVM library
 - scanning a folder for the shared playlist (the list of files that everyone in the room follows)
 - files on disk, so the web client keeps no log file and no downloaded subtitles
 

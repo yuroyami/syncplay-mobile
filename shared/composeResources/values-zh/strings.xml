@@ -657,7 +657,7 @@
     <string name="setting_import_settings_summary">从文件读回设置。</string>
     <string name="setting_import_settings_title">导入设置</string>
     <string name="setting_language_no_preference">不指定</string>
-    <string name="setting_media_resolver_detail">Android 和桌面端支持 YT、SoundCloud、PeerTube、Bandcamp 和 media.ccc.de；iOS 支持 YT。在本机解析，无需安装其他东西。</string>
+    <string name="setting_media_resolver_detail">支持 YT、SoundCloud、PeerTube、Bandcamp 和 media.ccc.de。在本机解析，无需安装其他东西。</string>
     <string name="setting_media_resolver_summary">播放受支持网站的页面链接。</string>
     <string name="setting_media_resolver_title">解析流媒体链接</string>
     <string name="setting_reduce_motion_summary">所有过渡都改为淡入淡出。</string>

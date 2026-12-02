@@ -20,4 +20,5 @@ internal val desktopKiteEngine = KiteEngine(
     mediaResolver = DesktopKiteMediaResolver,
     isDefault = true,
     forcesComposeCanvas = true,
+    streamPath = ::youTubeMediaPath,
 )

@@ -25,7 +25,7 @@ a feature that needs them:
 - api.ipify.org, when you host a room, to show your public address.
 - GitHub, when you ask the app to check for a new version.
 - The site of a shared link (YouTube and similar sites), when the app resolves that link to a
-  video. Android and desktop use NewPipe Extractor, and iOS uses YouTubeKit.
+  video. Android and desktop use NewPipe Extractor. The iOS app and the web app resolve no link.
 
 The app has no analytics, no crash reporting service and no advertising. See
 [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
@@ -46,8 +46,9 @@ people's filenames. A hostile server can send anything.
 
 - A playlist entry can be a link. The app opens a link from someone else only when the link's host
   is on your trusted-domain list, or when you allow the link.
-- The default trusted-domain list holds `youtube.com` and `youtu.be`. For a link to any other
-  host, the app asks you to allow it once or always.
+- On Android and desktop, the default trusted-domain list holds `youtube.com` and `youtu.be`. On
+  iOS and the web, the list starts empty. For a link to any other host, the app asks you to allow
+  it once or always.
 - A link that you add yourself needs no trust check.
 - Chat loads an image by itself only from KLIPY's hosts (`klipy.com`, `klipy.co` and their
   subdomains). An image from any other host shows as a hidden line until you tap it.

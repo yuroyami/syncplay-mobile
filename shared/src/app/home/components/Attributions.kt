@@ -65,7 +65,6 @@ private val iosPackages = listOf(
     Attribution("VLCKit and libVLC", "LGPL 2.1 or later", "https://code.videolan.org/videolan/VLCKit", LGPL_21),
     Attribution("SwiftNIO and SwiftNIO SSL", "Apache 2.0", "https://github.com/apple/swift-nio", "Apache-2.0"),
     Attribution("BoringSSL, in SwiftNIO SSL", "OpenSSL and ISC", "https://boringssl.googlesource.com/boringssl", "boringssl"),
-    Attribution("YouTubeKit", "MIT", "https://github.com/alexeichhorn/YouTubeKit", "youtubekit"),
 )
 
 /**
