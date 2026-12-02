@@ -1,6 +1,13 @@
 package app.preferences
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.filled.NoiseAware
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Gif
 import androidx.compose.material.icons.filled.Headphones
@@ -144,29 +151,79 @@ object Preferences {
     val LAST_ROOM = Pref<String?>("misc_last_room", null)
 
     /** ------------ Voice -------------*/
-    /** The answer to the voice consent card: "yes", "no", or null before the first room asked. */
-    val VOICE_CONSENT = Pref<String?>("voice_consent", null)
+    /** The answer to the voice consent card: "yes", "no", or empty before the first room asked. */
+    val VOICE_CONSENT = Pref("voice_consent", "") {
+        title = { it.voiceSettingAllowed }
+        summary = { it.voiceConsentBody }
+        icon = Icons.Filled.RecordVoiceOver
+        extraConfig = PrefExtraConfig.MultiChoice(
+            entries = { linkedMapOf(strings.voiceSettingAllowedOn to "yes", strings.voiceSettingAllowedOff to "no") },
+        )
+    }
 
     /** The mode a room starts with: "hear" or "off". A room never starts in speak. */
-    val VOICE_DEFAULT_MODE = Pref("voice_default_mode", "hear")
+    val VOICE_DEFAULT_MODE = Pref("voice_default_mode", "hear") {
+        title = { it.voiceSettingDefaultMode }
+        icon = Icons.Filled.Headphones
+        dependencyEnable = { VOICE_CONSENT.value() == "yes" }
+        extraConfig = PrefExtraConfig.MultiChoice(
+            entries = { linkedMapOf(strings.voiceModeHear to "hear", strings.voiceModeOff to "off") },
+        )
+    }
 
-    /** How speak works: "auto" follows the output route, "open" is the open microphone, "hold" is hold to talk. */
-    val VOICE_SPEAK_STYLE = Pref("voice_speak_style", "auto")
+    /**
+     * How speak works: "auto" follows the output route, "open" is the open microphone, "hold" is
+     * hold to talk. A desktop cannot detect headphones, so there "auto" means hold to talk, and
+     * the open microphone is the "I use headphones" choice.
+     */
+    val VOICE_SPEAK_STYLE = Pref("voice_speak_style", "auto") {
+        title = { it.voiceSettingSpeakStyle }
+        summary = { it.voiceSettingHeadphonesNote }
+        icon = Icons.Filled.Mic
+        extraConfig = PrefExtraConfig.MultiChoice(
+            entries = {
+                if (platform == Platform.Desktop) {
+                    linkedMapOf(strings.voiceStyleHold to "auto", strings.voiceSettingHeadphones to "open")
+                } else {
+                    linkedMapOf(strings.voiceStyleAuto to "auto", strings.voiceStyleOpen to "open", strings.voiceStyleHold to "hold")
+                }
+            },
+        )
+    }
 
-    /** The open microphone sends at this level and above, in dB: -30 (less sensitive), -40 or -50. */
-    val VOICE_MIC_SENSITIVITY = Pref("voice_mic_sensitivity", -40)
+    /** The open microphone sends at this level and above, in dB. Lower is more sensitive. */
+    val VOICE_MIC_SENSITIVITY = Pref("voice_mic_sensitivity", -40) {
+        title = { it.voiceSettingSensitivity }
+        icon = Icons.Filled.GraphicEq
+        extraConfig = PrefExtraConfig.Slider(minValue = -60, maxValue = -20, unit = "dB")
+    }
 
     /** The volume of all voices, in percent. */
-    val VOICE_VOLUME = Pref("voice_volume", 100)
+    val VOICE_VOLUME = Pref("voice_volume", 100) {
+        title = { it.voiceSettingVolume }
+        icon = Icons.AutoMirrored.Filled.VolumeUp
+        extraConfig = PrefExtraConfig.Slider(minValue = 0, maxValue = 200, unit = "%")
+    }
 
     /** Lower the movie while others talk. */
-    val VOICE_LOWER_MOVIE = Pref("voice_lower_movie", false)
+    val VOICE_LOWER_MOVIE = Pref("voice_lower_movie", false) {
+        title = { it.voiceSettingLowerMovie }
+        icon = Icons.AutoMirrored.Filled.VolumeDown
+    }
 
     /** Ask the platform for its echo canceller and noise suppressor. */
-    val VOICE_NOISE_SUPPRESSION = Pref("voice_noise_suppression", true)
+    val VOICE_NOISE_SUPPRESSION = Pref("voice_noise_suppression", true) {
+        title = { it.voiceSettingNoise }
+        icon = Icons.Filled.NoiseAware
+    }
 
-    /** The STUN servers that tell the app its public address, one "host" or "host:port" per line. */
-    val VOICE_STUN_SERVERS = Pref("voice_stun_servers", app.voice.net.Stun.DEFAULT_SERVERS.joinToString("\n"))
+    /** The STUN servers that tell the app its public address, as "host" or "host:port", separated by spaces. */
+    val VOICE_STUN_SERVERS = Pref("voice_stun_servers", app.voice.net.Stun.DEFAULT_SERVERS.joinToString(" ")) {
+        title = { it.voiceSettingServers }
+        summary = { it.voiceSettingServersNote }
+        icon = Icons.Filled.Dns
+        extraConfig = PrefExtraConfig.TextField()
+    }
 
     /** Where the GIF panel was left: its type (GIF or STICKER) and its source (TRENDING, RECENTS or FAVORITES). */
     val GIF_PANEL_TYPE = Pref("misc_gif_panel_type", "GIF")

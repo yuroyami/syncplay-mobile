@@ -3,6 +3,17 @@ package app.preferences.settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Campaign
+import app.preferences.Preferences.VOICE_CONSENT
+import app.preferences.Preferences.VOICE_DEFAULT_MODE
+import app.preferences.Preferences.VOICE_SPEAK_STYLE
+import app.preferences.Preferences.VOICE_MIC_SENSITIVITY
+import app.preferences.Preferences.VOICE_VOLUME
+import app.preferences.Preferences.VOICE_LOWER_MOVIE
+import app.preferences.Preferences.VOICE_NOISE_SUPPRESSION
+import app.preferences.Preferences.VOICE_STUN_SERVERS
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import app.utils.Platform
+import app.utils.platform
 import androidx.compose.material.icons.filled.ConnectWithoutContact
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.SettingsSuggest
@@ -268,7 +279,26 @@ val INROOM_ADVANCED = SettingCategory(
 }
 
 
-val SETTINGS_GLOBAL: List<SettingCategory> = listOf(GLOBAL_GENERAL, GLOBAL_LANGUAGE, GLOBAL_SYNCING, GLOBAL_NETWORK, GLOBAL_ADVANCED)
+/** Voice chat between the members of a room. The web app has no voice, so it has no voice rows. */
+val VOICE_SETTINGS = SettingCategory(
+    key = "voice",
+    title = { it.voiceSettings },
+    icon = Icons.Filled.RecordVoiceOver,
+) {
+    +VOICE_CONSENT
+    +VOICE_DEFAULT_MODE
+    +VOICE_SPEAK_STYLE
+    +VOICE_MIC_SENSITIVITY
+    +VOICE_VOLUME
+    +VOICE_LOWER_MOVIE
+    +VOICE_NOISE_SUPPRESSION
+    +VOICE_STUN_SERVERS
+}
+
+private val voiceCategories = if (platform == Platform.Web) emptyList() else listOf(VOICE_SETTINGS)
+
+val SETTINGS_GLOBAL: List<SettingCategory> =
+    listOf(GLOBAL_GENERAL, GLOBAL_LANGUAGE, GLOBAL_SYNCING, GLOBAL_NETWORK) + voiceCategories + GLOBAL_ADVANCED
 
 /**
  * The in-room settings that apply to every engine.
@@ -283,8 +313,7 @@ val SETTINGS_ROOM: List<SettingCategory> = listOf(
     INROOM_NOTICES,
     INROOM_PLAYER_SETTINGS,
     INROOM_HAPTICS,
-    INROOM_ADVANCED,
-)
+) + voiceCategories + INROOM_ADVANCED
 
 /**
  * The room's categories. The player category also gets the audio visualizer row when the engine

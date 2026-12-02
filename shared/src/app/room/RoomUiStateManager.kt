@@ -95,6 +95,9 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     /** Whether the voice lab is open. It lives here, so the lab stays open while the HUD hides. */
     val voiceLab = MutableStateFlow(false)
 
+    /** True while the voice consent card shows because the user asked for voice before saying yes. */
+    val voiceConsent = MutableStateFlow(false)
+
     val tabCardUserInfo = MutableStateFlow(false)
     val tabCardSharedPlaylist = MutableStateFlow(false)
     val tabCardRoomPreferences = MutableStateFlow(false)

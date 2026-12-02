@@ -1,6 +1,9 @@
 package app.room
 
 import app.voice.lab.VoiceLabHost
+import app.voice.ui.VoiceHost
+import app.voice.ui.VoiceTalkOverlay
+import app.voice.ui.voiceKeyEvent
 import app.room.ui.chat.LocalChatMediaSize
 import app.room.ui.chat.chatMediaCellSize
 
@@ -301,6 +304,7 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
                 }
 
                 if (!isInPipMode) RoomNotices(viewmodel, soloMode, portrait, noticeInset)
+                if (!isInPipMode) VoiceTalkOverlay()
             }
 
             MediaDropOverlay(drop) { media ->
@@ -314,6 +318,7 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         LeaveRoomAsk(viewmodel)
         ManagedRoomModal()
         VoiceLabHost()
+        VoiceHost()
         UntrustedUrlAsk(viewmodel)
         CertificateAsk(viewmodel)
         MissingFileAsk(viewmodel)
@@ -703,7 +708,8 @@ private fun RoomHud(
                 }
             }
         }
-        .onPreviewKeyEvent { ui.noteHudActivity(); false }
+        // The desktop talk key acts before any control can take it.
+        .onPreviewKeyEvent { ui.noteHudActivity(); viewmodel.voiceKeyEvent(it) }
     val controls = Modifier.holdsHudWhileHovered(ui)
 
     // While the HUD is fully faded out, its glass releases the capture. The capture starts again

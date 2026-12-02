@@ -1,6 +1,8 @@
 package app.uicomponents.controls
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -41,8 +43,9 @@ import app.theme.palette
 /**
  * An icon button: a glyph in a [target] box (48dp by default), no background at rest, press
  * feedback only. [name] is required, so no icon button can exist without a spoken name. [name] is
- * also the desktop tooltip text.
+ * also the desktop tooltip text. [onLongClick] adds a long press, named by [longClickName].
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GlyphButton(
     icon: ImageVector,
@@ -53,6 +56,8 @@ fun GlyphButton(
     tint: Color = palette.ink,
     target: Dp = Space.touchMin,
     focusRequester: FocusRequester? = null,
+    onLongClick: (() -> Unit)? = null,
+    longClickName: String? = null,
     onClick: () -> Unit,
 ) {
     val p = palette
@@ -72,7 +77,18 @@ fun GlyphButton(
         modifier = modifier
             .size(target)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = { Feedback.tick(); onClick() })
+            .then(
+                if (onLongClick == null) {
+                    Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = { Feedback.tick(); onClick() })
+                } else {
+                    Modifier.combinedClickable(
+                        interactionSource = source, indication = null, enabled = enabled, role = Role.Button,
+                        onLongClickLabel = longClickName,
+                        onLongClick = { Feedback.light(); onLongClick() },
+                        onClick = { Feedback.tick(); onClick() },
+                    )
+                },
+            )
             .hoverable(source, enabled)
             .semantics { contentDescription = name }
             .controlStates(source, Radius.controlShape, enabled = enabled)

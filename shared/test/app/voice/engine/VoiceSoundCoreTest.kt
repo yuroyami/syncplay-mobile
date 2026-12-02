@@ -187,6 +187,17 @@ class VoiceSoundCoreTest {
     }
 
     @Test
+    fun theVoiceVolumeScalesEveryMember() = runTest {
+        val c = core()
+        c.setMode(VoiceMode.Hear)
+        c.peerSays("bob", 0.2f, 10)
+        c.setPeerVolume("bob", 50)
+        c.voiceVolume = 150
+        repeat(3) { playout.next() }
+        assertEquals(0.15f, playout.next()[0], 0.0001f)
+    }
+
+    @Test
     fun offPlaysNothing() = runTest {
         val c = core()
         c.setMode(VoiceMode.Off)

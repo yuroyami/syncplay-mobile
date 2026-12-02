@@ -45,6 +45,25 @@ When you turn on **Encrypt connections** for the server (Android and desktop), t
 certificate once. The hosting panel shows its fingerprint, so that the people who join can check
 it.
 
+### Voice chat
+
+Voice chat is off until you turn it on. The app asks you once before the first use. Voice chat is
+not in the web app.
+
+- **The Syncplay server and the people in your room.** Each connection to a server sends a voice
+  entry with your username. The voice entry holds a protocol version and a public key, and no
+  address. It is new for each connection. While your voice is on, the app sends short chat lines
+  that hold your IP addresses and ports. Everyone in the room can read them, Syncplay PC users
+  included. The app hides these lines in its own chat.
+- **Address lookup servers.** While your voice is on, the app asks two STUN servers
+  (stun.l.google.com and stun.cloudflare.com by default) for the public address of your device.
+  You can change the list in the voice settings.
+- **The other members.** Your voice goes directly from your device to the devices of the other
+  voice users in the room. It does not go through the Syncplay server. The app encrypts each voice
+  connection with a key that only the two devices know. The app does not record voice.
+
+When you turn voice off, the app tells the other members and stops all voice traffic.
+
 ### Klipy (GIFs and stickers)
 
 - When you open the GIF panel, the app loads GIFs from Klipy: the trending list or your recent
@@ -150,6 +169,8 @@ None of these permissions sends data anywhere beyond what this policy lists.
   it can list your videos. Android 12 and older call this permission storage. A phone or a tablet
   never asks, because it uses the system file picker.
   The app declares this permission for every device, so the store listing shows it for phones too.
+- **Microphone**: the app asks the first time that you choose **Talk** in voice chat. The app
+  records only while you talk, and it sends the sound only to the voice users of your room.
 - **Local network** (iOS): the app uses it when you host a server, so that devices on your network
   can join that server.
 - **Nearby devices** (Android 17 and newer): this is the name that Android gives to access to

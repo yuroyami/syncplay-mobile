@@ -129,8 +129,9 @@ class RoomViewmodel(
         }
         val voice = createRoomVoice(viewModelScope, room, playerManager.movieSilence) ?: return null
         voice.controller.setMode(
-            voice.startMode(Preferences.VOICE_CONSENT.value(), Preferences.VOICE_DEFAULT_MODE.value()),
+            RoomVoice.startMode(Preferences.VOICE_CONSENT.value(), Preferences.VOICE_DEFAULT_MODE.value()),
         )
+        voice.followSettings(viewModelScope)
         return voice
     }
 

@@ -201,6 +201,17 @@ class VoiceController(
     val style get() = sound.style
     fun leaveScreen() = sound.leaveScreen()
 
+    // ---- Settings ----
+
+    fun setVoiceVolume(percent: Int) { sound.voiceVolume = percent }
+    fun setSensitivity(db: Int) { sound.gateOpenDb = db.toFloat() }
+    fun setLowerMovie(on: Boolean) { sound.lowerMovieWhileOthersTalk = on }
+
+    /** The platform's echo canceller and noise suppressor. Applies the next time the microphone opens. */
+    fun setNoiseSuppression(on: Boolean) {
+        sound.micSource = if (on) app.voice.lab.MicSource.Voice else app.voice.lab.MicSource.Raw
+    }
+
     var lowerMovieWhileOthersTalk: Boolean
         get() = sound.lowerMovieWhileOthersTalk
         set(value) {

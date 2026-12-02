@@ -153,14 +153,14 @@ fun packageDesktop(
     val plist = app.resolve("Contents/Info.plist").absolutePathString()
     // The Compose Gradle plugin writes this key, so the app may run on the integrated GPU.
     run(listOf("/usr/bin/plutil", "-replace", "NSSupportsAutomaticGraphicsSwitching", "-string", "true", plist))
-    // jpackage writes macOS 10.11 and a microphone text. The Compose Gradle plugin wrote 10.13 and no
-    // microphone text, and the app does not use the microphone.
-    // FFmpeg in KiteFFmpeg is built for macOS 12.0, so an older macOS cannot load the decoder.
+    // jpackage writes macOS 10.11. FFmpeg in KiteFFmpeg is built for macOS 12.0, so an older
+    // macOS cannot load the decoder.
     run(listOf("/usr/bin/plutil", "-replace", "LSMinimumSystemVersion", "-string", "12.0", plist))
     // jpackage refuses a version that starts with 0, so the build passes 1.x. The version that the
     // user sees in Finder and in the About window is the real one.
     run(listOf("/usr/bin/plutil", "-replace", "CFBundleShortVersionString", "-string", settings.packageVersion, plist))
-    run(listOf("/usr/bin/plutil", "-remove", "NSMicrophoneUsageDescription", plist))
+    // Voice chat records the microphone. macOS shows this text when it asks the user.
+    run(listOf("/usr/bin/plutil", "-replace", "NSMicrophoneUsageDescription", "-string", MICROPHONE_TEXT, plist))
     val identity = System.getenv("SYNKPLAY_MAC_SIGN_IDENTITY")?.takeIf { it.isNotBlank() }
     if (identity == null) {
         // An ad-hoc signature. macOS runs it, but Gatekeeper asks the user to allow it once.
@@ -185,9 +185,13 @@ fun packageDesktop(
     println("Installer: ${outputDir.listDirectoryEntries().joinToString()}")
 }
 
+/** The same text as the iOS app. */
+private const val MICROPHONE_TEXT = "Synkplay sends your voice to the people in your room while you speak."
+
 /**
  * What the bundled JVM needs under the hardened runtime that notarization asks for: the JIT, and
  * native libraries that KiteFFmpeg and libass unpack at run time, which carry no Apple signature.
+ * Voice chat also needs the microphone.
  */
 private val ENTITLEMENTS = """
     <?xml version="1.0" encoding="UTF-8"?>
@@ -197,6 +201,7 @@ private val ENTITLEMENTS = """
         <key>com.apple.security.cs.allow-jit</key><true/>
         <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
         <key>com.apple.security.cs.disable-library-validation</key><true/>
+        <key>com.apple.security.device.audio-input</key><true/>
     </dict>
     </plist>
 """.trimIndent()

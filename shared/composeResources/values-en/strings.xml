@@ -977,6 +977,53 @@
     <string name="room_command_arg_room">a room name</string>
     <string name="room_command_arg_operator">a password shaped like AB-123-456</string>
     <string name="room_command_arg_seek">a time like 1:23:45, or +30</string>
+    <!-- Voice chat -->
+    <string name="voice_consent_title">Voice chat</string>
+    <string name="voice_consent_body">Voice connects the apps of this room directly. While your voice is on, everyone in this room can find out your IP address, Syncplay PC users included. An address lookup server also sees it.</string>
+    <string name="voice_consent_yes">Turn on voice</string>
+    <string name="voice_consent_no">Not now</string>
+    <string name="voice_key">Voice</string>
+    <string name="voice_mode_off">Voice off</string>
+    <string name="voice_mode_hear">Listen</string>
+    <string name="voice_mode_speak">Talk</string>
+    <string name="voice_talk_button">Hold to talk</string>
+    <!-- %1$s is the name of a member who talks now. It shows on the talk button. -->
+    <string name="voice_talking">%1$s is talking</string>
+    <string name="voice_settings">Voice settings</string>
+    <string name="voice_microphone_refused">Synkplay cannot use the microphone. Allow the microphone for Synkplay in the system settings, then choose Talk again.</string>
+    <string name="voice_unavailable_chat_off">This server has chat turned off. Voice needs chat to connect.</string>
+    <string name="voice_unavailable_host_too_old">This server drops the voice entry, so voice cannot connect here.</string>
+    <string name="voice_unavailable_line_lost">The voice setup line did not get through the chat. Voice tries again.</string>
+    <string name="voice_unavailable_full">Voice is full in this room.</string>
+    <string name="voice_unavailable_blocked">This network blocks voice.</string>
+    <string name="voice_unavailable_numbers">Voice needs a new connection. Leave the room and join again.</string>
+    <string name="voice_port_warning">This network changes the voice port for each member, so some members may not connect.</string>
+    <string name="voice_link_connecting">Voice connecting</string>
+    <string name="voice_link_connected">Voice connected</string>
+    <string name="voice_link_cannot_connect">Voice cannot connect</string>
+    <string name="voice_member_mute">Mute voice</string>
+    <string name="voice_member_unmute">Unmute voice</string>
+    <string name="voice_member_quieter">Voice quieter</string>
+    <string name="voice_member_louder">Voice louder</string>
+    <!-- %1$s is a number from 0 to 200. -->
+    <string name="voice_member_volume">Voice volume %1$s percent</string>
+    <string name="voice_setting_allowed">Voice chat</string>
+    <string name="voice_setting_allowed_on">Allowed</string>
+    <string name="voice_setting_allowed_off">Not allowed</string>
+    <string name="voice_setting_default_mode">Voice mode in a new room</string>
+    <string name="voice_setting_speak_style">How you talk</string>
+    <string name="voice_style_auto">Automatic</string>
+    <string name="voice_style_open">Open microphone</string>
+    <string name="voice_style_hold">Hold to talk</string>
+    <string name="voice_setting_headphones">I use headphones</string>
+    <string name="voice_setting_headphones_note">With headphones, the microphone stays open and sends sound while you talk.</string>
+    <string name="voice_setting_sensitivity">Microphone sensitivity</string>
+    <string name="voice_setting_volume">Voice volume</string>
+    <string name="voice_setting_lower_movie">Lower the movie while others talk</string>
+    <string name="voice_setting_noise">Noise suppression</string>
+    <string name="voice_setting_servers">Address lookup servers</string>
+    <string name="voice_setting_servers_note">These servers tell the app its public address. Write each one as host:port, with a space between servers.</string>
+    <string name="voice_desktop_key">Hold the ` key to talk.</string>
     <string-array name="tips">
         <!-- %1$s is the app name, Synkplay. -->
         <item>For shared playlists to work, %1$s needs to know where your media files are stored. Add your media folders in 'Settings > General > Media Directories for Shared Playlist'.</item>

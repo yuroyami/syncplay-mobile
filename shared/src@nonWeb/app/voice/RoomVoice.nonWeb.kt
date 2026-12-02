@@ -72,7 +72,7 @@ private class NetworkTransport : VoiceTransport {
     override suspend fun open() = network.open()
 
     override suspend fun candidates(): Pair<List<Candidate>, Boolean> {
-        val servers = Preferences.VOICE_STUN_SERVERS.value().lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val servers = serverList(Preferences.VOICE_STUN_SERVERS.value())
         val result = network.collectCandidates(servers)
         return result.candidates to result.portChanges
     }

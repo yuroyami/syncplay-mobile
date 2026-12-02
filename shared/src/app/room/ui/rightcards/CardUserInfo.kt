@@ -1,5 +1,11 @@
 package app.room.ui.rightcards
 
+import app.voice.MemberVoice
+import app.voice.ui.RosterVoice
+import app.voice.ui.VoiceMark
+import app.voice.ui.VoiceMemberActions
+import app.voice.ui.linkName
+import app.voice.ui.rememberRosterVoice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -102,6 +108,7 @@ object CardUserInfo {
             onSetReady = if (canSetReady) { user ->
                 vm.networkManager.sendAsync(WireMessage.readiness(!user.readiness, manuallyInitiated = true, username = user.name))
             } else null,
+            voice = rememberRosterVoice(),
             shape = shape,
             onClose = pageClose { ui.toggleUserInfo(false) },
         )
@@ -123,6 +130,7 @@ internal fun UserRosterPanel(
     mutedUsers: Set<String> = emptySet(),
     onToggleMute: (String) -> Unit = {},
     onSetReady: ((User) -> Unit)? = null,
+    voice: RosterVoice? = null,
     shape: Shape = Radius.panelShape,
     onClose: (() -> Unit)? = null,
 ) {
@@ -148,7 +156,7 @@ internal fun UserRosterPanel(
                         val selected = selectedUser == user.name
                         RosterUserRow(
                             user = user, isSelf = isSelf, myFile = myFile, compact = compact,
-                            expanded = selected,
+                            expanded = selected, voice = voice?.members?.get(user.name),
                             onClick = if (compact || !isSelf) ({ selectedUser = if (selected) null else user.name }) else null,
                         )
                         if (selected && !isSelf) {
@@ -161,6 +169,8 @@ internal fun UserRosterPanel(
                                     SecondaryAction(if (user.readiness) strings.roomUserSetNotReady else strings.roomUserSetReady, { onSetReady(user) })
                                 }
                             }
+                            val member = voice?.members?.get(user.name)
+                            if (member != null) VoiceMemberActions(user.name, member, voice)
                         }
                         Rule(Modifier.padding(horizontal = Space.gutter))
                     }
@@ -193,7 +203,7 @@ private fun RosterViewSwitcher(compact: Boolean, onCompactChange: (Boolean) -> U
 }
 
 @Composable
-private fun RosterUserRow(user: User, isSelf: Boolean, myFile: MediaFile?, compact: Boolean, expanded: Boolean, onClick: (() -> Unit)?) {
+private fun RosterUserRow(user: User, isSelf: Boolean, myFile: MediaFile?, compact: Boolean, expanded: Boolean, voice: MemberVoice? = null, onClick: (() -> Unit)?) {
     val p = palette
     // Small text, so a short panel shows more people. The name uses the value size, and the
     // details use the group size, which is the smallest text in the room.
@@ -219,7 +229,8 @@ private fun RosterUserRow(user: User, isSelf: Boolean, myFile: MediaFile?, compa
     val self = if (isSelf) strings.roomUserYou else ""
     val filename = file?.fileName ?: strings.roomFileNone
     val expansion = if (onClick != null) if (expanded) strings.roomUserDetailsShown else strings.roomUserDetailsHidden else ""
-    val state = listOf(ready, self, controller, fileState, expansion).filter { it.isNotEmpty() }.joinToString(", ")
+    val voiceState = voice?.let { linkName(strings, it.link) }.orEmpty()
+    val state = listOf(ready, self, controller, voiceState, fileState, expansion).filter { it.isNotEmpty() }.joinToString(", ")
     ListRow(
         modifier = Modifier.background(if (isSelf) p.ink.copy(alpha = 0.045f) else Color.Transparent)
             .semantics(mergeDescendants = true) { stateDescription = state },
@@ -241,6 +252,10 @@ private fun RosterUserRow(user: User, isSelf: Boolean, myFile: MediaFile?, compa
                         if (user.isController) {
                             RowGap(Space.gapTight)
                             Icon(Icons.Filled.Star, contentDescription = controller, tint = p.accent, modifier = Modifier.size(12.dp))
+                        }
+                        if (voice != null) {
+                            RowGap(Space.gapTight)
+                            VoiceMark(voice)
                         }
                     }
                 }

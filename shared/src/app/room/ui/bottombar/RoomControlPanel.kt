@@ -1,5 +1,7 @@
 package app.room.ui.bottombar
 
+import app.voice.ui.VoiceKey
+import app.voice.ui.VoicePageRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -246,6 +248,9 @@ fun RoomControlPanelCard(modifier: Modifier) {
 
         GlyphButton(Icons.Filled.Subtitles, name = strings.roomTracks, size = Space.glyphLarge, onClick = actions::tracks)
 
+        // Voice chat. The key draws nothing where the room has no voice.
+        VoiceKey()
+
         // A test tool of the voice branch. The web app has no microphone path for it.
         if (platform != Platform.Web) {
             GlyphButton(Icons.Filled.Mic, name = VOICE_LAB, size = Space.glyphLarge, onClick = actions::voiceLab)
@@ -286,6 +291,7 @@ fun RoomControlsPage(modifier: Modifier, shape: Shape) {
             PageRow(Icons.Filled.AspectRatio, strings.roomAspectRatio, onClick = actions::aspectRatio)
         }
         PageRow(Icons.Filled.TouchApp, strings.roomGesturesPanelTitle, opens = true, onClick = actions::gestures)
+        VoicePageRow { icon, name, value, onClick -> PageRow(icon, name, value = value, opens = true, onClick = onClick) }
         if (platform != Platform.Web) PageRow(Icons.Filled.Mic, VOICE_LAB, opens = true, onClick = actions::voiceLab)
         if (viewmodel.player.supportsChapters && chapters.isNotEmpty()) {
             PageRow(Icons.Filled.FormatListNumbered, strings.roomChapters, value = chapters.size.toString(), opens = true) {

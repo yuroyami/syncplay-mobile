@@ -78,6 +78,9 @@ class VoiceSoundCore(
             applyMovieLevel()
         }
 
+    /** The volume of all voices, in percent. Each member's own volume applies on top. */
+    @Volatile var voiceVolume = 100
+
     val style get() = speakStyleFor(route, forced)
 
     private var held = false
@@ -358,8 +361,9 @@ class VoiceSoundCore(
                     Playout.Silent -> false
                 }
                 if (!played || sound.muted) continue
-                if (sound.volume != 100) {
-                    val scale = sound.volume / 100f
+                val percent = sound.volume * voiceVolume / 100
+                if (percent != 100) {
+                    val scale = percent / 100f
                     for (i in 0 until FRAME) sound.frame[i] *= scale
                 }
                 heard += sound.frame
