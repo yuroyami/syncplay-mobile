@@ -345,6 +345,13 @@ class SyncplayServer(
         fanOut(watcher, roomOnly = true, WireMessage.chatBroadcast(username = watcher.name, message = truncated))
     }
 
+    // --- Voice ---
+
+    /** Relays a voice descriptor to the voice clients of the sender's room, the sender included. */
+    fun sendVoice(watcher: ServerWatcher, token: String) {
+        fanOut(watcher, roomOnly = true, WireMessage.voice(token, username = watcher.name)) { it.features?.voice != null }
+    }
+
     // --- Readiness ---
 
     fun setReady(watcher: ServerWatcher, isReady: Boolean, manuallyInitiated: Boolean = true, username: String? = null) {
@@ -486,6 +493,7 @@ class SyncplayServer(
         maxUsernameLength = config.maxUsernameLength,
         maxRoomNameLength = MAX_ROOM_NAME_LENGTH,
         maxFilenameLength = MAX_FILENAME_LENGTH,
+        voiceRelay = true,
     )
 
     fun getAllWatchersForUser(watcher: ServerWatcher): List<ServerWatcher> {

@@ -39,6 +39,7 @@ import app.protocol.WireMessage
 import app.voice.RoomVoice
 import app.voice.VoiceRoom
 import app.voice.createRoomVoice
+import app.voice.voiceMessage
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,7 +125,7 @@ class RoomViewmodel(
 
     private fun buildVoice(): RoomVoice? {
         val room = object : VoiceRoom {
-            override fun sendControlLine(text: String) = networkManager.sendAsync(WireMessage.chatRequest(text))
+            override fun sendControlLine(text: String) = networkManager.sendAsync(voiceMessage(text, session.roomFeatures.voiceRelay))
             override fun requestList() = networkManager.sendAsync(WireMessage.listRequest())
         }
         val voice = createRoomVoice(viewModelScope, room, playerManager.movieSilence) ?: return null

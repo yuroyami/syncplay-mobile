@@ -31,4 +31,6 @@ interface WireMessageHandler {
     suspend fun onChatRequest(message: WireMessage.ChatRequest) = Unit
     /** Server-broadcast chat object: `{"Chat": {"username", "message"}}`. Client-side. */
     suspend fun onChatBroadcast(message: WireMessage.ChatBroadcast) = Unit
+
+    suspend fun onVoice(message: WireMessage.Voice) = Unit
 }

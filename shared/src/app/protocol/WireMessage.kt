@@ -1,5 +1,6 @@
 package app.protocol
 
+import app.protocol.wire.VoiceData
 import app.protocol.wire.ChatData
 import app.protocol.wire.ControllerAuthData
 import app.protocol.wire.ErrorData
@@ -117,6 +118,16 @@ sealed interface WireMessage {
         override fun toJson(): String = syncplayJson.encodeToString(this)
     }
 
+    /**
+     * A voice descriptor relayed by the server, in both directions: `{"Voice": {"token"}}` from
+     * the client, `{"Voice": {"username", "token"}}` to the voice clients of the room.
+     */
+    @Serializable
+    data class Voice(@SerialName("Voice") val data: VoiceData) : WireMessage {
+        override suspend fun dispatch(handler: WireMessageHandler) = handler.onVoice(this)
+        override fun toJson(): String = syncplayJson.encodeToString(this)
+    }
+
     /** Server-to-client chat broadcast object: `{"Chat": {"username", "message"}}`. */
     @Serializable
     data class ChatBroadcast(@SerialName("Chat") val data: ChatData) : WireMessage {
@@ -179,6 +190,7 @@ sealed interface WireMessage {
         // -- Client-to-server asymmetric --
         fun listRequest() = ListRequest()
         fun chatRequest(message: String) = ChatRequest(message)
+        fun voice(token: String, username: String? = null) = Voice(VoiceData(username = username, token = token))
 
         /** STARTTLS request: `{"TLS": {"startTLS": "send"}}`. */
         fun tlsRequest() = TLS(TLSData(startTLS = "send"))

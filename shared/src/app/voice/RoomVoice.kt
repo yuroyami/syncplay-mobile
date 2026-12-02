@@ -2,6 +2,8 @@ package app.voice
 
 import app.preferences.Preferences
 import app.preferences.flow
+import app.protocol.WireMessage
+import app.voice.protocol.ControlLine
 import app.voice.protocol.VoiceMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +59,13 @@ class RoomVoice(
         }
     }
 }
+
+/** A control line as the server wants it: a `Voice` message where the server relays voice, chat elsewhere. */
+fun voiceMessage(line: String, relay: Boolean): WireMessage =
+    if (relay) WireMessage.voice(line.removePrefix(ControlLine.PREFIX)) else WireMessage.chatRequest(line)
+
+/** A relayed `Voice` message as the control line that the signalling reads. */
+fun controlLineOf(message: WireMessage.Voice): String = ControlLine.PREFIX + message.data.token
 
 /** The saved server list: entries split by spaces, commas or line breaks. */
 fun serverList(saved: String): List<String> = saved.split(Regex("[\\s,]+")).filter { it.isNotEmpty() }

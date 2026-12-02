@@ -288,6 +288,17 @@ class ClientConnection(
         sendList()
     }
 
+    /** A voice descriptor. Only a client with a voice entry may send one, and it never becomes chat. */
+    override suspend fun onVoice(message: WireMessage.Voice) {
+        if (!requireLogged()) return
+        val sender = watcher ?: return
+        if (sender.features?.voice == null) return
+        val token = message.data.token
+        if (token.isEmpty() || token.length > MAX_VOICE_TOKEN) return
+        if (!voiceLimiter.allow(SyncClock.nowSeconds())) return
+        server.sendVoice(sender, token)
+    }
+
     override suspend fun onChatRequest(message: WireMessage.ChatRequest) {
         if (!requireLogged()) return
         if (server.config.disableChat) return
@@ -524,5 +535,8 @@ class ClientConnection(
 
     private companion object {
         const val LOGGED_LINE_MAX = 200
+
+        /** A descriptor with every candidate fits in well under this. */
+        const val MAX_VOICE_TOKEN = 200
     }
 }

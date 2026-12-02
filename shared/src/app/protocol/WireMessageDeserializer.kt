@@ -40,6 +40,7 @@ object WireMessageDeserializer : JsonContentPolymorphicSerializer<WireMessage>(W
             } else {
                 WireMessage.ListRequest.serializer()
             }
+            "Voice" -> WireMessage.Voice.serializer()
             "Chat" -> {
                 val payload = obj["Chat"]
                 if (payload is JsonPrimitive && payload.isString) WireMessage.ChatRequest.serializer()

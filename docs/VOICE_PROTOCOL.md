@@ -108,6 +108,15 @@ If candidates were left out and no path works after the first 10 seconds of prob
 - A client never queues a control line for a reconnect.
 - A client sends control lines only when another member of its room has a voice entry.
 
+### Server relay
+
+A server can carry the descriptors apart from the chat. Such a server says `"voiceRelay": true` in its `Hello` features. The Synkplay built-in server does this.
+
+- On such a server, the client sends `{"Voice": {"token": "<token>"}}` in place of a control line. The token is the same text that follows `[voice] ` in a control line.
+- The server sends `{"Voice": {"username": "<sender>", "token": "<token>"}}` to each member of the sender's room that has a voice entry, the sender included. Other members and other rooms get nothing.
+- The server drops a token longer than 200 characters, and a `Voice` message from a client without a voice entry. It limits each client to a burst of 8 messages, then one every 5 seconds.
+- The client reads a relayed token as a control line from that user. All the rules of this document stay the same. The chat limit of the server does not apply.
+
 ## 3. Rules
 
 1. When voice turns on in a room, the client starts a voice session, collects its candidates, and sends its descriptor with the request bit.

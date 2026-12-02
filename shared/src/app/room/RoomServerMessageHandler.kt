@@ -1,5 +1,6 @@
 package app.room
 
+import app.voice.controlLineOf
 import app.voice.protocol.ControlLine
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
@@ -68,8 +69,12 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         val data = message.data
         data.username?.let { session.currentUsername = it.take(MAX_USERNAME_CHARS) }
         session.roomFeatures = data.features
+        // A relay server carries voice apart from chat, so its chat settings do not limit voice.
+        val relay = data.features.voiceRelay
         viewmodel.voice?.controller?.onLoggedIn(
-            session.currentUsername, data.features.supportsChat, data.features.maxChatMessageLength,
+            session.currentUsername,
+            chat = data.features.supportsChat || relay,
+            maxChatLength = if (relay) RELAY_LINE_LIMIT else data.features.maxChatMessageLength,
         )
 
         /* Before the connect line, in Syncplay PC's order (`handleHello`). This client claims
@@ -348,6 +353,11 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         callback.onChatReceived(sender.take(MAX_USERNAME_CHARS), text.take(MAX_CHAT_CHARS))
     }
 
+    override suspend fun onVoice(message: WireMessage.Voice) {
+        val sender = message.data.username ?: return
+        viewmodel.voice?.controller?.onChat(sender.take(MAX_USERNAME_CHARS), controlLineOf(message))
+    }
+
     override suspend fun onTLS(message: WireMessage.TLS) {
         val startTLS = message.data.startTLS ?: return
         // Only the answer to this client's own request counts (PC acts on it only before login).
@@ -594,3 +604,6 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         const val MAX_FILENAME_CHARS = 512
     }
 }
+
+/** The longest control line on a relay server: the prefix and the longest token that it accepts. */
+private const val RELAY_LINE_LIMIT = 208

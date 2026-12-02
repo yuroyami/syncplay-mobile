@@ -600,7 +600,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
             // Nor the keepalive probe: it asks for a roster that will be stale by the time
             // anything replays it, and one probe every fifteen seconds could otherwise push a
             // real chat line off the front of a full queue.
-            this !is WireMessage.ListRequest &&
+            this !is WireMessage.ListRequest && this !is WireMessage.Voice &&
             // Nor a voice control line: it carries a fresh address and expires within seconds.
             !(this is WireMessage.ChatRequest && message.startsWith(app.voice.protocol.ControlLine.PREFIX))
 

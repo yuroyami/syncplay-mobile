@@ -365,6 +365,53 @@ class ServerProtocolFlowTest {
     }
 
     @Test
+    fun `the server offers the voice relay`(): Unit = runBlocking {
+        val srv = server()
+        val alice = TestClient(srv)
+        alice.receive(helloFor("alice", "lobby"))
+        assertEquals(true, alice.lastOf<WireMessage.Hello>()?.data?.features?.voiceRelay)
+    }
+
+    @Test
+    fun `a voice message reaches only the voice clients of the room, the sender included`(): Unit = runBlocking {
+        val srv = server()
+        val alice = TestClient(srv)
+        val bob = TestClient(srv)
+        val pc = TestClient(srv)
+        val elsewhere = TestClient(srv)
+        val entry = "A" + "B".repeat(43)
+        fun voiceHello(name: String, room: String) = helloFor(name, room).let { it.copy(data = it.data.copy(features = RoomFeatures(voice = entry))) }
+        alice.receive(voiceHello("alice", "lobby"))
+        bob.receive(voiceHello("bob", "lobby"))
+        pc.receive(helloFor("pc", "lobby"))
+        elsewhere.receive(voiceHello("eve", "other"))
+        listOf(alice, bob, pc, elsewhere).forEach { it.clearSent() }
+
+        alice.receive(WireMessage.voice("AQEAAQAB"))
+
+        listOf(alice, bob).forEach { c ->
+            val got = assertNotNull(c.lastOf<WireMessage.Voice>())
+            assertEquals("alice", got.data.username)
+            assertEquals("AQEAAQAB", got.data.token)
+        }
+        assertEquals(0, pc.allOf<WireMessage.Voice>().size, "a client without voice gets nothing")
+        assertEquals(0, elsewhere.allOf<WireMessage.Voice>().size, "another room gets nothing")
+        assertEquals(0, bob.allOf<WireMessage.ChatBroadcast>().size, "no chat line")
+    }
+
+    @Test
+    fun `a long voice token is dropped`(): Unit = runBlocking {
+        val srv = server()
+        val alice = TestClient(srv)
+        val entry = "A" + "B".repeat(43)
+        val hello = helloFor("alice", "lobby")
+        alice.receive(hello.copy(data = hello.data.copy(features = RoomFeatures(voice = entry))))
+        alice.clearSent()
+        alice.receive(WireMessage.voice("A".repeat(201)))
+        assertEquals(0, alice.allOf<WireMessage.Voice>().size)
+    }
+
+    @Test
     fun `a chat flood does not block a voice control line`(): Unit = runBlocking {
         val srv = server()
         val alice = TestClient(srv)

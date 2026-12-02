@@ -45,6 +45,11 @@ data class RoomFeatures(
      * encoded. Null when the client has no voice. See docs/VOICE_PROTOCOL.md.
      */
     val voice: String? = null,
+    /**
+     * A server claim: the server relays [app.protocol.WireMessage.Voice] to the voice clients of a
+     * room, so voice needs no chat lines there.
+     */
+    val voiceRelay: Boolean = false,
 )
 
 /**
