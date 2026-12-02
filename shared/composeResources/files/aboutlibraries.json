@@ -153,9 +153,9 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -165,9 +165,9 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation-core",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation Core",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -177,9 +177,9 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Foundation",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -189,9 +189,9 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation-layout",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Layouts",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -201,9 +201,9 @@
         },
         {
             "uniqueId": "androidx.compose.material3:material3",
-            "artifactVersion": "1.5.0-rc01",
+            "artifactVersion": "1.5.0",
             "name": "Compose Material3 Components",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -213,9 +213,9 @@
         },
         {
             "uniqueId": "androidx.compose.material3:material3-ripple",
-            "artifactVersion": "1.5.0-rc01",
+            "artifactVersion": "1.5.0",
             "name": "Compose Material3 Ripple",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -249,9 +249,9 @@
         },
         {
             "uniqueId": "androidx.compose.material:material-ripple",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material Ripple",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -261,9 +261,9 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -276,9 +276,9 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-annotation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime Annotation",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -291,9 +291,9 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-retain",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime Retain",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -306,9 +306,9 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-saveable",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Saveable",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -321,9 +321,9 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -333,9 +333,9 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-geometry",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Geometry",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -345,9 +345,9 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-graphics",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Graphics",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -357,9 +357,9 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-text",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Text",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -369,9 +369,9 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling-preview",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Preview Tooling",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -381,9 +381,9 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-unit",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Unit",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -393,9 +393,9 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-util",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Util",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -896,7 +896,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-common",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 common module",
             "licenses": [
                 "Apache-2.0"
@@ -907,7 +907,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-container",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 Container module",
             "licenses": [
                 "Apache-2.0"
@@ -918,7 +918,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-database",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 database module",
             "licenses": [
                 "Apache-2.0"
@@ -929,7 +929,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-datasource",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 DataSource module",
             "licenses": [
                 "Apache-2.0"
@@ -940,7 +940,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-datasource-okhttp",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 OkHttp DataSource module",
             "licenses": [
                 "Apache-2.0"
@@ -951,7 +951,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-decoder",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 decoder module",
             "licenses": [
                 "Apache-2.0"
@@ -962,7 +962,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-exoplayer",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 ExoPlayer module",
             "licenses": [
                 "Apache-2.0"
@@ -973,7 +973,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-exoplayer-dash",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 ExoPlayer DASH module",
             "licenses": [
                 "Apache-2.0"
@@ -984,7 +984,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-exoplayer-hls",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 ExoPlayer HLS module",
             "licenses": [
                 "Apache-2.0"
@@ -995,7 +995,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-exoplayer-rtsp",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 ExoPlayer RTSP module",
             "licenses": [
                 "Apache-2.0"
@@ -1006,7 +1006,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-extractor",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 Extractor module",
             "licenses": [
                 "Apache-2.0"
@@ -1017,7 +1017,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-session",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 Session module",
             "licenses": [
                 "Apache-2.0"
@@ -1028,7 +1028,7 @@
         },
         {
             "uniqueId": "androidx.media3:media3-ui",
-            "artifactVersion": "1.12.0-beta01",
+            "artifactVersion": "1.12.0-rc01",
             "name": "Media3 UI module",
             "licenses": [
                 "Apache-2.0"
@@ -2256,7 +2256,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-content-negotiation",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-client-content-negotiation",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2271,7 +2271,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-core",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-client-core",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2286,7 +2286,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-darwin",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-client-darwin",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2310,7 +2310,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-js",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-client-js",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2322,7 +2322,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-logging",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-client-logging",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2337,7 +2337,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-okhttp",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-client-okhttp",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2350,7 +2350,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-events",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-events",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2365,7 +2365,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-http",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-http",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2380,7 +2380,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-http-cio",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-http-cio",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2395,7 +2395,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-io",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-io",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2410,7 +2410,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-network",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-network",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2424,7 +2424,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-network-tls",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-network-tls",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2438,7 +2438,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-openapi-schema",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-openapi-schema",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2453,7 +2453,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-serialization",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-serialization",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2468,7 +2468,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-serialization-kotlinx",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-serialization-kotlinx",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2483,7 +2483,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-serialization-kotlinx-json",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-serialization-kotlinx-json",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2498,7 +2498,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-sse",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-sse",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2513,7 +2513,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-utils",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-utils",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2528,7 +2528,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-websocket-serialization",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-websocket-serialization",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2543,7 +2543,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-websockets",
-            "artifactVersion": "3.6.1",
+            "artifactVersion": "3.6.2",
             "name": "ktor-websockets",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2713,7 +2713,7 @@
         },
         {
             "uniqueId": "org.conscrypt:conscrypt-android",
-            "artifactVersion": "2.9.0",
+            "artifactVersion": "2.10.0",
             "name": "org.conscrypt:conscrypt-android",
             "website": "https://conscrypt.org/",
             "licenses": [
@@ -2902,7 +2902,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.animation:animation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -2917,7 +2917,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.animation:animation-core",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation Core",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -2958,7 +2958,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.components:components-resources",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Resources for Compose JB",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -2973,7 +2973,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.components:components-ui-tooling-preview",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Experimental Compose Multiplatform tooling library API. This library provides the API required to declare @Preview composables in user apps.",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -2988,7 +2988,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.desktop:desktop",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Desktop",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3000,7 +3000,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Desktop",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3012,7 +3012,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.foundation:foundation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Foundation",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3027,7 +3027,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.foundation:foundation-layout",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Layouts",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3042,7 +3042,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material3:material3",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material3 Components",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3057,7 +3057,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material3:material3-ripple",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material3 Ripple",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3072,7 +3072,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material:material",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material Components",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3114,7 +3114,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material:material-ripple",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material Ripple",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3129,7 +3129,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.runtime:runtime",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3144,7 +3144,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.runtime:runtime-saveable",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Saveable",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3159,7 +3159,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3174,7 +3174,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-backhandler",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose BackHandler",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3188,7 +3188,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-geometry",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Geometry",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3203,7 +3203,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-graphics",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Graphics",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3218,7 +3218,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-skiko",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Skiko",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3232,7 +3232,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-text",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Text",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3247,7 +3247,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-tooling-preview",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Preview Tooling",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3259,7 +3259,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-uikit",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UIKit",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3271,7 +3271,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-unit",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Unit",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3286,7 +3286,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-util",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Util",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
@@ -3370,7 +3370,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-browser",
-            "artifactVersion": "0.5.0",
+            "artifactVersion": "0.6.1",
             "name": "kotlinx-browser",
             "website": "https://github.com/Kotlin/kotlinx-browser",
             "licenses": [
@@ -3447,7 +3447,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-datetime",
-            "artifactVersion": "0.8.0-0.6.x-compat",
+            "artifactVersion": "0.8.0",
             "name": "kotlinx-datetime",
             "website": "https://github.com/Kotlin/kotlinx-datetime",
             "licenses": [
@@ -3798,7 +3798,7 @@
         },
         {
             "uniqueId": "org.slf4j:slf4j-api",
-            "artifactVersion": "2.0.19",
+            "artifactVersion": "2.0.20",
             "name": "SLF4J API Module",
             "website": "http://www.slf4j.org",
             "licenses": [

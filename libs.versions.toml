@@ -2,7 +2,7 @@
 # The Kotlin compiler version is settings.kotlin.version in common.module-template.yaml. This key
 # keeps kotlin-reflect of the tool modules on the same version.
 kotlin = "2.4.21"
-compose-multiplatform = "1.13.0-rc01"
+compose-multiplatform = "1.13.0"
 kSerialization = "1.13.0"
 ktorfit = "2.7.5"
 # Runtime language switching. The XML processor reads values-*/strings.xml, so the resource
@@ -13,7 +13,7 @@ lyricist = "1.9.0"
 
 #KMM-Libs
 compose-multiplatform-icons = "1.7.3"
-compose-material3 = "1.13.0-rc01"
+compose-material3 = "1.13.0"
 lifecycleViewmodelCompose = "2.11.0"
 navigation3Runtime = "1.2.0"
 navigation3Ui = "1.2.0"
@@ -27,12 +27,12 @@ filekit = "0.17.1"
 kolorpicker = "2.1.0"
 uriKmp = "0.0.21"
 materialkolor = "5.0.1"
-ktor = "3.6.1"
+ktor = "3.6.2"
 koroutines = "1.11.0"
 datetime = "0.8.0"
 atomicfu = "0.33.0"
 # DOM bindings for Kotlin/Wasm. Kotlin/JS gets these from the stdlib; Wasm does not.
-kotlinxBrowser = "0.5.0"
+kotlinxBrowser = "0.6.1"
 coil = "3.6.3"
 
 #Android
@@ -41,12 +41,12 @@ activityCompose = "1.14.0-alpha03"
 documentfile = "1.1.0"
 appcompat = "1.8.0"
 coreKtx = "1.20.0-alpha01"
-media3 = "1.12.0-beta01"
+media3 = "1.12.0-rc01"
 # The Media3 FFmpeg extension, as the Jellyfin project builds it (docs/ffmpeg-extension.md). The
 # version is the Media3 release that Jellyfin built it against, plus a Jellyfin build number.
 media3Ffmpeg = "1.9.0+1"
 netty = "4.2.21.Final" # 4.2.x and later need Android API 26 or higher
-conscrypt = "2.9.0"
+conscrypt = "2.10.0"
 newpipeExtractor = "v0.27.1"
 
 # Resolved from Maven Central.
@@ -56,8 +56,8 @@ aboutlibraries = "15.3.0"
 # from Central. shared/module.yaml adds that repository.
 libmpvkt = "0.3.0"
 
-# Android Lint (tools/android-lint) follows the newest stable Android Gradle Plugin (9.5.2).
-androidLint = "32.5.2"
+# Android Lint (tools/android-lint) follows the newest stable Android Gradle Plugin (9.5.3).
+androidLint = "32.5.3"
 
 [libraries] #######################################################################################
 #KMM

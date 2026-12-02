@@ -520,7 +520,7 @@
 			repositoryURL = "https://github.com/apple/swift-nio.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.105.0;
+				minimumVersion = 2.105.3;
 			};
 		};
 		0404ED372BB96D4C00FCDAB5 /* XCRemoteSwiftPackageReference "swift-nio-ssl" */ = {
@@ -528,7 +528,7 @@
 			repositoryURL = "https://github.com/apple/swift-nio-ssl";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.37.6;
+				minimumVersion = 2.37.8;
 			};
 		};
 		04EE38EA2BC00C5100E830A3 /* XCRemoteSwiftPackageReference "swift-nio-extras" */ = {
@@ -536,7 +536,7 @@
 			repositoryURL = "https://github.com/apple/swift-nio-extras.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.35.2;
+				minimumVersion = 1.35.3;
 			};
 		};
 		04FEEA382BBD821400E9AC8F /* XCRemoteSwiftPackageReference "swift-nio-transport-services" */ = {
