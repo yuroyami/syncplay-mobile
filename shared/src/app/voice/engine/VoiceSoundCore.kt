@@ -92,7 +92,7 @@ class VoiceSoundCore(
     private var holdToTalk = true
     private var sending = false
     private var nextTimestamp = 0L
-    private var level = SendLevel.Full
+    @Volatile private var level = SendLevel.Full
     private val gate = VoiceGate()
     private val encoded = ByteArray(MAX_OPUS)
     val encodeTimes = TimingStats()
@@ -148,11 +148,10 @@ class VoiceSoundCore(
         reconcile()
     }
 
+    /** Any thread. No lock, because the network thread calls it while it holds the link lock. */
     fun setSendLevel(next: SendLevel) {
-        synchronized(sendLock) {
-            level = next
-            if (next.bitsPerSecond > 0) encoder.bitrate = next.bitsPerSecond
-        }
+        level = next
+        if (next.bitsPerSecond > 0) encoder.bitrate = next.bitsPerSecond
     }
 
     /** Screen lock, the app leaving the screen, picture-in-picture: the microphone closes and speak becomes hear. */
@@ -236,7 +235,8 @@ class VoiceSoundCore(
         }
         if (changed != null) {
             talkersNow.value = changed
-            applyMovieLevel()
+            // The movie level changes on the caller's thread of the setters, never on the network thread.
+            scope.launch { applyMovieLevel() }
         }
     }
 

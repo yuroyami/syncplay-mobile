@@ -238,8 +238,10 @@ class VoiceSoundCoreTest {
         c.setMode(VoiceMode.Hear)
         c.lowerMovieWhileOthersTalk = true
         c.peerSays("bob", 0.2f, 1)
+        runCurrent()
         assertEquals(32, gain.level, "40 percent of 80")
         c.receiveState("bob", StateEvent.TalkEnd)
+        runCurrent()
         assertEquals(80, gain.level)
     }
 }

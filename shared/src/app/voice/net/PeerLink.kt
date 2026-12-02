@@ -38,6 +38,9 @@ class PeerLink(
 ) {
     val isSideA get() = link.isSideA
 
+    /** The link id that the member's packets carry. */
+    val receiveLinkId get() = link.receiveLinkId
+
     var state = LinkState.Connecting
         private set
 
@@ -61,7 +64,7 @@ class PeerLink(
     fun setCandidates(list: List<UdpAddress>) {
         candidates = list
         nextProbe.keys.retainAll(list.toSet())
-        list.forEach { nextProbe.putIfAbsent(it, clock()) }
+        list.forEach { if (it !in nextProbe) nextProbe[it] = clock() }
         if (path == null) restart()
     }
 
