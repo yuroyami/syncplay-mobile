@@ -93,7 +93,7 @@ class VoiceSoundCore(
     private var sending = false
     private var nextTimestamp = 0L
     @Volatile private var level = SendLevel.Full
-    private val gate = VoiceGate()
+    private var gate = VoiceGate()
     private val encoded = ByteArray(MAX_OPUS)
     val encodeTimes = TimingStats()
     var missedDeadlines = 0
@@ -120,17 +120,24 @@ class VoiceSoundCore(
         var lostSeen = 0
     }
 
-    init {
-        playout.start(::pull)
-    }
-
     // ---- Settings and controls (main thread) ----
 
+    /** The speaker opens only while voice is on, so a room without voice holds no audio stream. */
     fun setMode(next: VoiceMode) {
+        val before = mode
         mode = next
         if (next != VoiceMode.Speak) held = false
         reconcile()
+        if (before == VoiceMode.Off && next != VoiceMode.Off) playout.start(::pull)
+        if (before != VoiceMode.Off && next == VoiceMode.Off) playout.stop()
     }
+
+    /** The voice detection level of the open microphone, in dB. Lower is more sensitive. */
+    var gateOpenDb = -40f
+        set(value) {
+            field = value
+            synchronized(sendLock) { gate = VoiceGate(openDb = value) }
+        }
 
     fun setRoute(next: OutputRoute) {
         route = next
@@ -177,7 +184,6 @@ class VoiceSoundCore(
     fun close() {
         setMode(VoiceMode.Off)
         capture.close()
-        playout.stop()
         synchronized(receiveLock) { peers.clear() }
         talkersNow.value = emptySet()
     }

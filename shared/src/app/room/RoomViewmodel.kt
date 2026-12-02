@@ -35,6 +35,10 @@ import app.utils.LogRedactor
 import app.utils.ioDispatcher
 import app.utils.loggy
 import app.utils.platformFileAt
+import app.protocol.WireMessage
+import app.voice.RoomVoice
+import app.voice.VoiceRoom
+import app.voice.createRoomVoice
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,6 +117,22 @@ class RoomViewmodel(
 
     /** The [app.protocol.WireMessageHandler] that routes incoming wire messages. */
     val serverHandler: RoomServerMessageHandler by lazy { RoomServerMessageHandler(this) }
+
+    /** Voice chat of the room. Null in solo mode and where the platform has no voice (the web). */
+    private val voiceHolder = lazy { if (isSoloMode) null else buildVoice() }
+    val voice: RoomVoice? by voiceHolder
+
+    private fun buildVoice(): RoomVoice? {
+        val room = object : VoiceRoom {
+            override fun sendControlLine(text: String) = networkManager.sendAsync(WireMessage.chatRequest(text))
+            override fun requestList() = networkManager.sendAsync(WireMessage.listRequest())
+        }
+        val voice = createRoomVoice(viewModelScope, room, playerManager.movieSilence) ?: return null
+        voice.controller.setMode(
+            voice.startMode(Preferences.VOICE_CONSENT.value(), Preferences.VOICE_DEFAULT_MODE.value()),
+        )
+        return voice
+    }
 
     /** The shared playlist: the file list that everyone in the room follows. */
     val playlistManager: SharedPlaylistManager by lazy { SharedPlaylistManager(this) }
@@ -394,6 +414,7 @@ class RoomViewmodel(
      */
     override fun onCleared() {
         loggy("²²²²²²²²²²²² Clearing viewmodel")
+        if (voiceHolder.isInitialized()) voice?.close()
         playerManager.invalidate()
         // Solo mode may never have built one. Building it here only to tear it down is waste.
         if (networkManagerHolder.isInitialized()) networkManager.invalidate()

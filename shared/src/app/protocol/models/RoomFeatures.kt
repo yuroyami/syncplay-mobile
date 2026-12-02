@@ -39,7 +39,12 @@ data class RoomFeatures(
     val maxChatMessageLength: Int = 150,
     val maxUsernameLength: Int = 16,
     val maxRoomNameLength: Int = 35,
-    val maxFilenameLength: Int = 250
+    val maxFilenameLength: Int = 250,
+    /**
+     * The voice entry of this connection: a version byte and an X25519 public key, base64url
+     * encoded. Null when the client has no voice. See docs/VOICE_PROTOCOL.md.
+     */
+    val voice: String? = null,
 )
 
 /**

@@ -455,6 +455,7 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
         viewmodel.readiness.stop()
         network.state.value = ConnectionState.DISCONNECTED
         viewmodel.playlistManager.noteConnectionLost()
+        viewmodel.voice?.controller?.onDisconnected()
         val osdMessage: suspend () -> String = { Localization.strings.roomAttemptingReconnection }
         dispatcher.broadcastMessage(message = osdMessage, isChat = false, isError = true)
         viewmodel.dispatchOSD(OSDCategory.WARNING, getter = osdMessage)
@@ -532,6 +533,7 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
     fun onNewControlledRoom(data: NewControlledRoom) {
         session.currentRoom = data.roomName
         session.currentOperatorPassword = data.password
+        viewmodel.voice?.controller?.onRoomSwitch()
 
         /* The notice tells the user that the operator join string is on their clipboard. The
          * string is "room:password", which an operator pastes into the room field to

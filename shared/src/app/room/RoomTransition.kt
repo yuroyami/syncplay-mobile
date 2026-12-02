@@ -22,6 +22,7 @@ fun RoomViewmodel.switchRoom(name: String) {
         networkManager.sendAsync(WireMessage.roomChange(target))
         networkManager.sendAsync(WireMessage.listRequest())
     }
+    voice?.controller?.onRoomSwitch()
     // Until the List answer arrives, the local user is the only user known to be in the new room.
     session.userList.value = session.userList.value.filter { it.name == session.currentUsername }
     readiness.evaluate()

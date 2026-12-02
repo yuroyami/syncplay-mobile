@@ -55,5 +55,12 @@ class RateLimiter(
         /** Playlist edits are rarer and more expensive, since each one reaches the whole room. */
         const val PLAYLIST_BURST = 5.0
         const val PLAYLIST_PER_SECOND = 0.5
+
+        /**
+         * Voice control lines: a client sends at most six a minute, so this bucket has room to
+         * spare. A separate bucket means a chat flood never blocks voice setup.
+         */
+        const val VOICE_BURST = 8.0
+        const val VOICE_PER_SECOND = 0.2
     }
 }

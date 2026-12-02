@@ -2,6 +2,8 @@ package app.server
 
 import app.protocol.WireMessage
 import app.protocol.WireMessageDeserializer
+import app.protocol.models.RoomFeatures
+import app.voice.protocol.ControlLine
 import app.protocol.syncplayJson
 import app.protocol.wire.HelloData
 import app.protocol.wire.IgnoringOnTheFlyData
@@ -339,6 +341,43 @@ class ServerProtocolFlowTest {
 
         alice.receive(WireMessage.chatRequest("hello bob"))
         assertEquals(0, bob.allOf<WireMessage.ChatBroadcast>().size, "Chat should be dropped on server side")
+    }
+
+    // -----------------------------------------------------------
+    // Voice
+    // -----------------------------------------------------------
+
+    @Test
+    fun `the voice entry of a client reaches the user list`(): Unit = runBlocking {
+        val srv = server()
+        val alice = TestClient(srv)
+        val bob = TestClient(srv)
+        val entry = "A" + "B".repeat(43)
+        val hello = helloFor("alice", "lobby")
+        alice.receive(hello.copy(data = hello.data.copy(features = RoomFeatures(voice = entry))))
+        bob.receive(helloFor("bob", "lobby"))
+        bob.clearSent()
+        bob.receive(WireMessage.listRequest())
+
+        val users = assertNotNull(bob.lastOf<WireMessage.ListResponse>()?.rooms?.get("lobby"))
+        assertEquals(entry, users["alice"]?.features?.voice)
+        assertEquals(null, users["bob"]?.features?.voice)
+    }
+
+    @Test
+    fun `a chat flood does not block a voice control line`(): Unit = runBlocking {
+        val srv = server()
+        val alice = TestClient(srv)
+        val bob = TestClient(srv)
+        alice.receive(helloFor("alice", "lobby"))
+        bob.receive(helloFor("bob", "lobby"))
+        bob.clearSent()
+
+        repeat(30) { alice.receive(WireMessage.chatRequest("spam $it")) }
+        val line = ControlLine.PREFIX + "AQEAAQAB"
+        alice.receive(WireMessage.chatRequest(line))
+
+        assertTrue(bob.allOf<WireMessage.ChatBroadcast>().any { it.data.message == line }, "the control line went through")
     }
 
     // -----------------------------------------------------------

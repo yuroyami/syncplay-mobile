@@ -51,7 +51,8 @@ class RoomEventDispatcher(val viewmodel: RoomViewmodel) : AbstractManager(viewmo
                     // `realversion` the actual protocol version (`sendHello` in protocols.py).
                     version = SYNCPLAY_LEGACY_VERSION,
                     realversion = SYNCPLAY_PROTOCOL_VERSION,
-                    features = clientFeatures
+                    // A new key pair for each connection. The voice entry rides in the features.
+                    features = clientFeatures.copy(voice = viewmodel.voice?.controller?.newConnection())
                 )
             )
         )

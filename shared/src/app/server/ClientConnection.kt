@@ -1,5 +1,6 @@
 package app.server
 
+import app.voice.protocol.ControlLine
 import SyncplayMobile.shared.KiteBuildConfig
 import app.protocol.ProtocolManager.Companion.SYNCPLAY_PROTOCOL_VERSION
 import app.protocol.WireMessage
@@ -61,6 +62,9 @@ class ClientConnection(
      */
     private val chatLimiter = RateLimiter(
         RateLimiter.CHAT_BURST, RateLimiter.CHAT_PER_SECOND, SyncClock.nowSeconds()
+    )
+    private val voiceLimiter = RateLimiter(
+        RateLimiter.VOICE_BURST, RateLimiter.VOICE_PER_SECOND, SyncClock.nowSeconds()
     )
     private val playlistLimiter = RateLimiter(
         RateLimiter.PLAYLIST_BURST, RateLimiter.PLAYLIST_PER_SECOND, SyncClock.nowSeconds()
@@ -290,7 +294,8 @@ class ClientConnection(
         // A peer sending chat in a loop reaches everyone in the room as fast as its socket
         // allows. Over the cap, the message is dropped, not broadcast. The sender is not told,
         // because a rate limit that answers can be measured.
-        if (!chatLimiter.allow(SyncClock.nowSeconds())) return
+        val limiter = if (message.message.startsWith(ControlLine.PREFIX)) voiceLimiter else chatLimiter
+        if (!limiter.allow(SyncClock.nowSeconds())) return
         server.sendChat(watcher ?: return, message.message)
     }
 

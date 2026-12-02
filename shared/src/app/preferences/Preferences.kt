@@ -143,6 +143,31 @@ object Preferences {
     /** The last room joined, with its open panels, as JSON. See RoomMemory. */
     val LAST_ROOM = Pref<String?>("misc_last_room", null)
 
+    /** ------------ Voice -------------*/
+    /** The answer to the voice consent card: "yes", "no", or null before the first room asked. */
+    val VOICE_CONSENT = Pref<String?>("voice_consent", null)
+
+    /** The mode a room starts with: "hear" or "off". A room never starts in speak. */
+    val VOICE_DEFAULT_MODE = Pref("voice_default_mode", "hear")
+
+    /** How speak works: "auto" follows the output route, "open" is the open microphone, "hold" is hold to talk. */
+    val VOICE_SPEAK_STYLE = Pref("voice_speak_style", "auto")
+
+    /** The open microphone sends at this level and above, in dB: -30 (less sensitive), -40 or -50. */
+    val VOICE_MIC_SENSITIVITY = Pref("voice_mic_sensitivity", -40)
+
+    /** The volume of all voices, in percent. */
+    val VOICE_VOLUME = Pref("voice_volume", 100)
+
+    /** Lower the movie while others talk. */
+    val VOICE_LOWER_MOVIE = Pref("voice_lower_movie", false)
+
+    /** Ask the platform for its echo canceller and noise suppressor. */
+    val VOICE_NOISE_SUPPRESSION = Pref("voice_noise_suppression", true)
+
+    /** The STUN servers that tell the app its public address, one "host" or "host:port" per line. */
+    val VOICE_STUN_SERVERS = Pref("voice_stun_servers", app.voice.net.Stun.DEFAULT_SERVERS.joinToString("\n"))
+
     /** Where the GIF panel was left: its type (GIF or STICKER) and its source (TRENDING, RECENTS or FAVORITES). */
     val GIF_PANEL_TYPE = Pref("misc_gif_panel_type", "GIF")
     val GIF_PANEL_SOURCE = Pref("misc_gif_panel_source", "TRENDING")

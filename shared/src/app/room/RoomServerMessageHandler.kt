@@ -1,5 +1,6 @@
 package app.room
 
+import app.voice.protocol.ControlLine
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import app.i18n.Localization
@@ -67,6 +68,9 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         val data = message.data
         data.username?.let { session.currentUsername = it.take(MAX_USERNAME_CHARS) }
         session.roomFeatures = data.features
+        viewmodel.voice?.controller?.onLoggedIn(
+            session.currentUsername, data.features.supportsChat, data.features.maxChatMessageLength,
+        )
 
         /* Before the connect line, in Syncplay PC's order (`handleHello`). This client claims
          * persistentRooms, so a Syncplay server leaves the persistent rooms notice to it. The
@@ -300,10 +304,12 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         val userlist = message.rooms[session.currentRoom] ?: return
         val newList = mutableListOf<User>()
         var indexer = 1
+        val voiceRows = mutableMapOf<String, String?>()
 
         for ((rawName, userData) in userlist) {
             if (newList.size >= Session.MAX_USERS) break
             val userName = rawName.take(MAX_USERNAME_CHARS)
+            voiceRows[userName] = userData.features?.voice
             val user = User(
                 name = userName,
                 index = if (userName != session.currentUsername) indexer++ else 0,
@@ -326,12 +332,17 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         // Applied inline on the serial consumer, like every other roster change. A launch here
         // would let a List reply land after the Set that followed it on the wire.
         session.userList.emit(newList)
+        viewmodel.voice?.controller?.onList(voiceRows)
         callback.onReceivedList()
     }
 
     override suspend fun onChatBroadcast(message: WireMessage.ChatBroadcast) {
         val sender = message.data.username ?: return
         val text = message.data.message ?: return
+        // A voice control line is for the voice code, never for the chat. Without voice it is still hidden.
+        val voice = viewmodel.voice?.controller
+        val hidden = voice?.onChat(sender.take(MAX_USERNAME_CHARS), text) ?: (ControlLine.parse(text) != null)
+        if (hidden) return
         // Hard caps, above the limits of any honest server. A hostile server must not be able to
         // hand the chat a megabyte of text to lay out.
         callback.onChatReceived(sender.take(MAX_USERNAME_CHARS), text.take(MAX_CHAT_CHARS))

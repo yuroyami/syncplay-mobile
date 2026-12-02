@@ -1,0 +1,83 @@
+package app.voice
+
+import app.preferences.Preferences
+import app.preferences.value
+import app.voice.crypto.platformVoiceCrypto
+import app.voice.engine.KiteVoiceDecoder
+import app.voice.engine.KiteVoiceEncoder
+import app.voice.engine.VoiceSoundCore
+import app.voice.lab.KiteLabCapture
+import app.voice.lab.KiteLabPlayout
+import app.voice.net.UdpAddress
+import app.voice.net.VoiceNetwork
+import app.voice.net.collectCandidates
+import app.voice.protocol.Candidate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.TimeSource
+
+actual fun createRoomVoice(scope: CoroutineScope, room: VoiceRoom, silence: MovieSilence): RoomVoice? {
+    val crypto = platformVoiceCrypto() ?: return null
+    val platform = VoicePlatform()
+    val capture = KiteLabCapture {}
+    val playout = KiteLabPlayout {}
+    // A steady clock that starts at the wall time, so timestamps never go back after a restart.
+    val startMicros = Clock.System.now().toEpochMilliseconds() * 1000
+    val started = TimeSource.Monotonic.markNow()
+    val controller = VoiceController(
+        scope = scope,
+        crypto = crypto,
+        room = room,
+        newTransport = { NetworkTransport() },
+        newSound = { out, dropped ->
+            VoiceSoundCore(
+                scope = scope,
+                encoder = KiteVoiceEncoder(),
+                newDecoder = ::KiteVoiceDecoder,
+                capture = capture,
+                playout = playout,
+                silence = silence,
+                microphoneOpen = platform::microphoneOpen,
+                nowMicros = { startMicros + started.elapsedNow().inWholeMicroseconds },
+                out = out,
+                onModeDropped = dropped,
+            )
+        },
+        clock = { started.elapsedNow().inWholeMilliseconds },
+    )
+    platform.start()
+    val watch = scope.launch { platform.route.collect(controller::setRoute) }
+    return RoomVoice(
+        controller = controller,
+        route = platform.route,
+        askMicrophone = platform::requestMicrophone,
+        release = {
+            watch.cancel()
+            platform.stop()
+        },
+    )
+}
+
+/** The real UDP side: [VoiceNetwork] with the STUN servers from the settings. */
+private class NetworkTransport : VoiceTransport {
+    private val network = VoiceNetwork()
+
+    override var onDatagram: ((UdpAddress, ByteArray, Int) -> Unit)?
+        get() = network.onDatagram
+        set(value) {
+            network.onDatagram = value
+        }
+
+    override suspend fun open() = network.open()
+
+    override suspend fun candidates(): Pair<List<Candidate>, Boolean> {
+        val servers = Preferences.VOICE_STUN_SERVERS.value().lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val result = network.collectCandidates(servers)
+        return result.candidates to result.portChanges
+    }
+
+    override fun send(to: UdpAddress, bytes: ByteArray) = network.send(to, bytes)
+
+    override fun close() = network.close()
+}
