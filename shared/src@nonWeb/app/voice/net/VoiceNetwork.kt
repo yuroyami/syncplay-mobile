@@ -26,6 +26,9 @@ import kotlin.random.Random
 /** The global IPv6 addresses of the device (2000::/3), 16 bytes each. */
 expect fun globalIpv6Addresses(): List<ByteArray>
 
+/** The private IPv4 addresses of the device on its local network, 4 bytes each. */
+expect fun privateIpv4Addresses(): List<ByteArray>
+
 /**
  * The UDP side of voice in one room: one socket per address family, the STUN lookups on them, and
  * the datagrams for the links. The sockets open after the room join, never before.
@@ -36,6 +39,7 @@ class VoiceNetwork {
     private val sockets = mutableMapOf<Int, Socket>()
     private val stunWaits = mutableMapOf<String, CompletableDeferred<UdpAddress>>()
     private val stunLock = SynchronizedObject()
+    private val natAnswers = Channel<ByteArray>(capacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Every datagram that is not a STUN answer. It runs on a network thread. */
     @Volatile
@@ -74,6 +78,10 @@ class VoiceNetwork {
         else (0 until 8).joinToString(":") { ((ip[2 * it].toInt() and 0xFF) shl 8 or (ip[2 * it + 1].toInt() and 0xFF)).toString(16) }
 
     private fun deliver(from: UdpAddress, bytes: ByteArray) {
+        if (NatPmp.looksLikeAnswer(bytes, bytes.size, from.port)) {
+            natAnswers.trySend(bytes)
+            return
+        }
         if (Stun.looksLikeStun(bytes, bytes.size)) {
             val key = bytes.copyOfRange(8, 20).joinToString("") { it.toString() }
             val wait = synchronized(stunLock) { stunWaits[key] } ?: return
@@ -129,6 +137,36 @@ class VoiceNetwork {
         }
     }
 
+    /**
+     * Asks the router at [gateway] for a public UDP port that leads to the IPv4 socket (NAT-PMP).
+     * Returns the public address and port, or null when no router answers in [timeoutMs] or the
+     * router itself sits behind another NAT. The mapping ends after its lifetime of 2 hours.
+     */
+    suspend fun natPmpMap(gateway: ByteArray, timeoutMs: Long = 1_500): UdpAddress? {
+        val local = port(4).takeIf { it > 0 } ?: return null
+        val router = UdpAddress(gateway, NatPmp.PORT)
+        var address: ByteArray? = null
+        var mapping: NatPmp.Mapping? = null
+        withTimeoutOrNull(timeoutMs) {
+            while (address == null || mapping == null) {
+                send(router, NatPmp.addressRequest())
+                send(router, NatPmp.mapRequest(local, local, NatPmp.LIFETIME_SECONDS))
+                withTimeoutOrNull(timeoutMs / 3) {
+                    while (address == null || mapping == null) {
+                        val answer = natAnswers.receive()
+                        NatPmp.readAddress(answer, answer.size)?.let { address = it }
+                        NatPmp.readMapping(answer, answer.size)?.takeIf { it.internalPort == local }?.let { mapping = it }
+                    }
+                }
+            }
+        }
+        val ip = address ?: return null
+        val granted = mapping ?: return null
+        // A router with a private public address sits behind another NAT, so its mapping leads nowhere.
+        if (isPrivateIpv4(ip) || isSharedIpv4(ip)) return null
+        return UdpAddress(ip, granted.externalPort)
+    }
+
     fun close() {
         onDatagram = null
         sockets.values.forEach { s ->
@@ -146,20 +184,20 @@ class CandidateResult(val candidates: List<app.voice.protocol.Candidate>, val po
 
 /**
  * Collects the own candidates: the public IPv4 address from the first STUN server that answers,
- * a second STUN answer as a hint only, and the global IPv6 addresses with the IPv6 port.
+ * a second STUN answer as a hint only, and the global IPv6 addresses with the IPv6 port. With
+ * [localNetwork], it adds the private IPv4 addresses and asks the router for a port mapping.
  */
-suspend fun VoiceNetwork.collectCandidates(stunServers: List<String>): CandidateResult {
+suspend fun VoiceNetwork.collectCandidates(stunServers: List<String>, localNetwork: Boolean): CandidateResult {
     val answers = mutableListOf<UdpAddress>()
     for (server in stunServers) {
         val answer = stun(server) ?: continue
         answers += answer
         if (answers.size == 2) break
     }
-    val list = mutableListOf<app.voice.protocol.Candidate>()
-    answers.firstOrNull()?.let { list += app.voice.protocol.Candidate(app.voice.protocol.CandidateOrigin.Reflexive, it.ip, it.port) }
-    if (hasIpv6) {
-        globalIpv6Addresses().take(2).forEach { list += app.voice.protocol.Candidate(app.voice.protocol.CandidateOrigin.Host, it, port(6)) }
-    }
+    val ipv6 = if (hasIpv6) globalIpv6Addresses().take(2) else emptyList()
+    val local = if (localNetwork && hasIpv4) privateIpv4Addresses().take(2) else emptyList()
+    val mapped = local.firstOrNull()?.let { natPmpMap(NatPmp.gatewayGuess(it)) }
+    val list = candidateList(answers.firstOrNull(), mapped, ipv6, port(6), local, port(4))
     val changes = answers.size == 2 && answers[0].port != answers[1].port
     return CandidateResult(list, changes)
 }

@@ -53,7 +53,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Synkplay hosts a watch-party server on your local network so nearby devices can join it.</string>
+	<string>Synkplay hosts a watch-party server on your local network so nearby devices can join it, and connects voice chat directly to people on the same network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Synkplay sends your voice to the people in your room while you speak.</string>
 	<key>UIApplicationSceneManifest</key>

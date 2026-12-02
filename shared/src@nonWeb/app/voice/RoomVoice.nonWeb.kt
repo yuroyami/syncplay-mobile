@@ -2,6 +2,7 @@ package app.voice
 
 import app.preferences.Preferences
 import app.preferences.value
+import app.utils.LocalNetworkAccess
 import app.voice.crypto.platformVoiceCrypto
 import app.voice.engine.KiteVoiceDecoder
 import app.voice.engine.KiteVoiceEncoder
@@ -73,7 +74,8 @@ private class NetworkTransport : VoiceTransport {
 
     override suspend fun candidates(): Pair<List<Candidate>, Boolean> {
         val servers = serverList(Preferences.VOICE_STUN_SERVERS.value())
-        val result = network.collectCandidates(servers)
+        // The local network only while the system lets the app use it. Voice never asks for it.
+        val result = network.collectCandidates(servers, localNetwork = !LocalNetworkAccess.blockedNow)
         return result.candidates to result.portChanges
     }
 

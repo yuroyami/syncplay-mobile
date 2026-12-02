@@ -58,6 +58,9 @@ not in the web app.
 - **Address lookup servers.** While your voice is on, the app asks two STUN servers
   (stun.l.google.com and stun.cloudflare.com by default) for the public address of your device.
   You can change the list in the voice settings.
+- **Your router.** When the app may use the local network, it asks your router for a public port
+  for voice (NAT-PMP). The chat lines then also hold your addresses on the local network and that
+  port. The router keeps the port for at most 2 hours.
 - **The other members.** Your voice goes directly from your device to the devices of the other
   voice users in the room. It does not go through the Syncplay server. The app encrypts each voice
   connection with a key that only the two devices know. The app does not record voice.
@@ -172,7 +175,7 @@ None of these permissions sends data anywhere beyond what this policy lists.
 - **Microphone**: the app asks the first time that you choose **Talk** in voice chat. The app
   records only while you talk, and it sends the sound only to the voice users of your room.
 - **Local network** (iOS): the app uses it when you host a server, so that devices on your network
-  can join that server.
+  can join that server, and for voice chat with people on the same network.
 - **Nearby devices** (Android 17 and newer): this is the name that Android gives to access to
   your local network. The app asks when you join a server on your network, when you host a
   server, or when you play a link to a device on your network. It uses the permission for
