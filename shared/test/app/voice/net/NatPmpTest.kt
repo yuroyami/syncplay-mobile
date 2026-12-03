@@ -3,9 +3,11 @@ package app.voice.net
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-/** NAT-PMP, RFC 6886: the byte layouts of section 3.2 and 3.3. */
+/** NAT-PMP, RFC 6886: the byte layouts of sections 3.2 to 3.5. */
 class NatPmpTest {
 
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
@@ -48,9 +50,21 @@ class NatPmpTest {
     }
 
     @Test
-    fun onlyAnAnswerFromTheGatewayPortLooksLikeNatPmp() {
-        assertEquals(true, NatPmp.looksLikeAnswer(bytes(0, 129, 0, 0), 4, fromPort = 5351))
-        assertEquals(false, NatPmp.looksLikeAnswer(bytes(0, 129, 0, 0), 4, fromPort = 5352))
-        assertEquals(false, NatPmp.looksLikeAnswer(bytes(1, 129, 0, 0), 4, fromPort = 5351))
+    fun theRemovalRequestAsksForNoPortAndNoLifetime() {
+        assertContentEquals(bytes(0, 1, 0, 0, 0xC3, 0x50, 0, 0, 0, 0, 0, 0), NatPmp.removeRequest(internalPort = 50_000))
+    }
+
+    @Test
+    fun aNatPmpRouterSaysThatItDoesNotSpeakPcp() {
+        assertTrue(NatPmp.isUnsupportedVersion(bytes(0, 0, 0, 1, 0, 0, 0, 9), 8), "opcode 0, as in the RFC")
+        assertTrue(NatPmp.isUnsupportedVersion(bytes(0, 129, 0, 1, 0, 0, 0, 9), 8), "the request opcode plus 128, as some routers send it")
+        assertFalse(NatPmp.isUnsupportedVersion(bytes(0, 129, 0, 0, 0, 0, 0, 9), 8), "a success")
+        assertFalse(NatPmp.isUnsupportedVersion(bytes(2, 129, 0, 1), 4), "a PCP answer")
+    }
+
+    @Test
+    fun aLifetimePastTheIntRangeIsCutDown() {
+        val answer = bytes(0, 129, 0, 0, 0, 0, 0, 9, 0xC3, 0x50, 0xC3, 0x51, 0xFF, 0xFF, 0xFF, 0xFF)
+        assertEquals(Int.MAX_VALUE, NatPmp.readMapping(answer, answer.size)?.lifetimeSeconds)
     }
 }

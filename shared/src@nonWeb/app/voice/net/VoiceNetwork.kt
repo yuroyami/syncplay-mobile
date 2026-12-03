@@ -11,10 +11,12 @@ import io.ktor.network.sockets.aSocket
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -22,6 +24,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 import kotlin.concurrent.Volatile
 import kotlin.random.Random
+import kotlin.time.TimeSource
 
 /** The global IPv6 addresses of the device (2000::/3), 16 bytes each. */
 expect fun globalIpv6Addresses(): List<ByteArray>
@@ -30,8 +33,9 @@ expect fun globalIpv6Addresses(): List<ByteArray>
 expect fun privateIpv4Addresses(): List<ByteArray>
 
 /**
- * The UDP side of voice in one room: one socket per address family, the STUN lookups on them, and
- * the datagrams for the links. The sockets open after the room join, never before.
+ * The UDP side of voice in one room: one socket per address family, the STUN lookups and the
+ * router mapping on them, and the datagrams for the links. The sockets open after the room join,
+ * never before.
  */
 class VoiceNetwork {
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -39,7 +43,21 @@ class VoiceNetwork {
     private val sockets = mutableMapOf<Int, Socket>()
     private val stunWaits = mutableMapOf<String, CompletableDeferred<UdpAddress>>()
     private val stunLock = SynchronizedObject()
-    private val natAnswers = Channel<ByteArray>(capacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val routerAnswers = Channel<ByteArray>(capacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** The router that voice asked for a mapping. Only datagrams from this address count as its answers. */
+    @Volatile
+    private var router: UdpAddress? = null
+
+    /** The granted mapping. [renewal] keeps it alive until [close] removes it. */
+    @Volatile
+    private var mapping: RouterMapping? = null
+
+    @Volatile
+    private var renewal: Job? = null
+
+    @Volatile
+    private var closed = false
 
     /** Every datagram that is not a STUN answer. It runs on a network thread. */
     @Volatile
@@ -52,7 +70,7 @@ class VoiceNetwork {
         fun start() {
             scope.launch {
                 for ((to, bytes) in queue) {
-                    runCatching { socket.send(Datagram(Buffer().apply { write(bytes) }, InetSocketAddress(to.host(), to.port))) }
+                    runCatching { socket.send(datagram(to, bytes)) }
                 }
             }
             scope.launch {
@@ -77,9 +95,12 @@ class VoiceNetwork {
         if (isIpv4) ip.joinToString(".") { (it.toInt() and 0xFF).toString() }
         else (0 until 8).joinToString(":") { ((ip[2 * it].toInt() and 0xFF) shl 8 or (ip[2 * it + 1].toInt() and 0xFF)).toString(16) }
 
+    private fun datagram(to: UdpAddress, bytes: ByteArray) = Datagram(Buffer().apply { write(bytes) }, InetSocketAddress(to.host(), to.port))
+
     private fun deliver(from: UdpAddress, bytes: ByteArray) {
-        if (NatPmp.looksLikeAnswer(bytes, bytes.size, from.port)) {
-            natAnswers.trySend(bytes)
+        // A router answer counts only from the address that voice asked (RFC 6886 section 3.3, RFC 6887 section 8.3).
+        if (from == router) {
+            routerAnswers.trySend(bytes)
             return
         }
         if (Stun.looksLikeStun(bytes, bytes.size)) {
@@ -138,44 +159,101 @@ class VoiceNetwork {
     }
 
     /**
-     * Asks the router at [gateway] for a public UDP port that leads to the IPv4 socket (NAT-PMP).
-     * Returns the public address and port, or null when no router answers in [timeoutMs] or the
-     * router itself sits behind another NAT. The mapping ends after its lifetime of 2 hours.
+     * Asks [router] for a public UDP port that leads to the IPv4 socket, in PCP or NAT-PMP. [client]
+     * is the own IPv4 address on the router's network. Returns the public address and port, or null
+     * when no router grants one in [timeoutMs] or the router itself sits behind another NAT. The
+     * mapping is renewed before its lifetime ends, until [close] removes it.
      */
-    suspend fun natPmpMap(gateway: ByteArray, timeoutMs: Long = 1_500): UdpAddress? {
+    suspend fun mapPort(router: UdpAddress, client: ByteArray, timeoutMs: Long = ASK_TIMEOUT_MS): UdpAddress? {
         val local = port(4).takeIf { it > 0 } ?: return null
-        val router = UdpAddress(gateway, NatPmp.PORT)
-        var address: ByteArray? = null
-        var mapping: NatPmp.Mapping? = null
-        withTimeoutOrNull(timeoutMs) {
-            while (address == null || mapping == null) {
-                send(router, NatPmp.addressRequest())
-                send(router, NatPmp.mapRequest(local, local, NatPmp.LIFETIME_SECONDS))
-                withTimeoutOrNull(timeoutMs / 3) {
-                    while (address == null || mapping == null) {
-                        val answer = natAnswers.receive()
-                        NatPmp.readAddress(answer, answer.size)?.let { address = it }
-                        NatPmp.readMapping(answer, answer.size)?.takeIf { it.internalPort == local }?.let { mapping = it }
-                    }
-                }
+        renewal?.cancel()
+        this.router = router
+        val held = RouterMapping(client, local)
+        val grant = ask(held.request(), router, timeoutMs) ?: return null
+        held.grant = grant
+        val ip = grant.external.ip
+        if (isPrivateIpv4(ip) || isSharedIpv4(ip)) {
+            // A router with a private public address sits behind another NAT, so its mapping leads nowhere.
+            held.removal()?.let { send(router, it) }
+            return null
+        }
+        if (closed) return null
+        mapping = held
+        renewal = scope.launch { keepRenewed(held, router) }
+        return grant.external
+    }
+
+    /** Sends [request] to [router], 3 times at most in [timeoutMs]. Null for a refusal or no answer. */
+    private suspend fun ask(request: MappingRequest, router: UdpAddress, timeoutMs: Long): Grant? {
+        while (routerAnswers.tryReceive().isSuccess) Unit
+        return withTimeoutOrNull(timeoutMs) {
+            var result: MappingResult? = null
+            while (result !is MappingResult.Granted && result != MappingResult.Refused) {
+                request.nextTry().forEach { send(router, it) }
+                result = withTimeoutOrNull(timeoutMs / 3) { nextResult(request) }
+            }
+            (result as? MappingResult.Granted)?.grant
+        }
+    }
+
+    private suspend fun nextResult(request: MappingRequest): MappingResult {
+        while (true) {
+            val answer = routerAnswers.receive()
+            request.read(answer, answer.size)?.let { return it }
+        }
+    }
+
+    /**
+     * Renews [held] before its lifetime ends (RFC 6887 section 11.2.1). A missed renewal is tried
+     * again closer to the end. When the router stays silent until the end, the mapping is gone.
+     */
+    private suspend fun keepRenewed(held: RouterMapping, router: UdpAddress) {
+        var grantedAt = TimeSource.Monotonic.markNow()
+        var lastRequestMs = 0L
+        var attempt = 0
+        while (true) {
+            val lifetimeMs = (held.grant ?: return).lifetimeSeconds * 1_000L
+            val at = renewalAtMs(lifetimeMs, attempt, Random.nextDouble(), lastRequestMs) ?: return
+            delay(at - grantedAt.elapsedNow().inWholeMilliseconds)
+            lastRequestMs = grantedAt.elapsedNow().inWholeMilliseconds
+            val renewed = ask(held.request(), router, ASK_TIMEOUT_MS)
+            if (renewed == null) {
+                attempt++
+            } else {
+                held.grant = renewed
+                grantedAt = TimeSource.Monotonic.markNow()
+                lastRequestMs = 0
+                attempt = 0
             }
         }
-        val ip = address ?: return null
-        val granted = mapping ?: return null
-        // A router with a private public address sits behind another NAT, so its mapping leads nowhere.
-        if (isPrivateIpv4(ip) || isSharedIpv4(ip)) return null
-        return UdpAddress(ip, granted.externalPort)
     }
 
     fun close() {
+        closed = true
         onDatagram = null
-        sockets.values.forEach { s ->
-            s.queue.close()
-            runCatching { s.socket.close() }
-        }
+        renewal?.cancel()
+        val removal = mapping?.removal()
+        val to = router
+        mapping = null
+        router = null
+        val ipv4 = sockets[4]
+        val closing = sockets.values.toList()
         sockets.clear()
-        scope.cancel()
-        selector.close()
+        closing.forEach { it.queue.close() }
+        // The removal has to leave before the IPv4 socket closes, so one last job sends it and closes the rest.
+        CoroutineScope(ioDispatcher).launch {
+            if (removal != null && to != null && ipv4 != null) {
+                withTimeoutOrNull(CLOSE_WAIT_MS) { runCatching { ipv4.socket.send(datagram(to, removal)) } }
+            }
+            closing.forEach { runCatching { it.socket.close() } }
+            scope.cancel()
+            selector.close()
+        }
+    }
+
+    private companion object {
+        const val ASK_TIMEOUT_MS = 1_500L
+        const val CLOSE_WAIT_MS = 500L
     }
 }
 
@@ -196,7 +274,7 @@ suspend fun VoiceNetwork.collectCandidates(stunServers: List<String>, localNetwo
     }
     val ipv6 = if (hasIpv6) globalIpv6Addresses().take(2) else emptyList()
     val local = if (localNetwork && hasIpv4) privateIpv4Addresses().take(2) else emptyList()
-    val mapped = local.firstOrNull()?.let { natPmpMap(NatPmp.gatewayGuess(it)) }
+    val mapped = local.firstOrNull()?.let { mapPort(UdpAddress(NatPmp.gatewayGuess(it), NatPmp.PORT), client = it) }
     val list = candidateList(answers.firstOrNull(), mapped, ipv6, port(6), local, port(4))
     val changes = answers.size == 2 && answers[0].port != answers[1].port
     return CandidateResult(list, changes)
