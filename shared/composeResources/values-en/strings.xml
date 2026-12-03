@@ -992,7 +992,7 @@
     <string name="voice_settings">Voice settings</string>
     <string name="voice_microphone_refused">Synkplay cannot use the microphone. Allow the microphone for Synkplay in the system settings, then choose Talk again.</string>
     <string name="voice_unavailable_chat_off">This server has chat turned off. Voice needs chat to connect.</string>
-    <string name="voice_unavailable_host_too_old">This server drops the voice entry, so voice cannot connect here.</string>
+    <string name="voice_unavailable_host_too_old">This server does not support voice.</string>
     <string name="voice_unavailable_line_lost">The voice setup line did not get through the chat. Voice tries again.</string>
     <string name="voice_unavailable_full">Voice is full in this room.</string>
     <string name="voice_unavailable_blocked">This network blocks voice.</string>
