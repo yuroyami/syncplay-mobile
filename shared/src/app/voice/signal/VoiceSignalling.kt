@@ -79,6 +79,10 @@ class VoiceSignalling(
     val isVoiceOn get() = voiceOn
     val session get() = sessionNumber
 
+    /** Changes each time a session starts or ends. A line queued under one value is stale under another. */
+    var epoch = 0
+        private set
+
     /** The own descriptor of this session, for a seal. */
     val ownDescriptor get() = current
 
@@ -286,6 +290,7 @@ class VoiceSignalling(
         }
         sessionNumber++
         sessionActive = true
+        epoch++
         sequence = 0
         requestSent = false
         followUpSent = false
@@ -295,6 +300,7 @@ class VoiceSignalling(
 
     private fun endSession() {
         sessionActive = false
+        epoch++
         stored.keys.toList().forEach { output.peerGone(it) }
         stored.clear()
         order.clear()

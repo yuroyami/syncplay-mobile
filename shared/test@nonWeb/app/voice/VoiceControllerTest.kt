@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -88,6 +89,9 @@ class VoiceControllerTest {
     private val room = Room()
     private val captures = mutableMapOf<String, Capture>()
 
+    /** The check that each client handed over with each control line, in order. The real writer runs it before the write. */
+    private val lineChecks = mutableMapOf<String, MutableList<() -> Boolean>>()
+
     private fun TestScope.client(name: String, last: Int): VoiceController {
         val address = UdpAddress(byteArrayOf(203.toByte(), 0, 113, last.toByte()), 50_000)
         val capture = Capture().also { captures[name] = it }
@@ -95,7 +99,10 @@ class VoiceControllerTest {
             scope = backgroundScope,
             crypto = crypto,
             room = object : VoiceRoom {
-                override fun sendControlLine(text: String) = room.say(name, text)
+                override fun sendControlLine(text: String, stillValid: () -> Boolean) {
+                    lineChecks.getOrPut(name) { mutableListOf() } += stillValid
+                    room.say(name, text)
+                }
                 override fun requestList() = room.list()
             },
             newTransport = { Transport(net, address) },
@@ -127,6 +134,25 @@ class VoiceControllerTest {
         alice.setMode(VoiceMode.Speak)
         captures.getValue("alice").onFrame?.invoke(FloatArray(960) { 0.5f })
         assertEquals(setOf("alice"), bob.talkers.value)
+    }
+
+    @Test
+    fun aQueuedLineGoesStaleWhenItsSessionEnds() = runTest {
+        val alice = client("alice", 1)
+        val bob = client("bob", 2)
+        room.list()
+        alice.setMode(VoiceMode.Hear)
+        bob.setMode(VoiceMode.Hear)
+        advanceTimeBy(2_000); runCurrent()
+        val aliceLine = lineChecks.getValue("alice").last()
+        val bobLine = lineChecks.getValue("bob").last()
+        assertTrue(aliceLine(), "a line of the live session is still worth writing")
+        assertTrue(bobLine(), "a line of the live session is still worth writing")
+
+        alice.onRoomSwitch()
+        bob.setMode(VoiceMode.Off)
+        assertFalse(aliceLine(), "a room switch ends the session, so a line still in the queue must not reach the new room")
+        assertFalse(bobLine(), "voice off ends the session, so a line still in the queue must not go out")
     }
 
     @Test

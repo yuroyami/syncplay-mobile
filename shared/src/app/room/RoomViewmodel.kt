@@ -125,7 +125,8 @@ class RoomViewmodel(
 
     private fun buildVoice(): RoomVoice? {
         val room = object : VoiceRoom {
-            override fun sendControlLine(text: String) = networkManager.sendAsync(voiceMessage(text, session.roomFeatures.voiceRelay))
+            override fun sendControlLine(text: String, stillValid: () -> Boolean) =
+                networkManager.sendAsync(voiceMessage(text, session.roomFeatures.voiceRelay), stillValid)
             override fun requestList() = networkManager.sendAsync(WireMessage.listRequest())
         }
         val voice = createRoomVoice(viewModelScope, room, playerManager.movieSilence) ?: return null

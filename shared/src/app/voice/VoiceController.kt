@@ -49,7 +49,8 @@ interface VoiceTransport {
 
 /** What voice needs from the room: chat lines that are never queued, and a new user list. */
 interface VoiceRoom {
-    fun sendControlLine(text: String)
+    /** Sends [text]. The writer runs [stillValid] right before the write and drops the line when it returns false. */
+    fun sendControlLine(text: String, stillValid: () -> Boolean)
     fun requestList()
 }
 
@@ -261,7 +262,12 @@ class VoiceController(
     // ---- Inside ----
 
     private val signallingOutput = object : SignallingOutput {
-        override fun sendControlLine(text: String) = room.sendControlLine(text)
+        // Runs under signalLock. A line waits in the send queue, so the writer checks that its session is still the live one.
+        override fun sendControlLine(text: String) {
+            val s = signalling ?: return
+            val epoch = s.epoch
+            room.sendControlLine(text) { synchronized(signalLock) { signalling === s && s.epoch == epoch } }
+        }
         override fun requestList() = room.requestList()
         override fun peerDescriptor(name: String, entry: VoiceEntry, descriptor: Descriptor) = onPeer(name, entry, descriptor)
         override fun peerGone(name: String) = dropPeer(name)

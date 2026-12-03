@@ -412,13 +412,14 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
 
     /**
      * One outbound packet: its JSON, whether a failed write may be replayed, who is waiting on
-     * it, and which socket it was written for.
+     * it, which socket it was written for, and an optional check that it is still worth writing.
      */
     private class Outbound(
         val json: String,
         val queueable: Boolean,
         val done: CompletableDeferred<Unit>?,
         val generation: Int,
+        val stillValid: (() -> Boolean)? = null,
     )
 
     /**
@@ -468,6 +469,8 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
                         if (item.queueable) viewmodel.session.queueOutbound(item.json)
                         continue
                     }
+                    // Stale while it waited, such as a voice line of a session that has ended. A check that throws counts as stale.
+                    if (item.stillValid?.let { check -> runCatching(check).getOrDefault(false) } == false) continue
                     transmitPacket(item.json, item.queueable)
                 } finally {
                     item.done?.complete(Unit)
@@ -559,10 +562,15 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
         done.await()
     }
 
-    /** Fire-and-forget [send]: same writer, same order, nobody waits. */
-    fun sendAsync(message: WireMessage) {
+    /**
+     * Fire-and-forget [send]: same writer, same order, nobody waits.
+     *
+     * The writer runs [stillValid] right before the write. When it returns false or throws, the
+     * line is dropped and never replayed, because it went stale while it waited in the queue.
+     */
+    fun sendAsync(message: WireMessage, stillValid: (() -> Boolean)? = null) {
         if (viewmodel.isSoloMode) return
-        outbound.trySend(Outbound(message.toJson(), message.isQueueable(), null, generation.value))
+        outbound.trySend(Outbound(message.toJson(), message.isQueueable(), null, generation.value, stillValid))
     }
 
     /** A pre-encoded line (a replayed queue entry) through the same ordered writer. */
