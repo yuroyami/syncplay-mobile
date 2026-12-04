@@ -1,12 +1,6 @@
 package app.preferences
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.filled.NoiseAware
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Gif
@@ -109,6 +103,13 @@ import kotlinx.coroutines.launch
 import app.preferences.settings.SETTINGS_GLOBAL
 import app.theme.Type
 import app.theme.palette
+import app.voice.ui.VoiceChatGlyph
+import app.voice.ui.VoiceHearGlyph
+import app.voice.ui.VoiceLowerMovieGlyph
+import app.voice.ui.VoiceNoiseGlyph
+import app.voice.ui.VoiceSensitivityGlyph
+import app.voice.ui.VoiceSpeakGlyph
+import app.voice.ui.VoiceVolumeGlyph
 import app.uicomponents.controls.AccentAction
 import app.uicomponents.controls.Text
 import app.uicomponents.frames.Modal
@@ -155,7 +156,7 @@ object Preferences {
     val VOICE_CONSENT = Pref("voice_consent", "") {
         title = { it.voiceSettingAllowed }
         summary = { it.voiceConsentBody }
-        icon = Icons.Filled.RecordVoiceOver
+        icon = VoiceChatGlyph
         extraConfig = PrefExtraConfig.MultiChoice(
             entries = { linkedMapOf(strings.voiceSettingAllowedOn to "yes", strings.voiceSettingAllowedOff to "no") },
         )
@@ -164,7 +165,7 @@ object Preferences {
     /** The mode a room starts with: "hear" or "off". A room never starts in speak. */
     val VOICE_DEFAULT_MODE = Pref("voice_default_mode", "hear") {
         title = { it.voiceSettingDefaultMode }
-        icon = Icons.Filled.Headphones
+        icon = VoiceHearGlyph
         dependencyEnable = { VOICE_CONSENT.value() == "yes" }
         extraConfig = PrefExtraConfig.MultiChoice(
             entries = { linkedMapOf(strings.voiceModeHear to "hear", strings.voiceModeOff to "off") },
@@ -179,7 +180,7 @@ object Preferences {
     val VOICE_SPEAK_STYLE = Pref("voice_speak_style", "auto") {
         title = { it.voiceSettingSpeakStyle }
         summary = { it.voiceSettingHeadphonesNote }
-        icon = Icons.Filled.Mic
+        icon = VoiceSpeakGlyph
         extraConfig = PrefExtraConfig.MultiChoice(
             entries = {
                 if (platform == Platform.Desktop) {
@@ -194,27 +195,27 @@ object Preferences {
     /** The open microphone sends at this level and above, in dB. Lower is more sensitive. */
     val VOICE_MIC_SENSITIVITY = Pref("voice_mic_sensitivity", -40) {
         title = { it.voiceSettingSensitivity }
-        icon = Icons.Filled.GraphicEq
+        icon = VoiceSensitivityGlyph
         extraConfig = PrefExtraConfig.Slider(minValue = -60, maxValue = -20, unit = "dB")
     }
 
     /** The volume of all voices, in percent. */
     val VOICE_VOLUME = Pref("voice_volume", 100) {
         title = { it.voiceSettingVolume }
-        icon = Icons.AutoMirrored.Filled.VolumeUp
+        icon = VoiceVolumeGlyph
         extraConfig = PrefExtraConfig.Slider(minValue = 0, maxValue = 200, unit = "%")
     }
 
     /** Lower the movie while others talk. */
     val VOICE_LOWER_MOVIE = Pref("voice_lower_movie", false) {
         title = { it.voiceSettingLowerMovie }
-        icon = Icons.AutoMirrored.Filled.VolumeDown
+        icon = VoiceLowerMovieGlyph
     }
 
     /** Ask the platform for its echo canceller and noise suppressor. */
     val VOICE_NOISE_SUPPRESSION = Pref("voice_noise_suppression", true) {
         title = { it.voiceSettingNoise }
-        icon = Icons.Filled.NoiseAware
+        icon = VoiceNoiseGlyph
     }
 
     /** The STUN servers that tell the app its public address, as "host" or "host:port", separated by spaces. */

@@ -2,6 +2,7 @@ package app.room.ui.bottombar
 
 import app.voice.ui.VoiceKey
 import app.voice.ui.VoicePageRow
+import app.voice.ui.VoiceSpeakGlyph
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -15,7 +16,6 @@ import app.room.RoomViewmodel
 import app.room.ui.tabs.PageRow
 import app.uicomponents.frames.PanelFrame
 import kotlinx.coroutines.CoroutineScope
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.VideoSettings
@@ -253,7 +253,7 @@ fun RoomControlPanelCard(modifier: Modifier) {
 
         // A test tool of the voice branch. The web app has no microphone path for it.
         if (platform != Platform.Web) {
-            GlyphButton(Icons.Filled.Mic, name = VOICE_LAB, size = Space.glyphLarge, onClick = actions::voiceLab)
+            GlyphButton(VoiceSpeakGlyph, name = VOICE_LAB, size = Space.glyphLarge, onClick = actions::voiceLab)
         }
     }
 
@@ -292,7 +292,7 @@ fun RoomControlsPage(modifier: Modifier, shape: Shape) {
         }
         PageRow(Icons.Filled.TouchApp, strings.roomGesturesPanelTitle, opens = true, onClick = actions::gestures)
         VoicePageRow { icon, name, value, onClick -> PageRow(icon, name, value = value, opens = true, onClick = onClick) }
-        if (platform != Platform.Web) PageRow(Icons.Filled.Mic, VOICE_LAB, opens = true, onClick = actions::voiceLab)
+        if (platform != Platform.Web) PageRow(VoiceSpeakGlyph, VOICE_LAB, opens = true, onClick = actions::voiceLab)
         if (viewmodel.player.supportsChapters && chapters.isNotEmpty()) {
             PageRow(Icons.Filled.FormatListNumbered, strings.roomChapters, value = chapters.size.toString(), opens = true) {
                 showChapters = true

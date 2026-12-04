@@ -3,6 +3,7 @@ package app.preferences.settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Campaign
+import app.voice.ui.VoiceChatGlyph
 import app.preferences.Preferences.VOICE_CONSENT
 import app.preferences.Preferences.VOICE_DEFAULT_MODE
 import app.preferences.Preferences.VOICE_SPEAK_STYLE
@@ -11,7 +12,6 @@ import app.preferences.Preferences.VOICE_VOLUME
 import app.preferences.Preferences.VOICE_LOWER_MOVIE
 import app.preferences.Preferences.VOICE_NOISE_SUPPRESSION
 import app.preferences.Preferences.VOICE_STUN_SERVERS
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import app.utils.Platform
 import app.utils.platform
 import androidx.compose.material.icons.filled.ConnectWithoutContact
@@ -283,7 +283,7 @@ val INROOM_ADVANCED = SettingCategory(
 val VOICE_SETTINGS = SettingCategory(
     key = "voice",
     title = { it.voiceSettings },
-    icon = Icons.Filled.RecordVoiceOver,
+    icon = VoiceChatGlyph,
 ) {
     +VOICE_CONSENT
     +VOICE_DEFAULT_MODE

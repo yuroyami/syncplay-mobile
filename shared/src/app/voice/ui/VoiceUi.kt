@@ -12,11 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -373,7 +368,7 @@ fun VoiceMark(member: MemberVoice?) {
         member.link == LinkState.CannotConnect -> p.bad
         else -> p.inkDim
     }
-    val icon = if (member.muted) Icons.Filled.MicOff else if (member.talking) Icons.Filled.RecordVoiceOver else Icons.Filled.Headphones
+    val icon = if (member.muted) VoiceOffGlyph else if (member.talking) VoiceTalkingGlyph else VoiceHearGlyph
     app.uicomponents.controls.Icon(icon, contentDescription = linkName(strings, member.link), tint = color, modifier = Modifier.size(12.dp))
 }
 
@@ -397,9 +392,9 @@ fun linkName(s: AppStrings, link: LinkState): String = when (link) {
 }
 
 private fun modeIcon(mode: VoiceMode): ImageVector = when (mode) {
-    VoiceMode.Off -> Icons.Filled.MicOff
-    VoiceMode.Hear -> Icons.Filled.Headphones
-    VoiceMode.Speak -> Icons.Filled.Mic
+    VoiceMode.Off -> VoiceOffGlyph
+    VoiceMode.Hear -> VoiceHearGlyph
+    VoiceMode.Speak -> VoiceSpeakGlyph
 }
 
 private fun modeName(s: AppStrings, mode: VoiceMode): String = when (mode) {
