@@ -70,7 +70,7 @@ class VoiceNetwork {
         fun start() {
             scope.launch {
                 for ((to, bytes) in queue) {
-                    runCatching { socket.send(datagram(to, bytes)) }
+                    val _ = runCatching { socket.send(datagram(to, bytes)) }
                 }
             }
             scope.launch {
@@ -148,7 +148,7 @@ class VoiceNetwork {
         return try {
             withTimeoutOrNull(timeoutMs) {
                 repeat(3) {
-                    runCatching { socket.socket.send(Datagram(Buffer().apply { write(Stun.bindingRequest(transaction)) }, InetSocketAddress(host, port))) }
+                    val _ = runCatching { socket.socket.send(Datagram(Buffer().apply { write(Stun.bindingRequest(transaction)) }, InetSocketAddress(host, port))) }
                     withTimeoutOrNull(timeoutMs / 3) { wait.await() }?.let { return@withTimeoutOrNull it }
                 }
                 null
@@ -185,7 +185,7 @@ class VoiceNetwork {
 
     /** Sends [request] to [router], 3 times at most in [timeoutMs]. Null for a refusal or no answer. */
     private suspend fun ask(request: MappingRequest, router: UdpAddress, timeoutMs: Long): Grant? {
-        while (routerAnswers.tryReceive().isSuccess) Unit
+        while (routerAnswers.tryReceive().isSuccess) continue
         return withTimeoutOrNull(timeoutMs) {
             var result: MappingResult? = null
             while (result !is MappingResult.Granted && result != MappingResult.Refused) {
@@ -245,7 +245,7 @@ class VoiceNetwork {
             if (removal != null && to != null && ipv4 != null) {
                 withTimeoutOrNull(CLOSE_WAIT_MS) { runCatching { ipv4.socket.send(datagram(to, removal)) } }
             }
-            closing.forEach { runCatching { it.socket.close() } }
+            closing.forEach { val _ = runCatching { it.socket.close() } }
             scope.cancel()
             selector.close()
         }

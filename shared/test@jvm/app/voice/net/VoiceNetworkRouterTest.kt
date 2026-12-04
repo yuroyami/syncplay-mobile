@@ -37,7 +37,7 @@ class VoiceNetworkRouterTest {
                     val request = packet.data.copyOf(packet.length)
                     requests += request
                     if (request[0].toInt() != 2 || BigEndian.get(request, 4, 4) == 0L) continue
-                    runCatching {
+                    val _ = runCatching {
                         stranger.send(DatagramPacket(grant(request, 50_001), 60, packet.socketAddress))
                         Thread.sleep(50)
                         socket.send(DatagramPacket(grant(request, granted.port), 60, packet.socketAddress))
