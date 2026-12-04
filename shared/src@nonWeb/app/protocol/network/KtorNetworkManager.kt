@@ -90,7 +90,7 @@ class KtorNetworkManager(viewmodel: RoomViewmodel) : NetworkManager(viewmodel) {
                         }
                 }
             } catch (e: Throwable) {
-                runCatching { sm.close() }
+                val _ = runCatching { sm.close() }
                 throw e
             }
             val conn = sock.connection()
@@ -115,7 +115,7 @@ class KtorNetworkManager(viewmodel: RoomViewmodel) : NetworkManager(viewmodel) {
                 } catch (e: CancellationException) {
                     // Close the socket here too. The teardown that cancels this reader also closes
                     // it, but a reader cancelled in any other way would leave it open.
-                    runCatching { sock.close() }
+                    val _ = runCatching { sock.close() }
                     throw e
                 } catch (e: Exception) {
                     loggy("Ktor reader ended: ${e.message}")
@@ -138,8 +138,8 @@ class KtorNetworkManager(viewmodel: RoomViewmodel) : NetworkManager(viewmodel) {
                 // A teardown or a newer dial replaced this one during the dial, so nothing owns
                 // this socket.
                 reader.cancel()
-                runCatching { sock.close() }
-                runCatching { sm.close() }
+                val _ = runCatching { sock.close() }
+                val _ = runCatching { sm.close() }
                 // Throw, do not return: connect() reads a normal return as a live socket, sends
                 // Hello into nothing, and waits in CONNECTING until the handshake deadline. The
                 // fallback dial can act on a throw.
@@ -181,10 +181,10 @@ class KtorNetworkManager(viewmodel: RoomViewmodel) : NetworkManager(viewmodel) {
         // Closing the socket normally ends readLineStrict, but a reader waiting on a socket that
         // never errors would otherwise outlive its connection.
         reader?.cancel()
-        runCatching { sock?.close() }
+        val _ = runCatching { sock?.close() }
         // The selector owns a thread. Without this close, every connection attempt leaks one
         // thread for the life of the process.
-        runCatching { sel?.close() }
+        val _ = runCatching { sel?.close() }
     }
 
     /** Writes a UTF-8 string and flushes; a failure throws so the caller can retry or queue. */

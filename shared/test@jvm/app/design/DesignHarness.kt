@@ -144,7 +144,7 @@ object DesignHarness {
 
     private fun textLayouts(node: SemanticsNode): List<TextLayoutResult> {
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
         node.children.forEach { layouts += textLayouts(it) }
         return layouts
     }

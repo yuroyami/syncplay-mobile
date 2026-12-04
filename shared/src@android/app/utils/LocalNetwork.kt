@@ -63,7 +63,7 @@ internal class AndroidLocalNetworkGate(private val ref: WeakReference<SyncplayAc
     override fun openSettings() {
         val activity = ref.get() ?: return
         val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
-        runCatching { activity.startActivity(page) }
+        val _ = runCatching { activity.startActivity(page) }
     }
 }
 

@@ -21,7 +21,7 @@ internal object IosKiteMediaResolver : KiteMediaResolver {
         val claimed = runCatching { file.startAccessingSecurityScopedResource() }.getOrDefault(false)
         return KiteMediaPath(
             uri = path,
-            releaseAction = { if (claimed) runCatching { file.stopAccessingSecurityScopedResource() } },
+            releaseAction = { if (claimed) { val _ = runCatching { file.stopAccessingSecurityScopedResource() } } },
         )
     }
 }

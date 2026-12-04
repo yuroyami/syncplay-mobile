@@ -51,7 +51,7 @@ object WebPlatformCallback : PlatformCallback {
 
     override fun performHapticFeedback() {
         // navigator.vibrate exists only in Chrome on Android; elsewhere it is silently missing.
-        runCatching { jsVibrate(20) }
+        val _ = runCatching { jsVibrate(20) }
     }
 
     /** The unfiltered picker is an Android workaround for SMB providers; the web needs none. */

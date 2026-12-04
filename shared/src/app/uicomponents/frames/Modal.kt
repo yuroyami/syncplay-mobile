@@ -175,7 +175,7 @@ internal fun ModalFrame(
     var contentFocused by remember { mutableStateOf(false) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     // The scrim takes focus first: it is the node Escape and Back route through.
-    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+    LaunchedEffect(Unit) { val _ = runCatching { focusRequester.requestFocus() } }
     /* Under a remote or a keyboard, focus then moves into the modal, because a click on the scrim
      * means "dismiss". Focus goes to the field the caller named, else the first field, else the
      * confirming action, else the first control the focus system finds. A slow TV box can compose

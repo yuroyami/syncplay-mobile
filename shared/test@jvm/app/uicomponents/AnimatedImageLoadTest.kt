@@ -55,7 +55,7 @@ class AnimatedImageLoadTest {
                 exchange.sendResponseHeaders(404, -1)
             } else {
                 exchange.sendResponseHeaders(200, body.size.toLong())
-                runCatching { exchange.responseBody.use { it.write(body) } }
+                val _ = runCatching { exchange.responseBody.use { it.write(body) } }
             }
             exchange.close()
         }

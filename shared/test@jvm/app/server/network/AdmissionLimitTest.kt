@@ -45,7 +45,7 @@ class AdmissionLimitTest {
             sockets += extra
             assertEquals(-1, readOrClosed(extra, 2_000), "the socket past the maximum is closed")
         } finally {
-            sockets.forEach { runCatching { it.close() } }
+            sockets.forEach { val _ = runCatching { it.close() } }
             engine.stop()
             scope.cancel()
         }

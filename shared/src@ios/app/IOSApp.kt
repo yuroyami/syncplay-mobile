@@ -126,7 +126,7 @@ private fun installCrashHook() {
     setUnhandledExceptionHook { throwable ->
         loggy("Uncaught Kotlin exception: ${throwable.stackTraceToString()}")
         // Wait a bounded time for the flush. A crash report is worth a second and a half.
-        runCatching { runBlocking { withTimeout(CRASH_LOG_FLUSH_TIMEOUT) { flushLogs() } } }
+        val _ = runCatching { runBlocking { withTimeout(CRASH_LOG_FLUSH_TIMEOUT) { flushLogs() } } }
         terminateWithUnhandledException(throwable)
     }
 }

@@ -105,7 +105,7 @@ class RecordedSessionReplayTest {
         for (line in lines) for (mutated in mutations(line)) {
             tried++
             try {
-                syncplayJson.decodeFromString(WireMessageDeserializer, mutated)
+                val _ = syncplayJson.decodeFromString(WireMessageDeserializer, mutated)
             } catch (_: SerializationException) {
                 // The handler skips the line and the session goes on.
             } catch (other: Throwable) {

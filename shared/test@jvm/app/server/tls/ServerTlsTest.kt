@@ -113,7 +113,7 @@ class ServerTlsTest {
         val reader = tls.inputStream.bufferedReader()
         val lines = mutableListOf<String>()
         // Reads until the socket goes quiet: the read timeout ends the loop.
-        runCatching { repeat(10) { lines += reader.readLine() ?: return@runCatching } }
+        val _ = runCatching { repeat(10) { lines += reader.readLine() ?: return@runCatching } }
         assertTrue(lines.any { it.contains("\"Hello\"") }, lines.joinToString("\n"))
         tls.close()
     }

@@ -89,7 +89,7 @@ class StatusStripTest {
     /** Whether the text of [node] fits its box: no line is cut and none ends in "…". */
     private fun fitsWhole(node: SemanticsNode): Boolean {
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
         val layout = layouts.single()
         return !layout.didOverflowWidth && (0 until layout.lineCount).none { layout.isLineEllipsized(it) }
     }

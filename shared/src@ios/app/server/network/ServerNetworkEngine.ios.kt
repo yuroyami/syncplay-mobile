@@ -100,13 +100,13 @@ actual class ServerNetworkEngine actual constructor(
                     consecutiveFailures = 0
                     if (liveClients.value >= ServerLimits.MAX_CLIENTS) {
                         loggy("Server: refusing a client, ${ServerLimits.MAX_CLIENTS} clients already connected")
-                        runCatching { clientSocket.close() }
+                        val _ = runCatching { clientSocket.close() }
                         continue
                     }
                     serve(clientSocket)
                 }
             } finally {
-                runCatching { serverSocket.close() }
+                val _ = runCatching { serverSocket.close() }
             }
         }
     }
@@ -150,7 +150,7 @@ actual class ServerNetworkEngine actual constructor(
             } catch (e: Exception) {
                 loggy("Server: Write failed to $remoteAddress: ${e.message}")
             } finally {
-                runCatching { clientSocket.close() }
+                val _ = runCatching { clientSocket.close() }
             }
         }
 
@@ -190,7 +190,7 @@ actual class ServerNetworkEngine actual constructor(
 
         // Before the selector, and here rather than only in the accept loop's finally, so the
         // port is free by the time this returns.
-        runCatching { listeningSocket?.close() }
+        val _ = runCatching { listeningSocket?.close() }
         listeningSocket = null
 
         val jobs = synchronized(clientsLock) { clientJobs.toList().also { clientJobs.clear() } }

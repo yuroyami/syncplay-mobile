@@ -168,7 +168,7 @@ internal fun printableText(event: KeyEvent): String? {
  */
 fun Modifier.arrowEntersAt(main: FocusRequester): Modifier = focusProperties {
     onEnter = {
-        if (requestedFocusDirection in ARROWS) runCatching { main.requestFocus() }
+        if (requestedFocusDirection in ARROWS) { val _ = runCatching { main.requestFocus() } }
     }
 }.focusGroup()
 

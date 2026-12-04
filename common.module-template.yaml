@@ -11,7 +11,7 @@ repositories:
 
 settings:
   kotlin:
-    version: 2.4.21
+    version: 2.5.0
   jvm:
     jdk:
       version: 21

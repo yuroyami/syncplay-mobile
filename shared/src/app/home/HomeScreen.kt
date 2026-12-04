@@ -333,7 +333,7 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
                 LaunchedEffect(askPassword) {
                     if (askPassword == 0) return@LaunchedEffect
                     delay(100)
-                    runCatching { passwordFocus.requestFocus() }
+                    val _ = runCatching { passwordFocus.requestFocus() }
                 }
 
                 /* The join key and the shortcut key share one validation, so the shortcut key

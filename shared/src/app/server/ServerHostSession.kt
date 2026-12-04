@@ -151,8 +151,8 @@ object ServerHostSession {
                     // A stop arrived during the bind. Undo this start instead of announcing it.
                     collectorsJob?.cancel()
                     collectorsJob = null
-                    runCatching { newEngine.stop() }
-                    runCatching { newServer.shutdown() }
+                    val _ = runCatching { newEngine.stop() }
+                    val _ = runCatching { newServer.shutdown() }
                     server = null
                     engine = null
                     return@launch
@@ -178,8 +178,8 @@ object ServerHostSession {
                 // A failed start must not leave a half-built server assigned.
                 collectorsJob?.cancel()
                 collectorsJob = null
-                runCatching { newEngine?.stop() }
-                runCatching { newServer?.shutdown() }
+                val _ = runCatching { newEngine?.stop() }
+                val _ = runCatching { newServer?.shutdown() }
                 server = null
                 engine = null
                 val message = e.message.orEmpty()

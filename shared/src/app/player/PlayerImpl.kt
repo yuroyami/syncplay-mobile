@@ -175,7 +175,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
      */
     private fun releaseScopedFileAccess() {
         if (scopedFileAccessStarted) {
-            scopedFile?.let { runCatching { it.stopAccessingSecurityScopedResource() } }
+            scopedFile?.let { val _ = runCatching { it.stopAccessingSecurityScopedResource() } }
         }
         scopedFile = null
         scopedFileAccessStarted = false
@@ -190,7 +190,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
     }
 
     private fun releaseScopedSubtitleAccess() {
-        scopedSubtitleFiles.forEach { runCatching { it.stopAccessingSecurityScopedResource() } }
+        scopedSubtitleFiles.forEach { val _ = runCatching { it.stopAccessingSecurityScopedResource() } }
         scopedSubtitleFiles.clear()
     }
 

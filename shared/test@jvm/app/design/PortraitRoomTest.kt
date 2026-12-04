@@ -844,7 +844,7 @@ class PortraitRoomTest {
                     LaunchedEffect(Unit) {
                         withFrameNanos { }
                         withFrameNanos { }
-                        runCatching { room.uiState.chatFocus.requestFocus() }
+                        val _ = runCatching { room.uiState.chatFocus.requestFocus() }
                     }
                 }
             }

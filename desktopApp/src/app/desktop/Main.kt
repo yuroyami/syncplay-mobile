@@ -265,7 +265,7 @@ private fun handleGlobalKey(event: KeyEvent, windowState: WindowState): Boolean 
             windowState.placement = WindowPlacement.Floating
             return true
         }
-        if (inRoom && vm != null) {
+        if (inRoom) {
             val ui = vm.uiState
             // anySidePanelOpen covers every side panel. A hand-picked list misses panels such as
             // Tracks or Gestures, and Escape then hides the HUD behind the open panel.
@@ -287,7 +287,7 @@ private fun handleGlobalKey(event: KeyEvent, windowState: WindowState): Boolean 
         return false
     }
 
-    if (!inRoom || vm == null) return false
+    if (!inRoom) return false
 
     when (event.key) {
         Key.F -> {
@@ -296,7 +296,7 @@ private fun handleGlobalKey(event: KeyEvent, windowState: WindowState): Boolean 
         }
         Key.C -> {
             vm.uiState.showHud()
-            runCatching { vm.uiState.chatFocus.requestFocus() }
+            val _ = runCatching { vm.uiState.chatFocus.requestFocus() }
             return true
         }
         Key.R -> {

@@ -158,7 +158,7 @@ object Feedback {
     fun medium() = pulse()
 
     private fun pulse() {
-        runCatching {
+        val _ = runCatching {
             if (Preferences.HAPTICS_ON_CONTROLS.value()) platformCallback.performHapticFeedback()
         }
     }

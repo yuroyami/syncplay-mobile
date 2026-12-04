@@ -8,7 +8,7 @@ apply:
 
 dependencies:
   - $libs.android.lint
-  # Lint brings kotlin-reflect 2.2, which fails on the Kotlin 2.4 standard library. This one has the stdlib version.
+  # Lint brings kotlin-reflect 2.2, which fails on the Kotlin 2.5 standard library. This one has the stdlib version.
   - $libs.kotlin.reflect
 
 settings:

@@ -134,7 +134,7 @@ internal class AndroidPlatformCallback(
             putExtra(SyncplayServerService.EXTRA_PORT, port)
             putExtra(SyncplayServerService.EXTRA_CLIENTS, clients)
         }
-        runCatching { a.startForegroundService(intent) }
+        val _ = runCatching { a.startForegroundService(intent) }
     }
 
     /**

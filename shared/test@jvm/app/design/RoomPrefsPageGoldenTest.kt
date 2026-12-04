@@ -307,7 +307,7 @@ class RoomPrefsPageGoldenTest {
             file.writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
             println("GOLDEN ${file.absolutePath}")
             val layouts = mutableListOf<TextLayoutResult>()
-            allNodes().forEach { it.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) }
+            allNodes().forEach { val _ = it.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) }
             // A long panel title may ellipsise; all editor labels below the header must stay whole.
             if (depth == 2) {
                 DesignHarness.Result(file, height, layouts.filterNot { it.layoutInput.text.text == pages.last().title }).assertAllTextFits()

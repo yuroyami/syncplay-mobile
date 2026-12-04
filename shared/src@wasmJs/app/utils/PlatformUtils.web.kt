@@ -184,7 +184,7 @@ actual fun consumePendingShortcut(): JoinConfig? {
     params["pw"]?.let { config = config.copy(pw = it) }
 
     // Clear it, so a reload is a plain visit and the credentials leave the address bar.
-    runCatching { window.history.replaceState(null, "", window.location.pathname) }
+    val _ = runCatching { window.history.replaceState(null, "", window.location.pathname) }
     return config
 }
 

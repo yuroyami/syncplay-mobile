@@ -42,7 +42,7 @@ class SyncplayServerService : Service() {
             val text = runCatching {
                 Localization.strings.serverNotificationText(port, clients)
             }.getOrNull() ?: return@launch
-            runCatching {
+            val _ = runCatching {
                 getSystemService(NotificationManager::class.java)
                     ?.notify(NOTIFICATION_ID, buildNotification(text))
             }
@@ -65,7 +65,7 @@ class SyncplayServerService : Service() {
             title = runCatching { Localization.strings.serverNotificationTitle(appName) }.getOrNull() ?: title
             if (described != null) {
                 channel.description = described
-                runCatching { getSystemService(NotificationManager::class.java).createNotificationChannel(channel) }
+                val _ = runCatching { getSystemService(NotificationManager::class.java).createNotificationChannel(channel) }
             }
         }
     }

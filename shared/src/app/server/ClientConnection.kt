@@ -189,7 +189,7 @@ class ClientConnection(
         if (dropped) return
         dropped = true
         logged = false
-        runCatching { sendTyped(WireMessage.error("Internal server error")) }
+        val _ = runCatching { sendTyped(WireMessage.error("Internal server error")) }
         dropFn()
     }
 
