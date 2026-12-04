@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +43,9 @@ import app.i18n.Localization
 import app.i18n.strings
 import app.preferences.Preferences
 import app.preferences.set
+import app.preferences.settings.LocalSettingsDensity
+import app.preferences.settings.SettingRow
+import app.preferences.settings.SettingsDensity
 import app.preferences.value
 import app.preferences.watchPref
 import app.room.RoomViewmodel
@@ -251,7 +255,7 @@ suspend fun RoomViewmodel.chooseVoiceMode(next: VoiceMode) {
     voice.controller.setMode(next)
 }
 
-/** The voice menu: the three modes, why voice cannot work, and the way to the voice settings. */
+/** The voice menu: the three modes, the volume of the voices, why voice cannot work, and the way to the voice settings. */
 @Composable
 fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
     val viewmodel = LocalRoomViewmodel.current
@@ -280,6 +284,7 @@ fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
             onSelect = { i -> scope.launch { viewmodel.chooseVoiceMode(modes[i]) } },
             modifier = Modifier.fillMaxWidth().padding(Space.gutter),
         )
+        if (mode != VoiceMode.Off) VoiceVolumeRow()
         unavailable?.let { Text(unavailableText(strings, it), color = palette.warn, modifier = Modifier.padding(horizontal = Space.gutter)) }
         if (portWarning && mode != VoiceMode.Off) {
             Text(strings.voicePortWarning, color = palette.inkDim, modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight))
@@ -288,6 +293,17 @@ fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
             Text(strings.voiceDesktopKey, color = palette.inkDim, modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight))
         }
         if (mode != VoiceMode.Off) VoiceDetailsSection(voice)
+    }
+}
+
+/**
+ * The volume of the voices, as the row of the voice settings with its ear glyph. It changes the
+ * voices only, never the video.
+ */
+@Composable
+internal fun VoiceVolumeRow() {
+    CompositionLocalProvider(LocalSettingsDensity provides SettingsDensity(showRowIcons = true)) {
+        Preferences.VOICE_VOLUME.SettingRow()
     }
 }
 

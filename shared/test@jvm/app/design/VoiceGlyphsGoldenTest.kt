@@ -22,6 +22,7 @@ import app.voice.ui.VoiceSensitivityGlyph
 import app.voice.ui.VoiceSpeakGlyph
 import app.voice.ui.VoiceTalkingGlyph
 import app.voice.ui.VoiceVolumeGlyph
+import app.voice.ui.VoiceVolumeRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -40,6 +41,13 @@ class VoiceGlyphsGoldenTest {
             assertEquals(24f, glyph.viewportHeight, glyph.name)
         }
         assertEquals(glyphs.size, glyphs.map { it.name }.toSet().size)
+    }
+
+    @Test
+    fun theVoiceMenuShowsTheVoiceVolumeWithItsValue() {
+        val result = DesignHarness.render("voice-volume-row", 360, heightDp = 120) { VoiceVolumeRow() }
+        assertEquals(listOf("Voice volume", "100 %"), result.textLayouts.map { it.layoutInput.text.text })
+        result.assertAllTextFits()
     }
 
     @Test
