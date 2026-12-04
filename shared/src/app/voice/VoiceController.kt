@@ -228,6 +228,9 @@ class VoiceController(
     // ---- Settings ----
 
     fun setVoiceVolume(percent: Int) { sound.voiceVolume = percent }
+
+    /** The volume of all voices now, in percent. */
+    val voiceVolume: Int get() = sound.voiceVolume
     fun setSensitivity(db: Int) { sound.gateOpenDb = db.toFloat() }
     fun setLowerMovie(on: Boolean) { sound.lowerMovieWhileOthersTalk = on }
 

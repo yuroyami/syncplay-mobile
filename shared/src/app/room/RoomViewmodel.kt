@@ -123,6 +123,9 @@ class RoomViewmodel(
     private val voiceHolder = lazy { if (isSoloMode) null else buildVoice() }
     val voice: RoomVoice? by voiceHolder
 
+    /** [voice] when the room already built it. A setting reads this, so it never starts voice in a closed room. */
+    val voiceIfBuilt: RoomVoice? get() = if (voiceHolder.isInitialized()) voice else null
+
     private fun buildVoice(): RoomVoice? {
         val room = object : VoiceRoom {
             override fun sendControlLine(text: String, stillValid: () -> Boolean) =

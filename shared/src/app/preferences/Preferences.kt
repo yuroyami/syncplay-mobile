@@ -203,7 +203,11 @@ object Preferences {
     val VOICE_VOLUME = Pref("voice_volume", 100) {
         title = { it.voiceSettingVolume }
         icon = VoiceVolumeGlyph
-        extraConfig = PrefExtraConfig.Slider(minValue = 0, maxValue = 200, unit = "%")
+        extraConfig = PrefExtraConfig.Slider(
+            minValue = 0, maxValue = 200, unit = "%",
+            // The voices follow the slider while it moves, before the value is saved.
+            onValueChanged = { v -> roomWeakRef?.get()?.voiceIfBuilt?.controller?.setVoiceVolume(v) },
+        )
     }
 
     /** Lower the movie while others talk. */
