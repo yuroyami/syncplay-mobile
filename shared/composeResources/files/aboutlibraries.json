@@ -417,9 +417,9 @@
         },
         {
             "uniqueId": "androidx.core:core",
-            "artifactVersion": "1.20.0-alpha01",
+            "artifactVersion": "1.20.0-rc01",
             "name": "Core",
-            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0-alpha01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0-rc01",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -429,9 +429,9 @@
         },
         {
             "uniqueId": "androidx.core:core-ktx",
-            "artifactVersion": "1.20.0-alpha01",
+            "artifactVersion": "1.20.0-rc01",
             "name": "Core Kotlin Extensions",
-            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0-alpha01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0-rc01",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -1678,7 +1678,7 @@
         },
         {
             "uniqueId": "dev.chrisbanes.haze:haze",
-            "artifactVersion": "2.1.0",
+            "artifactVersion": "2.2.0",
             "name": "Haze",
             "website": "https://github.com/chrisbanes/haze/",
             "licenses": [
@@ -1693,7 +1693,7 @@
         },
         {
             "uniqueId": "dev.chrisbanes.haze:haze-blur",
-            "artifactVersion": "2.1.0",
+            "artifactVersion": "2.2.0",
             "name": "Haze Blur",
             "website": "https://github.com/chrisbanes/haze/",
             "licenses": [
@@ -1708,7 +1708,7 @@
         },
         {
             "uniqueId": "dev.chrisbanes.haze:haze-glass",
-            "artifactVersion": "2.1.0",
+            "artifactVersion": "2.2.0",
             "name": "Haze Glass",
             "website": "https://github.com/chrisbanes/haze/",
             "licenses": [
@@ -1723,7 +1723,7 @@
         },
         {
             "uniqueId": "dev.chrisbanes.haze:haze-utils",
-            "artifactVersion": "2.1.0",
+            "artifactVersion": "2.2.0",
             "name": "Haze Utils",
             "website": "https://github.com/chrisbanes/haze/",
             "licenses": [
@@ -3349,7 +3349,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-stdlib",
-            "artifactVersion": "2.4.21",
+            "artifactVersion": "2.5.0",
             "name": "Kotlin Stdlib",
             "website": "https://kotlinlang.org/",
             "licenses": [
@@ -3364,7 +3364,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-stdlib-common",
-            "artifactVersion": "2.4.21",
+            "artifactVersion": "2.5.0",
             "name": "Kotlin Stdlib Common",
             "website": "https://kotlinlang.org/",
             "licenses": [
@@ -3379,7 +3379,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
-            "artifactVersion": "2.4.21",
+            "artifactVersion": "2.5.0",
             "name": "Kotlin Stdlib Jdk7",
             "website": "https://kotlinlang.org/",
             "licenses": [
@@ -3391,7 +3391,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
-            "artifactVersion": "2.4.21",
+            "artifactVersion": "2.5.0",
             "name": "Kotlin Stdlib Jdk8",
             "website": "https://kotlinlang.org/",
             "licenses": [

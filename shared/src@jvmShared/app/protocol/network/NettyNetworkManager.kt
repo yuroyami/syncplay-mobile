@@ -121,7 +121,7 @@ class NettyNetworkManager(viewmodel: RoomViewmodel) : NetworkManager(viewmodel) 
              * when a newer attempt has already taken the field: then nothing else owns this group,
              * and it would never be released. */
             if (this.group === group) this.group = null
-            runCatching { group.shutdownGracefully(0L, GROUP_SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+            val _ = runCatching { group.shutdownGracefully(0L, GROUP_SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
             throw e
         }
         channel = connected

@@ -49,7 +49,7 @@ internal object AndroidKiteMediaResolver : KiteMediaResolver {
 
         realPathOf(descriptor.fd)?.let { real ->
             // FFmpeg opens this path itself, so the descriptor is no longer needed.
-            runCatching { descriptor.close() }
+            val _ = runCatching { descriptor.close() }
             return KiteMediaPath(real)
         }
 
@@ -58,7 +58,7 @@ internal object AndroidKiteMediaResolver : KiteMediaResolver {
         return KiteMediaPath(
             uri = "fd:",
             openOptions = mapOf("fd" to descriptor.fd.toString()),
-            releaseAction = { runCatching { descriptor.close() } },
+            releaseAction = { val _ = runCatching { descriptor.close() } },
         )
     }
 }

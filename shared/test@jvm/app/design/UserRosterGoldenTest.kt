@@ -187,7 +187,7 @@ class UserRosterGoldenTest {
         private fun allNodes(): List<SemanticsNode> = scene.semanticsOwners.flatMap { nodes(it.unmergedRootSemanticsNode) }
 
         private fun textLayouts(): List<TextLayoutResult> = buildList {
-            allNodes().forEach { node -> node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) }
+            allNodes().forEach { node -> val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) }
         }
 
         fun labels(): List<String> = textLayouts().map { it.layoutInput.text.text }

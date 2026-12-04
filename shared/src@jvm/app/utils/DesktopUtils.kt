@@ -26,7 +26,7 @@ val desktopAppDataDir: File by lazy {
 
 /** Creates the global DataStore once per process. Call it from main() before any UI. */
 fun initializeDatastore() {
-    runCatching {
+    val _ = runCatching {
         datastore = createDataStore(
             producePath = { File(desktopAppDataDir, SYNKPLAY_PREFS).absolutePath }
         )

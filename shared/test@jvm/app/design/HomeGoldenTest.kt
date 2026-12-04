@@ -92,7 +92,7 @@ class HomeGoldenTest {
     }
 
     private fun collect(node: SemanticsNode, texts: MutableList<TextLayoutResult>, joinKeys: MutableList<Rect>) {
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(texts)
+        val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(texts)
         // The whole key: the clickable node around the label, as laid out, before any clip.
         if (SemanticsActions.OnClick in node.config && readsJoin(node)) joinKeys += Rect(node.positionInRoot, node.size.toSize())
         node.children.forEach { collect(it, texts, joinKeys) }

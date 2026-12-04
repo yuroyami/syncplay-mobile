@@ -48,7 +48,7 @@ fun dataStore(fileName: String): DataStore<Preferences> = createDataStore(
 )
 
 fun initializeDS() {
-    runCatching {
+    val _ = runCatching {
         datastore = dataStore(SYNKPLAY_PREFS)
         // The first read comes from disk. Starting it here, on a background thread, keeps it off
         // the thread that draws the first frame.

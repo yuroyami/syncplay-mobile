@@ -47,7 +47,7 @@ class WebSocketNetworkManager(viewmodel: app.room.RoomViewmodel) : NetworkManage
 
         ws.onopen = { _: Event ->
             // Send what the protocol layer wrote while the WebSocket handshake was in progress.
-            backlog.forEach { line -> runCatching { ws.send(line) } }
+            backlog.forEach { line -> val _ = runCatching { ws.send(line) } }
             backlog.clear()
             opened.complete(Unit)
         }
@@ -103,7 +103,7 @@ class WebSocketNetworkManager(viewmodel: app.room.RoomViewmodel) : NetworkManage
         val ws = socket ?: return
         socket = null
         backlog.clear()
-        runCatching {
+        val _ = runCatching {
             ws.onopen = null
             ws.onmessage = null
             ws.onerror = null

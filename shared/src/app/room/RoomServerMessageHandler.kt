@@ -222,7 +222,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
                 position = ackPos,
                 /* The state just acknowledged from the server. The ACK falls back to
                  * globalPaused only when the inbound playstate has no paused field. */
-                play = !(state.playstate?.paused ?: protocol.globalPaused)
+                play = !(state.playstate.paused ?: protocol.globalPaused)
             )
         } else {
             protocol.sendStateAcknowledgement(

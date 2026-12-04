@@ -539,7 +539,7 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
          * string is "room:password", which an operator pastes into the room field to
          * authenticate on the way in. */
         val operatorJoin = "${data.roomName}:${data.password}"
-        runCatching { platformCallback.copyText(operatorJoin) }
+        val _ = runCatching { platformCallback.copyText(operatorJoin) }
 
         dispatcher.broadcastMessage(
             message = { Localization.strings.roomOnNewcontrolledroom(data.roomName, data.password, data.roomName, operatorJoin) },

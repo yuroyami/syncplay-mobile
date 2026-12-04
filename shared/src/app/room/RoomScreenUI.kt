@@ -660,12 +660,12 @@ private fun RoomHud(
         if (isHUDVisible) {
             if (isKeyboardMode && playerIsReady && !lowerFocused) {
                 awaitFrameTime(150)
-                runCatching { initialFocusRequester.requestFocus() }
+                val _ = runCatching { initialFocusRequester.requestFocus() }
             }
         } else if (!portrait || stageFocused) {
             focusManager.clearFocus(force = true)
             if (isKeyboardMode && hasVideo && playerIsReady) {
-                runCatching { hiddenHudFocus.requestFocus() }
+                val _ = runCatching { hiddenHudFocus.requestFocus() }
             }
         }
     }

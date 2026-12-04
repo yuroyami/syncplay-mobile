@@ -546,7 +546,7 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         core = null
         coreJob?.cancel()
         coreJob = null
-        old?.let { playerScopeIO.launch(coreCalls) { runCatching { it[MpvProperties.Pause] = true } } }
+        old?.let { playerScopeIO.launch(coreCalls) { val _ = runCatching { it[MpvProperties.Pause] = true } } }
         mpvPos = 0L
         mpvCacheEndMs = null
         mpvSeekable = true

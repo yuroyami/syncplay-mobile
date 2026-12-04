@@ -218,7 +218,7 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
 
         withContext(Dispatchers.Main.immediate) {
             exoplayer?.stop()
-            runCatching { loudness?.release() }
+            val _ = runCatching { loudness?.release() }
             loudness = null
             exoplayer?.release()
             exoplayer = null
@@ -270,7 +270,7 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
         val session = exoplayer?.audioSessionId ?: C.AUDIO_SESSION_ID_UNSET
         if (session == C.AUDIO_SESSION_ID_UNSET) return
         val effect = loudness ?: runCatching { LoudnessEnhancer(session) }.getOrNull()?.also { loudness = it } ?: return
-        runCatching {
+        val _ = runCatching {
             effect.setTargetGain((target - 100) * 6)
             effect.enabled = target > 100
         }

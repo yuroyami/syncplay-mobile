@@ -14,7 +14,7 @@ object Theming {
     val flexibleGradient: List<Color>
         @Composable get() = LocalTheme.current.let {
             listOf(
-                it.primaryColor?.let(::Color) ?: NeoSP1,
+                Color(it.primaryColor),
                 it.secondaryColor?.let(::Color) ?: NeoSP2,
                 it.tertiaryColor?.let(::Color) ?: NeoSP3,
             )

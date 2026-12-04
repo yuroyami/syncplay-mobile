@@ -279,7 +279,7 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
 
             extra is PrefExtraConfig.TextField || (value is String && extra == null) -> {
                 val text = value as? String ?: ""
-                val numeric = (extra as? PrefExtraConfig.TextField)?.keyboardType == 1
+                val numeric = extra?.keyboardType == 1
                 OpenRow(title, text.ifBlank { strings.settingsValueNone }, enabled, highlighted, icon, onOpen = { editorOpen.value = true })
                 TextModal(editorOpen, title, summary, text, numeric) { saved -> scope.launch { pref.setAny(saved) } }
             }

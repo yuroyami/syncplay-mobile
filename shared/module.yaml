@@ -145,7 +145,7 @@ settings:
   # The tests use the JUnit 4 API (org.junit.Assume).
   junit: junit-4
   kotlin:
-    freeCompilerArgs: [ -Xexplicit-backing-fields, -Xexpect-actual-classes, -Xcontext-parameters ]
+    freeCompilerArgs: [ -Xexpect-actual-classes ]
     optIns:
       - org.jetbrains.compose.resources.ExperimentalResourceApi
       - androidx.compose.ui.ExperimentalComposeUiApi
@@ -179,6 +179,12 @@ settings@ios:
       - kotlinx.cinterop.BetaInteropApi
       - kotlin.experimental.ExperimentalObjCName
       - kotlin.experimental.ExperimentalNativeApi
+
+settings@wasmJs:
+  kotlin:
+    # The JavaScript interop marker of Kotlin/Wasm, so the js() calls need no @OptIn.
+    optIns:
+      - kotlin.js.ExperimentalWasmJsInterop
 
 plugins:
   app-config:

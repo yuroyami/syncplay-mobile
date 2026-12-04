@@ -158,7 +158,7 @@ class SyncplayActivity : ComponentActivity() {
 
         // Load the localized labels for the two picture-in-picture actions once.
         lifecycleScope.launch {
-            runCatching {
+            val _ = runCatching {
                 pipPauseLabel = Localization.strings.roomPause
                 pipPlayLabel = Localization.strings.roomPlay
             }
@@ -397,7 +397,7 @@ class SyncplayActivity : ComponentActivity() {
      */
     internal fun updatePiPParams() {
         val playing = roomViewmodel?.playerManager?.isNowPlaying?.value == true
-        runCatching {
+        val _ = runCatching {
             setPictureInPictureParams(buildPiPParams(playing))
         }
     }
@@ -516,7 +516,7 @@ class SyncplayActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        runCatching { unregisterReceiver(pipBroadcastReceiver) }
+        val _ = runCatching { unregisterReceiver(pipBroadcastReceiver) }
     }
 
     private companion object {
@@ -597,7 +597,7 @@ class SyncplayActivity : ComponentActivity() {
         // playlist entry still opens after a restart. A provider that refuses throws, and the
         // grant still works for this session.
         if (uri != null) {
-            runCatching {
+            val _ = runCatching {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         }

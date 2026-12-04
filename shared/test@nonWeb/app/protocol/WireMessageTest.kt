@@ -250,7 +250,7 @@ class WireMessageTest {
     @Test
     fun `unknown top-level key throws SerializationException`() {
         try {
-            syncplayJson.decodeFromString(WireMessageDeserializer, """{"Banana":42}""")
+            val _ = syncplayJson.decodeFromString(WireMessageDeserializer, """{"Banana":42}""")
             fail("Expected SerializationException")
         } catch (_: kotlinx.serialization.SerializationException) { /* expected */ }
     }

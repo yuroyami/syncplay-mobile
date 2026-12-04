@@ -239,9 +239,7 @@ private fun String.toEpochDays(): Long {
     val y = parts[0].toInt()
     val m = parts[1].toInt()
     val d = parts[2].toInt()
-    // .toLong() keeps this compiling whether LocalDate.toEpochDays() returns Int or Long
-    // across kotlinx-datetime versions.
-    return LocalDate(y, m, d).toEpochDays().toLong()
+    return LocalDate(y, m, d).toEpochDays()
 }
 
 fun clearLogs() {

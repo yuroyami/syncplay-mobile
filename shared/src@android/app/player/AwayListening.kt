@@ -79,7 +79,7 @@ object AwayListening {
         if (viewmodel != null && viewmodel !== room) return
         releaseLocks()
         if (noisyRegistered) {
-            runCatching { context.unregisterReceiver(noisyReceiver) }
+            val _ = runCatching { context.unregisterReceiver(noisyReceiver) }
             noisyRegistered = false
         }
         // A short loss keeps its request, so the system can hand the focus back while the room is away.

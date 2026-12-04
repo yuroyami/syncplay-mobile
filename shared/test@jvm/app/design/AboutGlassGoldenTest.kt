@@ -103,7 +103,7 @@ class AboutGlassGoldenTest {
     }
 
     private fun collectText(node: SemanticsNode, into: MutableList<TextLayoutResult>) {
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(into)
+        val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(into)
         node.children.forEach { collectText(it, into) }
     }
 

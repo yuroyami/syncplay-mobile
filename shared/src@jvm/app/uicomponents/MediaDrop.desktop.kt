@@ -39,5 +39,5 @@ private fun fileAt(uri: String): DroppedItem.File? {
 @OptIn(ExperimentalComposeUiApi::class)
 internal actual fun DragAndDropEvent.keepSourceFile() {
     val drop = nativeEvent as? DropTargetDropEvent ?: return
-    if (drop.sourceActions and DnDConstants.ACTION_COPY != 0) runCatching { drop.acceptDrop(DnDConstants.ACTION_COPY) }
+    if (drop.sourceActions and DnDConstants.ACTION_COPY != 0) { val _ = runCatching { drop.acceptDrop(DnDConstants.ACTION_COPY) } }
 }

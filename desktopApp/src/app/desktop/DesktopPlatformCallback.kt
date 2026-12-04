@@ -64,7 +64,7 @@ object DesktopPlatformCallback : PlatformCallback {
     }
 
     override fun copyText(text: String) {
-        runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
+        val _ = runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
     }
 
     override fun shareText(text: String) = copyText(text)
