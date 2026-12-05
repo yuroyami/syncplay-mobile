@@ -817,6 +817,7 @@
     <string name="room_command_arg_seek">eine Zeit wie 1:23:45 oder +30</string>
     <!-- Voice chat -->
     <string name="voice_consent_title">Sprachchat</string>
+    <string name="voice_consent_experimental">Der Sprachchat ist experimentell. Er funktioniert vielleicht nicht in jedem Netzwerk und kann sich in späteren Versionen ändern.</string>
     <string name="voice_consent_body">Der Sprachchat verbindet die Apps dieses Raums direkt. Solange dein Sprachchat an ist, kann jeder in diesem Raum deine IP-Adresse herausfinden, auch Nutzer von Syncplay PC. Ein Server zur Adresssuche sieht sie ebenfalls.</string>
     <string name="voice_consent_yes">Sprachchat einschalten</string>
     <string name="voice_consent_no">Nicht jetzt</string>

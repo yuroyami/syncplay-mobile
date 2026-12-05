@@ -819,6 +819,7 @@
     <string name="room_command_arg_seek">وقتًا مثل 1:23:45 أو +30</string>
     <!-- Voice chat -->
     <string name="voice_consent_title">الدردشة الصوتية</string>
+    <string name="voice_consent_experimental">الدردشة الصوتية ميزة تجريبية. قد لا تعمل على كل الشبكات، وقد تتغير في الإصدارات القادمة.</string>
     <string name="voice_consent_body">تربط الدردشة الصوتية تطبيقات هذه الغرفة مباشرةً. ما دامت الدردشة الصوتية مفعّلة لديك، يستطيع كل من في هذه الغرفة معرفة عنوان IP الخاص بك، ومنهم مستخدمو Syncplay PC. ويراه أيضًا خادم البحث عن العنوان.</string>
     <string name="voice_consent_yes">تشغيل الدردشة الصوتية</string>
     <string name="voice_consent_no">ليس الآن</string>

@@ -821,6 +821,7 @@
     <string name="room_command_arg_seek">времени вида 1:23:45 или +30</string>
     <!-- Voice chat -->
     <string name="voice_consent_title">Голосовой чат</string>
+    <string name="voice_consent_experimental">Голосовой чат экспериментальный. Он может работать не во всех сетях и может измениться в следующих версиях.</string>
     <string name="voice_consent_body">Голосовой чат соединяет приложения этой комнаты напрямую. Пока ваш голосовой чат включён, любой в этой комнате может узнать ваш IP-адрес, включая пользователей Syncplay PC. Сервер определения адреса тоже его видит.</string>
     <string name="voice_consent_yes">Включить голосовой чат</string>
     <string name="voice_consent_no">Не сейчас</string>

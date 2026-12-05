@@ -155,7 +155,7 @@ object Preferences {
     /** The answer to the voice consent card: "yes", "no", or empty before the first room asked. */
     val VOICE_CONSENT = Pref("voice_consent", "") {
         title = { it.voiceSettingAllowed }
-        summary = { it.voiceConsentBody }
+        summary = { "${it.voiceConsentExperimental} ${it.voiceConsentBody}" }
         icon = VoiceChatGlyph
         extraConfig = PrefExtraConfig.MultiChoice(
             entries = { linkedMapOf(strings.voiceSettingAllowedOn to "yes", strings.voiceSettingAllowedOff to "no") },

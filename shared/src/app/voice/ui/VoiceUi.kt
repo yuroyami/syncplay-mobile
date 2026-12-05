@@ -124,6 +124,8 @@ fun VoiceHost() {
             })
         },
     ) {
+        // The warning comes first, so the user reads it before the privacy note.
+        Text(strings.voiceConsentExperimental, modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gap))
         Text(strings.voiceConsentBody, modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gap))
     }
 }

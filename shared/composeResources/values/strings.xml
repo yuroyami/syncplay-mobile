@@ -979,6 +979,7 @@
     <string name="room_command_arg_seek">a time like 1:23:45, or +30</string>
     <!-- Voice chat -->
     <string name="voice_consent_title">Voice chat</string>
+    <string name="voice_consent_experimental">Voice chat is experimental. It may not work on every network, and it can change in later versions.</string>
     <string name="voice_consent_body">Voice connects the apps of this room directly. While your voice is on, everyone in this room can find out your IP address, Syncplay PC users included. An address lookup server also sees it.</string>
     <string name="voice_consent_yes">Turn on voice</string>
     <string name="voice_consent_no">Not now</string>

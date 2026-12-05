@@ -809,6 +809,7 @@
     <string name="room_command_arg_seek">类似 1:23:45 或 +30 的时间</string>
     <!-- Voice chat -->
     <string name="voice_consent_title">语音聊天</string>
+    <string name="voice_consent_experimental">语音聊天是实验性功能。它可能无法在所有网络上使用，并可能在以后的版本中改变。</string>
     <string name="voice_consent_body">语音聊天会让本房间的应用直接相连。在你的语音聊天开启期间，本房间里的每个人都能得知你的 IP 地址，包括 Syncplay PC 用户。地址查询服务器也会看到它。</string>
     <string name="voice_consent_yes">开启语音聊天</string>
     <string name="voice_consent_no">暂不</string>

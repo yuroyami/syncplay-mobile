@@ -821,6 +821,7 @@
     <string name="room_command_arg_seek">un tiempo como 1:23:45 o +30</string>
     <!-- Voice chat -->
     <string name="voice_consent_title">Chat de voz</string>
+    <string name="voice_consent_experimental">El chat de voz es experimental. Puede que no funcione en todas las redes y puede cambiar en versiones futuras.</string>
     <string name="voice_consent_body">El chat de voz conecta directamente las aplicaciones de esta sala. Mientras tu chat de voz esté activado, todos en esta sala pueden averiguar tu dirección IP, incluidos los usuarios de Syncplay PC. Un servidor de búsqueda de direcciones también la ve.</string>
     <string name="voice_consent_yes">Activar el chat de voz</string>
     <string name="voice_consent_no">Ahora no</string>

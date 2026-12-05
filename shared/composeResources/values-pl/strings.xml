@@ -830,6 +830,7 @@
     <string name="room_command_arg_seek">czasu w formacie 1:23:45 lub +30</string>
     <!-- Voice chat -->
     <string name="voice_consent_title">Czat głosowy</string>
+    <string name="voice_consent_experimental">Czat głosowy jest eksperymentalny. Może nie działać w każdej sieci i może się zmienić w kolejnych wersjach.</string>
     <string name="voice_consent_body">Czat głosowy łączy aplikacje w tym pokoju bezpośrednio. Gdy twój czat głosowy jest włączony, każdy w tym pokoju może poznać twój adres IP, także użytkownicy Syncplay PC. Serwer wyszukiwania adresu też go widzi.</string>
     <string name="voice_consent_yes">Włącz czat głosowy</string>
     <string name="voice_consent_no">Nie teraz</string>
