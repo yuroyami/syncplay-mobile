@@ -2,7 +2,7 @@
 
 Written for people who use the app. The full engineering history is in the commit log.
 
-## 0.27.1
+## 0.28.0
 
 - When you join the same room again, the room opens with the cards and panels that you left open, such as the shared playlist or the room settings. The app remembers the last room only, and keeps it when the app restarts. Any other room opens with the user info card, as before. This needs "Remember joining info" to be on.
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
