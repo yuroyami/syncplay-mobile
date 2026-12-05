@@ -1961,6 +1961,63 @@
             ]
         },
         {
+            "uniqueId": "io.github.yuroyami:kiteaudio-codec",
+            "artifactVersion": "0.4.0",
+            "name": "KiteAudio Codec",
+            "website": "https://github.com/yuroyami/KiteAudio",
+            "licenses": [
+                "Apache-2.0",
+                "BSD-3-Clause"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:kiteaudio-core",
+            "artifactVersion": "0.4.0",
+            "name": "KiteAudio Core",
+            "website": "https://github.com/yuroyami/KiteAudio",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:kiteaudio-input",
+            "artifactVersion": "0.4.0",
+            "name": "KiteAudio Input",
+            "website": "https://github.com/yuroyami/KiteAudio",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:kiteaudio-output",
+            "artifactVersion": "0.4.0",
+            "name": "KiteAudio Output",
+            "website": "https://github.com/yuroyami/KiteAudio",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata"
+            ]
+        },
+        {
             "uniqueId": "io.github.yuroyami:kiteffmpeg",
             "artifactVersion": "0.6.0",
             "name": "KiteFFmpeg",
