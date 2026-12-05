@@ -100,6 +100,8 @@ class SyncplayActivity : ComponentActivity() {
 
         /** Transparent system bars and an edge-to-edge layout. */
         applyActivityUiProperties()
+        /* Xiaomi and some other phones recolor an app in dark mode. The app has its own dark themes. */
+        if (Build.VERSION.SDK_INT >= 29) window.decorView.isForceDarkAllowed = false
         maskHiddenSystemBars()
         reportTopCutouts()
 

@@ -632,8 +632,9 @@ build:
 - The native libraries go into the APK as the dependencies ship them. The Android Gradle plugin
   strips them only when its default NDK is installed. So the script takes them from the build
   before that step.
-- R8 keeps the original names (`-dontobfuscate` in `androidApp/proguard-rules.pro`). Then a
-  difference between two builds shows the name of the class that changed.
+- R8 keeps the original names in this APK. `scripts/android_release.py` adds `-dontobfuscate` to
+  `androidApp/proguard-rules.pro` for the exoOnly build only. Then a difference between two builds
+  shows the name of the class that changed. The full APK and the AAB are obfuscated.
 
 To test a change to the build, build the APK in two clean clones in two different folders, and
 compare the two files.

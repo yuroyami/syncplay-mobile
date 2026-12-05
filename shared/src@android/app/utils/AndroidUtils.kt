@@ -8,8 +8,6 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -137,18 +135,14 @@ fun ComponentActivity.showSystemUI(useDeprecated: Boolean = false) {
     }
 }
 
-@Suppress("DEPRECATION")
+/**
+ * Keeps the screen on and lets the app draw behind the system bars. The clear bars and the cutout
+ * mode come from the theme (Theme.Synkplay in androidApp/res), not from the deprecated window calls.
+ */
 fun ComponentActivity.applyActivityUiProperties() {
-    window.attributes = window.attributes.apply {
-        flags = flags and WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS.inv()
-    }
-    window.statusBarColor = Color.Transparent.toArgb()
-    window.navigationBarColor = Color.Transparent.toArgb()
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-    }
-
+    // hideSystemUI(useDeprecated = true) sets this flag, and it puts a scrim behind the status bar.
+    @Suppress("DEPRECATION")
+    window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     WindowCompat.setDecorFitsSystemWindows(window, false)
 }

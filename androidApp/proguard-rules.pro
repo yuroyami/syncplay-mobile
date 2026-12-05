@@ -1,10 +1,16 @@
 # =============================================================================
-# R8 shrinks and optimizes the code, but keeps the original names. IzzyOnDroid
-# rebuilds the ExoPlayer-only APK and compares it with the published file, and
-# a difference in readable names is easy to trace (issue #166). The app is open
-# source, so short names hide nothing.
+# R8 shrinks, optimizes and obfuscates the code, because Google Play asks for
+# an obfuscated app. A stack trace from the full APK or the AAB needs the R8
+# mapping of that build: the release workflow sends it to Google Play and
+# attaches it to the GitHub release. The line numbers stay in stack traces.
+#
+# The ExoPlayer-only APK keeps the original names. scripts/android_release.py
+# adds -dontobfuscate to its build. IzzyOnDroid rebuilds that APK and compares
+# it with the published file, and a difference in readable names is easy to
+# trace (issue #166).
 # =============================================================================
--dontobfuscate
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
 # =============================================================================
 # NewPipe Extractor pulls in Mozilla Rhino to run the YouTube cipher script.

@@ -597,6 +597,8 @@ jobs:
           packageName: com.yuroyami.syncplay
           releaseFiles: aab/*.aab
           debugSymbols: symbols/native-debug-symbols.zip
+          # Play shows readable crash reports with the R8 mapping of the build.
+          mappingFile: symbols/mapping.txt
           # An input, not a fixed track: the README says Play carries the same build as GitHub.
           track: ${{ inputs.play_track }}
           status: completed
@@ -638,6 +640,9 @@ jobs:
           mkdir -p release-files
           cp artifacts/android-full-apks/*.apk release-files/
           cp artifacts/android-exo-apk/*.apk release-files/
+          # The full APK is obfuscated. Its stack traces need this file, and the workflow
+          # artifacts expire.
+          cp artifacts/android-symbols/mapping.txt "release-files/synkplay-${VERSION}-full-mapping.txt"
           cp artifacts/ios-ipa/*.ipa release-files/
           cp artifacts/desktop-macos/*.dmg release-files/ 2>/dev/null || echo "no macOS installer"
           cp artifacts/desktop-windows/*.msi release-files/ 2>/dev/null || echo "no Windows installer"

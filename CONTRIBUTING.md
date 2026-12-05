@@ -818,8 +818,11 @@ string through them.
 - The ExoPlayer-only APK takes its native libraries from the merged libraries of the release
   build, before the Android Gradle plugin strips them. The plugin strips only when its default NDK
   is installed, so a stripped copy makes the APK depend on the NDK of the machine (#166).
-- Keep `-dontobfuscate` in `androidApp/proguard-rules.pro`. R8 still shrinks the code, and a
-  difference in a rebuilt APK then names the class that changed.
+- Keep the `-dontobfuscate` line that `scripts/android_release.py` adds to the ExoPlayer-only
+  build. A difference in a rebuilt APK then names the class that changed (#166).
+- The full APK and the AAB are obfuscated, because Google Play asks for it. A stack trace from them
+  needs the R8 mapping of that release, `synkplay-<version>-full-mapping.txt` on the GitHub
+  release. Run `retrace <mapping> <trace>` from the Android command-line tools to read the trace.
 - Do not set `android:extractNativeLibs` in `AndroidManifest.xml`. The Android Gradle plugin of the
   toolchain fails the build on it.
 - The ExoPlayer DASH, HLS and RTSP modules have no imports and are not dead code. ExoPlayer loads

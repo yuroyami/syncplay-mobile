@@ -59,6 +59,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import apk_api_check  # noqa: E402
 OUTPUT = ROOT / "AndroidAppOutput"
 APP_MODULE = ROOT / "androidApp" / "module.yaml"
+R8_RULES = ROOT / "androidApp" / "proguard-rules.pro"
 KEYSTORE_PROPERTIES = ROOT / "keystore.properties"
 
 FULL_APPLICATION_ID = "com.yuroyami.syncplay"
@@ -544,12 +545,16 @@ def build_full(version: str, args) -> list[Path]:
 
 def build_exo_only(version: str, args) -> list[Path]:
     original = APP_MODULE.read_text(encoding="utf-8")
+    original_rules = R8_RULES.read_text(encoding="utf-8")
     line = f"    applicationId: {FULL_APPLICATION_ID}\n"
     if original.count(line) != 1:
         sys.exit(f"android_release: androidApp/module.yaml must have exactly one line `{line.strip()}`")
     try:
         # The exoOnly app has its own application ID, and KiteBuildConfig.EXOPLAYER_ONLY is true.
         APP_MODULE.write_text(original.replace(line, f"    applicationId: {EXO_APPLICATION_ID}\n"), encoding="utf-8")
+        # Others rebuild this APK and compare it with the published file. Readable names show
+        # which class differs (#166).
+        R8_RULES.write_text(original_rules + "\n-dontobfuscate\n", encoding="utf-8")
         kotlin("build", "-m", "androidApp", "-p", "android", "-v", "release", env={"SYNKPLAY_EXO_ONLY": "true"})
         apk = only_file(f"{RELEASE_BUILD}/*.apk")
         mapping = only_file(f"{RELEASE_BUILD}/**/outputs/mapping/release/mapping.txt")
@@ -560,6 +565,7 @@ def build_exo_only(version: str, args) -> list[Path]:
         rewrite_apk(apk, out_apk, strip_libraries)
     finally:
         APP_MODULE.write_text(original, encoding="utf-8")
+        R8_RULES.write_text(original_rules, encoding="utf-8")
     check_exo_only(out_apk)
     check_api_level(out_apk, mapping, args.allow_unverified)
     verify(out_apk, version, EXO_APPLICATION_ID, args.allow_unverified)
