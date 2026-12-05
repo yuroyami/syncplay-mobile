@@ -1,6 +1,5 @@
 package app.room
 
-import app.voice.lab.VoiceLabHost
 import app.voice.ui.VoiceHost
 import app.voice.ui.VoiceTalkOverlay
 import app.voice.ui.voiceKeyEvent
@@ -317,7 +316,6 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
 
         LeaveRoomAsk(viewmodel)
         ManagedRoomModal()
-        VoiceLabHost()
         VoiceHost()
         UntrustedUrlAsk(viewmodel)
         CertificateAsk(viewmodel)

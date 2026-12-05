@@ -92,8 +92,6 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     val visibleHUD = MutableStateFlow(true)
     /** Whether the managed room dialog is open. The user picks create or identify inside it. */
     val managedRoom = MutableStateFlow(false)
-    /** Whether the voice lab is open. It lives here, so the lab stays open while the HUD hides. */
-    val voiceLab = MutableStateFlow(false)
 
     /** True while the voice consent card shows because the user asked for voice before saying yes. */
     val voiceConsent = MutableStateFlow(false)

@@ -2,7 +2,6 @@ package app.room.ui.bottombar
 
 import app.voice.ui.VoiceKey
 import app.voice.ui.VoicePageRow
-import app.voice.ui.VoiceSpeakGlyph
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -72,8 +71,6 @@ import app.uicomponents.LocalIsTelevision
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import app.uicomponents.controls.GlyphButton
-import app.utils.Platform
-import app.utils.platform
 import app.uicomponents.controls.SecondaryAction
 import app.uicomponents.frames.Modal
 import app.uicomponents.frames.ModalSize
@@ -154,10 +151,6 @@ private class ControlActions(
 
     /* The gesture switches are here, not in settings, so they can change during playback. */
     fun gestures() = ui.toggleGestures()
-
-    fun voiceLab() {
-        ui.voiceLab.value = true
-    }
 
     fun tracks() {
         if (ui.tabCardTracks.value) {
@@ -250,11 +243,6 @@ fun RoomControlPanelCard(modifier: Modifier) {
 
         // Voice chat. The key draws nothing where the room has no voice.
         VoiceKey()
-
-        // A test tool of the voice branch. The web app has no microphone path for it.
-        if (platform != Platform.Web) {
-            GlyphButton(VoiceSpeakGlyph, name = VOICE_LAB, size = Space.glyphLarge, onClick = actions::voiceLab)
-        }
     }
 
     UndoSeekAsk(actions)
@@ -292,7 +280,6 @@ fun RoomControlsPage(modifier: Modifier, shape: Shape) {
         }
         PageRow(Icons.Filled.TouchApp, strings.roomGesturesPanelTitle, opens = true, onClick = actions::gestures)
         VoicePageRow { icon, name, value, onClick -> PageRow(icon, name, value = value, opens = true, onClick = onClick) }
-        if (platform != Platform.Web) PageRow(VoiceSpeakGlyph, VOICE_LAB, opens = true, onClick = actions::voiceLab)
         if (viewmodel.player.supportsChapters && chapters.isNotEmpty()) {
             PageRow(Icons.Filled.FormatListNumbered, strings.roomChapters, value = chapters.size.toString(), opens = true) {
                 showChapters = true
@@ -302,9 +289,6 @@ fun RoomControlsPage(modifier: Modifier, shape: Shape) {
     UndoSeekAsk(actions)
     ChaptersModal(open = showChapters, onDismiss = { showChapters = false })
 }
-
-/** The voice lab is a test tool that never ships, so its name is not in the translation files. */
-private const val VOICE_LAB = "Voice lab"
 
 /** The undo icon in a normal 48dp key, with the return time as a small badge under it. */
 @Composable
