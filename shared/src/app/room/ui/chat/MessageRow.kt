@@ -1,6 +1,12 @@
 package app.room.ui.chat
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import app.theme.Motion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
@@ -86,6 +92,7 @@ data class MessageStyle(
     val fontSizePreference: Int,
     val outline: Dp?,
     val shadow: Boolean,
+    /** Whether a tap on a line shows its time. */
     val showTime: Boolean,
     /** The dark shape behind each line, only as wide as its text, or null for none. */
     val plate: Color? = null,
@@ -120,6 +127,12 @@ internal fun overVideoStyle(fontSize: Int, outlineSteps: Int, shadow: Boolean, p
 }
 
 private const val GROUP_WINDOW_MS = 60_000L
+
+/** The time of a tapped line is this dim, so it never competes with the message. */
+private const val TIME_ALPHA = 0.7f
+
+/** The smallest font size of the time of a tapped line, in sp. */
+private const val MIN_TIME_SIZE = 6
 
 /** Whether [message] continues the group of [previous]: the same person, within a minute. Such a line drops the repeated name. */
 internal fun grouped(message: Message, previous: Message?): Boolean =
@@ -200,8 +213,8 @@ internal fun chatBands(messages: List<Message>): List<Color> {
  * margin at the top and the bottom of its group, and at both sides. [next] tells the line whether
  * it ends its group.
  *
- * The time sits in a column at the end only when the time switch is on and more than a minute
- * passed since the line above. The spoken description always has the name and the time.
+ * A tap shows the time of the line, small and dim, above its start. A second tap hides it. The
+ * spoken description always has the name and the time.
  */
 @Composable
 fun MessageRow(
@@ -221,9 +234,8 @@ fun MessageRow(
 ) {
     val viewmodel = LocalRoomViewmodel.current
     val copied = strings.roomChatCopied
-    val sinceMs = if (previous == null) Long.MAX_VALUE else message.epochMs - previous.epochMs
     val grouped = grouped(message, previous)
-    val showTime = style.showTime && sinceMs > GROUP_WINDOW_MS
+    var timeShown by remember(message.id) { mutableStateOf(false) }
     val body = chatBody(style)
     val name = Type.value.copy(fontSize = (style.fontSize - 1).coerceAtLeast(5).sp)
     val spoken = listOfNotNull(message.sender, message.timestamp, message.content).joinToString(", ")
@@ -245,7 +257,7 @@ fun MessageRow(
      * change on the line. */
     val source = remember { MutableInteractionSource() }
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .then(if (band != null) Modifier.background(band) else Modifier)
@@ -260,7 +272,7 @@ fun MessageRow(
             .combinedClickable(
                 interactionSource = source,
                 indication = null,
-                onClick = {},
+                onClick = { if (style.showTime && !onlyName) timeShown = !timeShown },
                 onLongClick = {
                     if (showsImage) {
                         menuOpen = true
@@ -275,13 +287,28 @@ fun MessageRow(
                 // Only the newest line is a live region, so a screen reader hears each new message once.
                 if (announce) liveRegion = LiveRegionMode.Polite
             },
-        verticalAlignment = Alignment.Top,
     ) {
+        AnimatedVisibility(
+            visible = timeShown && !onlyName,
+            enter = fadeIn(Motion.quick()) + expandVertically(Motion.quick()),
+            exit = fadeOut(Motion.quick()) + shrinkVertically(Motion.quick()),
+        ) {
+            OutlinedText(
+                // The whole string: a 12-hour clock reads "9:05 PM".
+                text = AnnotatedString(message.timestamp),
+                style = Type.value.copy(fontSize = (style.fontSize - 3).coerceAtLeast(MIN_TIME_SIZE).sp),
+                color = chatPalette.timeColor(style.overVideo).copy(alpha = TIME_ALPHA),
+                outline = style.outline,
+                shadow = style.shadow,
+                maxLines = 1,
+                modifier = Modifier.padding(start = DashWidth + DashGap),
+            )
+        }
         if (sender == null) {
-            EventLine(message, chatPalette, style, Modifier.weight(1f))
+            EventLine(message, chatPalette, style)
         } else {
             // The inner column is as wide as its text, so a plate ends where the text ends.
-            Box(Modifier.weight(1f)) {
+            Box {
                 Column(Modifier.plate(style.plate.takeUnless { onlyName }).padding(start = DashWidth + DashGap)) {
                     if (!grouped) {
                         OutlinedText(
@@ -334,19 +361,6 @@ fun MessageRow(
                     }
                 }
             }
-        }
-        if (showTime) {
-            OutlinedText(
-                modifier = Modifier.padding(start = Space.gap, top = 2.dp).then(if (onlyName) Modifier.alpha(0f) else Modifier),
-                // The whole string, not the first five characters: a 12-hour clock reads "9:05 PM",
-                // and a cut at five would show "9:05" for every afternoon message.
-                text = AnnotatedString(message.timestamp),
-                style = Type.value,
-                color = chatPalette.timeColor(style.overVideo),
-                outline = style.outline,
-                shadow = style.shadow,
-                maxLines = 1,
-            )
         }
     }
 }

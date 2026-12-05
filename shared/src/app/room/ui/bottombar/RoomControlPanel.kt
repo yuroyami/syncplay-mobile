@@ -1,7 +1,5 @@
 package app.room.ui.bottombar
 
-import app.voice.ui.VoiceKey
-import app.voice.ui.VoicePageRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -241,8 +239,6 @@ fun RoomControlPanelCard(modifier: Modifier) {
 
         GlyphButton(Icons.Filled.Subtitles, name = strings.roomTracks, size = Space.glyphLarge, onClick = actions::tracks)
 
-        // Voice chat. The key draws nothing where the room has no voice.
-        VoiceKey()
     }
 
     UndoSeekAsk(actions)
@@ -279,7 +275,6 @@ fun RoomControlsPage(modifier: Modifier, shape: Shape) {
             PageRow(Icons.Filled.AspectRatio, strings.roomAspectRatio, onClick = actions::aspectRatio)
         }
         PageRow(Icons.Filled.TouchApp, strings.roomGesturesPanelTitle, opens = true, onClick = actions::gestures)
-        VoicePageRow { icon, name, value, onClick -> PageRow(icon, name, value = value, opens = true, onClick = onClick) }
         if (viewmodel.player.supportsChapters && chapters.isNotEmpty()) {
             PageRow(Icons.Filled.FormatListNumbered, strings.roomChapters, value = chapters.size.toString(), opens = true) {
                 showChapters = true

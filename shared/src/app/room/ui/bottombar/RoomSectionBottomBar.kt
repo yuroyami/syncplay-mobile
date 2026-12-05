@@ -39,9 +39,10 @@ import app.room.RoomOrientation
 import app.theme.Space
 import app.uicomponents.controls.GlyphButton
 import app.utils.platformCallback
+import app.voice.ui.VoiceKey
 import kotlinx.coroutines.launch
 
-/** The bottom bar of the landscape room: the Ready toggle, the seek bar and its keys. */
+/** The bottom bar of the landscape room: the Ready toggle, the seek bar and its keys, with the voice key. */
 @Composable
 fun RoomBottomBarSection(modifier: Modifier) {
     val viewmodel = LocalRoomViewmodel.current
@@ -65,6 +66,9 @@ fun RoomBottomBarSection(modifier: Modifier) {
 
             // The view key ends the seek bar, as in the portrait stage, before the room keys (#249).
             if (platformCallback.showsRoomViewKey) CoveredByAddCard(covered = !hasVideo && addCardOpen) { RoomFullScreenKey(tall = false) }
+
+            // Voice chat does not need a video, so its key shows in an empty room too.
+            VoiceKey()
 
             if (hasVideo) RoomControlPanelButton(modifier = Modifier)
 

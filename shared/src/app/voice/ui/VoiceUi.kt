@@ -228,17 +228,6 @@ fun VoiceKey(size: Dp = Space.glyphLarge) {
     VoiceMenu(open = menu, onDismiss = { menu = false })
 }
 
-/** A row for the Controls page: the voice key with its name. A tap opens the voice menu. */
-@Composable
-fun VoicePageRow(row: @Composable (icon: ImageVector, name: String, value: String, onClick: () -> Unit) -> Unit) {
-    val viewmodel = LocalRoomViewmodel.current
-    val voice = viewmodel.voice ?: return
-    val mode by voice.controller.mode.collectAsState()
-    var menu by remember { mutableStateOf(false) }
-    row(modeIcon(mode), strings.voiceKey, modeName(strings, mode)) { menu = true }
-    VoiceMenu(open = menu, onDismiss = { menu = false })
-}
-
 /**
  * Turns voice to [next]. Without consent it shows the consent card instead. Speak asks for the
  * microphone first. After a no, the mode stays hear and a note says where to allow it.

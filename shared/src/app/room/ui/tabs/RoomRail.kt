@@ -89,6 +89,7 @@ import app.room.RoomUiStateManager
 import app.i18n.Localization
 import app.utils.platformCallback
 import app.uicomponents.controls.touchTarget
+import app.voice.ui.VoiceKey
 
 /** One cell. A value: an unchanged cell compares equal, so Compose skips it on a recomposition. */
 private data class RailCell(val icon: ImageVector, val name: String, val active: Boolean = false, val onClick: () -> Unit)
@@ -127,6 +128,7 @@ private class RailClicks(ui: RoomUiStateManager, viewmodel: RoomViewmodel) {
 /**
  * The tab row of the portrait room, under the video: the Ready toggle, then one tab for each page.
  * The tabs open the people list, the shared playlist, the in-room preferences and the More page.
+ * The voice key ends the row.
  * They show under the same conditions as the rail cells, and they take the look of a rail cell.
  * The add media page opens from the add key at the end of the seek row ([PortraitAddKey]).
  */
@@ -174,6 +176,8 @@ fun RoomTabRow(modifier: Modifier = Modifier) {
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             tabs.forEachIndexed { index, cell -> RailCell(cell, horizontal = true, focusRequester = railFocus.takeIf { index == focusTab }) }
+            // Voice chat does not need a video, so its key shows in an empty room too.
+            VoiceKey(size = Space.glyph)
         }
     }
 }

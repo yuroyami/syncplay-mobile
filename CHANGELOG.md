@@ -5,6 +5,7 @@ Written for people who use the app. The full engineering history is in the commi
 ## 0.28.0
 
 - Voice chat, which is experimental: up to five people in a room can now talk to each other while they watch. Only Synkplay 0.28.0 and later can join voice chat, so Syncplay PC users cannot. On most servers, Syncplay PC users in the room see short setup lines in chat when someone turns on voice.
+- Chat messages no longer show their time at the end of the line. Tap a message to see its time, and tap it again to hide it. A long press still copies the message.
 - When you join the same room again, the room opens with the cards and panels that you left open, such as the shared playlist or the room settings. The app remembers the last room only, and keeps it when the app restarts. Any other room opens with the user info card, as before. This needs "Remember joining info" to be on.
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
 - KitePlayer: the app no longer crashes when a play, pause or seek reaches the player after it has closed.
