@@ -373,7 +373,7 @@ class ServerProtocolFlowTest {
     }
 
     @Test
-    fun `a voice message reaches only the voice clients of the room, the sender included`(): Unit = runBlocking {
+    fun `a voice message reaches only the voice clients of the room including the sender`(): Unit = runBlocking {
         val srv = server()
         val alice = TestClient(srv)
         val bob = TestClient(srv)
