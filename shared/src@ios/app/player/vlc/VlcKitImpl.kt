@@ -335,7 +335,7 @@ class VlcKitImpl(viewmodel: RoomViewmodel): PlayerImpl(viewmodel, VlcKitEngine) 
                 // wrapper forwards addSubview and bounds to the real UIView.
                 val drawable = VlcDrawable(view, this@VlcKitImpl).apply {
                     onPipStateChanged = { isStarted ->
-                        viewmodel.uiState.hasEnteredPipMode.value = isStarted
+                        viewmodel.uiState.pictureInPictureChanged(isStarted)
                         // When PiP stops (the user closes the PiP window, or the app calls
                         // stopPictureInPicture), VLCKit does not always give the render surface
                         // back to the drawable's containerView. The app then shows an empty

@@ -1,5 +1,6 @@
 package app.voice.ui
 
+import app.room.collectPipFillsWindow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -92,8 +93,9 @@ fun VoiceHost() {
     val consent by Preferences.VOICE_CONSENT.watchPref()
     val scope = rememberCoroutineScope()
 
-    // Leaving the screen or picture-in-picture closes the microphone and drops speak to hear.
-    val pictureInPicture by viewmodel.uiState.hasEnteredPipMode.collectAsState()
+    // Leaving the screen or picture-in-picture closes the microphone and drops speak to hear. A
+    // small window that floats over the app (iOS) leaves the room on screen.
+    val pictureInPicture = viewmodel.uiState.collectPipFillsWindow()
     val onScreen by viewmodel.uiState.onScreen.collectAsState()
     LaunchedEffect(pictureInPicture, onScreen) {
         if (pictureInPicture || !onScreen) voice.controller.leaveScreen()

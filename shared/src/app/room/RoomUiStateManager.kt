@@ -89,6 +89,16 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     }
 
     val hasEnteredPipMode = MutableStateFlow(false)
+
+    /**
+     * An engine's picture-in-picture window opened ([active]) or closed. A window that closes while
+     * the app is in the background takes the room off screen. The stop call of the app skipped the
+     * room while the window was open, so the hold or the background sound starts here.
+     */
+    fun pictureInPictureChanged(active: Boolean) {
+        hasEnteredPipMode.value = active
+        if (!active && platformCallback.appInBackground) onLifecycleStop()
+    }
     val visibleHUD = MutableStateFlow(true)
     /** Whether the managed room dialog is open. The user picks create or identify inside it. */
     val managedRoom = MutableStateFlow(false)
@@ -155,9 +165,6 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     fun triggerHaptic() {
         app.utils.platformCallback.performHapticFeedback()
     }
-
-    /** True while the user has navigated away for file picking. */
-    var wentForFilePick = false
 
     private val sidePanels
         get() = listOf(tabCardUserInfo, tabCardSharedPlaylist, tabCardRoomPreferences, tabCardTracks, tabCardGestures, tabCardSeekTo, tabCardAddMedia)
@@ -492,7 +499,6 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
         // First, so the last room keeps the panels the user left open, not this reset.
         memoryJob?.cancel()
         memoryJob = null
-        wentForFilePick = false
         hasEnteredPipMode.value = false
         visibleHUD.value = true
         gifPanelVisible.value = false

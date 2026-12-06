@@ -193,12 +193,14 @@ fun RoomMorePage(modifier: Modifier, shape: Shape) {
     val ui = LocalRoomUiState.current
     val solo = viewmodel.isSoloMode
     val playerIsReady by viewmodel.playerManager.isPlayerReady.collectAsState()
+    // The small window has nothing to show without a video.
+    val hasVideo by viewmodel.hasVideo.collectAsState()
     val managedRooms by viewmodel.protocol.supportsManagedRooms.collectAsState()
 
     val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel) }
     val rows = buildList {
         add(RailCell(Icons.Filled.Lock, strings.roomLock, onClick = clicks.lock))
-        if (playerIsReady && viewmodel.player.supportsPictureInPicture && platformCallback.supportsPictureInPicture) {
+        if (playerIsReady && hasVideo && viewmodel.player.supportsPictureInPicture && platformCallback.supportsPictureInPicture) {
             add(RailCell(Icons.Filled.PictureInPicture, strings.roomOverflowPip, onClick = clicks.pip))
         }
         if (!solo) add(RailCell(Icons.Filled.Share, strings.roomShareInvite, onClick = clicks.share))
@@ -262,6 +264,7 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
     val ui = LocalRoomUiState.current
     val solo = viewmodel.isSoloMode
     val playerIsReady by viewmodel.playerManager.isPlayerReady.collectAsState()
+    val hasVideo by viewmodel.hasVideo.collectAsState()
 
     val stateUserInfo by ui.tabCardUserInfo.collectAsState()
     val statePlaylist by ui.tabCardSharedPlaylist.collectAsState()
@@ -326,7 +329,7 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
         add(RailCell(Icons.Filled.Lock, strings.roomLock, onClick = clicks.lock))
     }
     val actions = buildList {
-        if (playerIsReady && viewmodel.player.supportsPictureInPicture && platformCallback.supportsPictureInPicture) {
+        if (playerIsReady && hasVideo && viewmodel.player.supportsPictureInPicture && platformCallback.supportsPictureInPicture) {
             add(RailCell(Icons.Filled.PictureInPicture, strings.roomOverflowPip, onClick = clicks.pip))
         }
         if (!solo) add(RailCell(Icons.Filled.Share, strings.roomShareInvite, onClick = clicks.share))

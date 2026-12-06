@@ -336,10 +336,26 @@ protocol) mark a play state change that the other side has not confirmed yet.
   change in portrait. A rotation then keeps the engine and its surface (#238).
 - On Android, set the picture-in-picture flag before you ask the system to enter
   picture-in-picture. Then hide the room controls.
-- In picture-in-picture, the room composes the video and `FadingMessageLayout`, and nothing else.
-  The layout ignores the state of the room controls there, because the Home key enters
-  picture-in-picture without hiding them. It shows `PIP_LINES` lines at most, and each line always
-  has a plate. `PipChatTest` checks this.
+- On Android, the whole app window becomes the picture-in-picture window. There the room composes
+  the video and `FadingMessageLayout`, and nothing else. The layout ignores the state of the room
+  controls, because the Home key can enter picture-in-picture before they hide. It shows
+  `PIP_LINES` lines at most, and each line always has a plate. `PipChatTest` checks this.
+- On iOS, the picture-in-picture window floats over an app that keeps its full size
+  (`pictureInPictureFloats`). The room keeps its normal layout, and `PipFloatingCard` fills the
+  video area. Read `collectPipFillsWindow()` for layout, and `hasEnteredPipMode` for the
+  lifecycle.
+- Android keeps the last picture-in-picture parameters and merges new ones into them. So set
+  `setAutoEnterEnabled` in every update, also to false, and turn it off when the room screen
+  leaves (`onRoomScreen`). Otherwise the Home key opens picture-in-picture outside the room.
+- Android 8 to 11 have no auto-enter, so `onUserLeaveHint` asks for picture-in-picture there. The
+  system also calls it when the app opens a screen of its own, such as a file picker, so the
+  activity skips it then.
+- An iOS engine reports its picture-in-picture window through `pictureInPictureChanged`, never by
+  writing `hasEnteredPipMode`. A window that closes while the app is in the background must start
+  the hold, because the app's stop call skipped the room while the window was open.
+- AVPlayer's picture-in-picture play and pause key changes the rate directly. While the window is
+  open, the engine sends that change to the room. A pause right after the headphones go away
+  holds this phone instead.
 - The room screen tells `platformCallback.onPlayback` each play state that the engine reports. On
   Android, the play or pause key of the picture-in-picture window reads `isNowPlaying`. Some engines
   set it a moment after `pause()` returns, and a pause from another person never goes through

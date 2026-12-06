@@ -133,6 +133,22 @@ interface PlatformCallback {
      */
     fun onPictureInPicture(enable: Boolean)
 
+    /**
+     * The room screen entered the composition ([shown]) or left it. Android turns off the
+     * automatic picture-in-picture of the Home key when the room leaves, because the system keeps
+     * the last value it got.
+     */
+    fun onRoomScreen(shown: Boolean) {}
+
+    /**
+     * Whether the picture-in-picture window floats over an app that keeps its full size (iOS).
+     * On Android the whole app window becomes the small window, so the room shows only the video.
+     */
+    val pictureInPictureFloats: Boolean get() = false
+
+    /** Whether the app is in the background now. Only iOS answers, for a PiP window that closes there. */
+    val appInBackground: Boolean get() = false
+
     /** Delivers a touch-feedback pulse on the platform UI thread, respecting device settings. */
     fun performHapticFeedback()
 

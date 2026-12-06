@@ -28,6 +28,13 @@ import app.utils.loggy
 import kotlinx.coroutines.launch
 import platform.AVKit.AVPictureInPictureControllerDelegateProtocol
 import platform.AVKit.AVPictureInPictureController
+import platform.AVFAudio.AVAudioSessionRouteChangeNotification
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
+import app.player.Playback
+import app.room.HoldReason
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import app.player.configurePlaybackAudioSession
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -118,6 +125,9 @@ import kotlin.time.Duration.Companion.seconds
 /** How long a tap on the window action waits for the controller to be possible. */
 private val PIP_READY_TIMEOUT = 2.seconds
 
+/** How long a PiP pause waits for the route note that may explain it. */
+private val PIP_ROUTE_WINDOW = 300.milliseconds
+
 object AVPlayerEngine: PlayerEngine {
     override val isAvailable: Boolean = true
     override val isDefault: Boolean = false
@@ -143,6 +153,11 @@ object AVPlayerEngine: PlayerEngine {
         private var interrupted = false
 
         private var interruptionObserver: NSObjectProtocol? = null
+
+        private var routeObserver: NSObjectProtocol? = null
+
+        /** When the headphones last went away. AVPlayer pauses on its own then. */
+        private var routeLostAt: TimeMark? = null
 
         private var avContainer: UIView? = null
 
@@ -172,6 +187,14 @@ object AVPlayerEngine: PlayerEngine {
                 `object` = null,
                 queue = NSOperationQueue.mainQueue,
             ) { note -> onInterruption(note) }
+            routeObserver = NSNotificationCenter.defaultCenter.addObserverForName(
+                name = AVAudioSessionRouteChangeNotification,
+                `object` = null,
+                queue = NSOperationQueue.mainQueue,
+            ) { note ->
+                val reason = (note?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongValue
+                if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) routeLostAt = TimeSource.Monotonic.markNow()
+            }
             startTrackingProgress()
         }
 
@@ -215,7 +238,12 @@ object AVPlayerEngine: PlayerEngine {
         private fun preparePictureInPicture(layer: AVPlayerLayer) {
             if (!AVPictureInPictureController.isPictureInPictureSupported()) return
             pipController?.delegate = null
-            pipController = AVPictureInPictureController(layer).also { it.delegate = pipDelegate }
+            pipController = AVPictureInPictureController(layer).also {
+                it.delegate = pipDelegate
+                // No skip buttons and no scrubbing: those would move this phone alone, and the
+                // room would pull it back.
+                it.requiresLinearPlayback = true
+            }
         }
 
         /** Opens the small window. The controller can need a moment before it is possible. */
@@ -236,11 +264,19 @@ object AVPlayerEngine: PlayerEngine {
         /** Reports the small window to the room, so the room does not pause when the app leaves the screen. */
         inner class PipDelegate : NSObject(), AVPictureInPictureControllerDelegateProtocol {
             override fun pictureInPictureControllerDidStartPictureInPicture(pictureInPictureController: AVPictureInPictureController) {
-                viewmodel.uiState.hasEnteredPipMode.value = true
+                viewmodel.uiState.pictureInPictureChanged(true)
             }
 
             override fun pictureInPictureControllerDidStopPictureInPicture(pictureInPictureController: AVPictureInPictureController) {
-                viewmodel.uiState.hasEnteredPipMode.value = false
+                viewmodel.uiState.pictureInPictureChanged(false)
+            }
+
+            /** The window's button that returns to the app. The room is always there to return to. */
+            override fun pictureInPictureController(
+                pictureInPictureController: AVPictureInPictureController,
+                restoreUserInterfaceForPictureInPictureStopWithCompletionHandler: (Boolean) -> Unit,
+            ) {
+                restoreUserInterfaceForPictureInPictureStopWithCompletionHandler(true)
             }
 
             override fun pictureInPictureController(
@@ -248,7 +284,7 @@ object AVPlayerEngine: PlayerEngine {
                 failedToStartPictureInPictureWithError: NSError,
             ) {
                 loggy("AVPlayer picture-in-picture failed: ${failedToStartPictureInPictureWithError.localizedDescription}")
-                viewmodel.uiState.hasEnteredPipMode.value = false
+                viewmodel.uiState.pictureInPictureChanged(false)
             }
         }
 
@@ -312,6 +348,39 @@ object AVPlayerEngine: PlayerEngine {
         }
 
 
+        /**
+         * The window's play key. A held phone (lost headphones) plays again on purpose, so the hold
+         * ends and the phone follows the room. A play that readiness refuses goes back to pause.
+         */
+        private fun pipPlayed() {
+            if (viewmodel.uiState.isHeld) {
+                viewmodel.uiState.release(HoldReason.Route)
+                // Another hold (a call) still stands, and a held phone stays paused.
+                if (viewmodel.uiState.isHeld) avPlayer?.pause()
+                return
+            }
+            viewmodel.dispatcher.controlPlayback(Playback.PLAY, true)
+            playerScopeMain.launch {
+                delay(PIP_ROUTE_WINDOW)
+                if (!roomWantsPlaying && avPlayer?.timeControlStatus == AVPlayerTimeControlStatusPlaying) avPlayer?.pause()
+            }
+        }
+
+        /**
+         * A pause the room did not ask for. Lost headphones pause AVPlayer too, and the room must
+         * not hear that one. The route note can arrive after this call, so the choice waits a moment.
+         */
+        private fun pipPaused() {
+            playerScopeMain.launch {
+                delay(PIP_ROUTE_WINDOW)
+                if (!roomWantsPlaying) return@launch
+                val lost = routeLostAt?.let { it.elapsedNow() < PIP_ROUTE_WINDOW * 3 } == true
+                if (lost) viewmodel.uiState.hold(HoldReason.Route)
+                else viewmodel.dispatcher.controlPlayback(Playback.PAUSE, true)
+                viewmodel.playerManager.isNowPlaying.value = false
+            }
+        }
+
         /** KVO observer for changes to the AVPlayer `timeControlStatus`. */
         inner class AVPlayerObserver : NSObject(), NSKeyValueObservingProtocol {
 
@@ -339,7 +408,17 @@ object AVPlayerEngine: PlayerEngine {
                         // Away from the screen, a system pause is a lost route or a call, and the
                         // room's hold handles it. Playing again would use the phone's speaker.
                         val away = viewmodel.uiState.isAway
-                        if (!waiting && !failed && !interrupted && !away && isPlaying != roomWantsPlaying && !atEndOfItem()) {
+                        // In picture-in-picture, the window's own play and pause key changes the
+                        // rate. That key is the user's, so it acts on the room.
+                        val pipKey = viewmodel.uiState.hasEnteredPipMode.value && !waiting && !failed && !interrupted &&
+                            isPlaying != roomWantsPlaying && !atEndOfItem()
+                        if (pipKey) {
+                            if (isPlaying) pipPlayed() else {
+                                pipPaused()
+                                return
+                            }
+                        }
+                        if (!pipKey && !waiting && !failed && !interrupted && !away && isPlaying != roomWantsPlaying && !atEndOfItem()) {
                             if (roomWantsPlaying) avPlayer?.rate = desiredRate else avPlayer?.pause()
                             return
                         }
@@ -401,6 +480,8 @@ object AVPlayerEngine: PlayerEngine {
             detachTimeControlObserver()
             interruptionObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
             interruptionObserver = null
+            routeObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+            routeObserver = null
             pipController?.let { controller ->
                 if (controller.pictureInPictureActive) controller.stopPictureInPicture()
                 controller.delegate = null

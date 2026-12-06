@@ -40,6 +40,7 @@ import app.preferences.awaitPreferences
 import app.preferences.Preferences.SUBTITLE_SIZE
 import app.preferences.value
 import app.room.RoomViewmodel
+import app.room.OSDCategory
 import android.view.WindowManager
 import app.utils.AndroidLocalNetworkGate
 import app.utils.LocalNetworkAccess
@@ -312,6 +313,12 @@ class SyncplayActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         roomViewmodel?.uiState?.hasEnteredPipMode?.value = isInPictureInPictureMode
+        val exo = roomViewmodel?.takeIf { it.playerManager.isPlayerReady.value }?.player as? ExoImpl
+        if (isInPictureInPictureMode) {
+            exo?.fitSubtitlesToPictureInPicture()
+        } else if (exo != null) {
+            lifecycleScope.launch(Dispatchers.Main) { exo.changeSubtitleSize(SUBTITLE_SIZE.value()) }
+        }
         /* Closing the small window stops the activity while it is still in PiP, so the stop hook
          * skipped it. The room has left the screen now, so the stop runs here. */
         if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
@@ -326,7 +333,7 @@ class SyncplayActivity : ComponentActivity() {
      * The system can refuse: the device has no PiP, or the person turned it off for this app. The
      * room then stays as it was, with its controls on screen.
      */
-    internal fun initiatePIPmode() {
+    internal fun initiatePIPmode(fromHome: Boolean = false) {
         val ui = roomViewmodel?.uiState
         // Set first, because the lifecycle calls that follow the request read it.
         ui?.hasEnteredPipMode?.value = true
@@ -335,6 +342,8 @@ class SyncplayActivity : ComponentActivity() {
         val entered = runCatching { enterPictureInPictureMode(params) }.getOrDefault(false)
         if (!entered) {
             ui?.hasEnteredPipMode?.value = false
+            // The person turned PiP off for this app, so the key says why nothing happened.
+            if (!fromHome) roomViewmodel?.dispatchOSD(OSDCategory.WARNING) { Localization.strings.roomPipOff }
             return
         }
         ui?.visibleHUD?.value = false
@@ -373,9 +382,15 @@ class SyncplayActivity : ComponentActivity() {
             pendingIntent
         )
 
-        val hasVideo = roomViewmodel?.hasVideo?.value == true
+        // The weak reference outlives the room, so the room screen says itself whether it is there.
+        val hasVideo = roomOnScreen && roomViewmodel?.hasVideo?.value == true
         val builder = PictureInPictureParams.Builder()
             .setActions(if (hasVideo) listOf(action) else listOf())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Always set, also to false. The system merges new parameters into the old ones, so
+            // a value left out keeps the last true, and Home on the home screen would open PiP.
+            builder.setAutoEnterEnabled(entersOnHome(isPlaying))
+        }
         if (hasVideo) {
             // A fixed 16:9 window, so the shape does not depend on the system default.
             builder.setAspectRatio(android.util.Rational(16, 9))
@@ -384,13 +399,67 @@ class SyncplayActivity : ComponentActivity() {
             if (VideoBounds.known) {
                 builder.setSourceRectHint(Rect(VideoBounds.left, VideoBounds.top, VideoBounds.right, VideoBounds.bottom))
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Pressing Home while playing enters PiP, like other video apps. Only a picture
-                // goes there: an audio file or switched-off video would open a black window.
-                builder.setAutoEnterEnabled(isPlaying && roomViewmodel?.playerManager?.showsPicture() == true)
-            }
         }
         return builder.build()
+    }
+
+    /** Set by the room screen while it is composed. */
+    internal var roomOnScreen = false
+
+    /**
+     * Whether Home enters PiP, like other video apps: a room on screen that plays a picture. An
+     * audio file or switched-off video would open a black window.
+     */
+    private fun entersOnHome(isPlaying: Boolean): Boolean =
+        roomOnScreen && isPlaying && roomViewmodel?.playerManager?.showsPicture() == true
+
+    /**
+     * True from the moment the app opens a screen of its own (a file picker, a browser, a
+     * permission question) until it comes back. The system reports such a move as the user
+     * leaving, and PiP must not start then.
+     */
+    private var openedOwnScreen = false
+
+    private fun opensOwnScreen(): Boolean =
+        openedOwnScreen || microphoneAnswer != null || localNetworkAnswer != null
+
+    @Deprecated("Deprecated in ComponentActivity")
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        openedOwnScreen = true
+        try {
+            super.startActivityForResult(intent, requestCode, options)
+        } catch (e: RuntimeException) {
+            openedOwnScreen = false
+            throw e
+        }
+    }
+
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        openedOwnScreen = true
+        try {
+            super.startActivity(intent, options)
+        } catch (e: RuntimeException) {
+            openedOwnScreen = false
+            throw e
+        }
+    }
+
+    /**
+     * The user leaves with Home or Recents. Android 12 and later enter PiP on their own (auto-enter),
+     * so only the HUD hides here, before the window shrinks. Android 8 to 11 have no auto-enter,
+     * so the app asks for PiP here.
+     */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (opensOwnScreen()) return
+        val playing = roomViewmodel?.playerManager?.isNowPlaying?.value == true
+        if (!entersOnHome(playing)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            roomViewmodel?.uiState?.visibleHUD?.value = false
+        } else {
+            initiatePIPmode(fromHome = true)
+        }
     }
 
     /**
@@ -427,6 +496,7 @@ class SyncplayActivity : ComponentActivity() {
     /** Reapplies the track choices in the foreground, so the player does not forget them. */
     override fun onResume() {
         super.onResume()
+        openedOwnScreen = false
         // The person may have changed the permission in the system settings.
         LocalNetworkAccess.refresh()
         lifecycleScope.launch {

@@ -96,6 +96,7 @@ import app.room.ui.chat.RoomChatPane
 import app.room.ui.chat.RoomChatSection
 import app.room.ui.misc.KeyboardNotchShield
 import app.room.ui.misc.RoomBackgroundArtwork
+import app.room.ui.misc.PipFloatingCard
 import app.room.ui.misc.RoomGestureInterceptor
 import app.room.ui.misc.RoomTransportKeys
 import app.room.ui.rightcards.RoomSidePanels
@@ -177,6 +178,35 @@ val LocalRoomInitialFocus = compositionLocalOf<FocusRequester?> { null }
 val LocalRoomRailFocus = compositionLocalOf<FocusRequester?> { null }
 
 /**
+ * Whether the whole app window is the picture-in-picture window (Android). On iOS the small
+ * window floats over the app, which keeps its full size, so the room keeps its normal layout.
+ */
+@Composable
+fun RoomUiStateManager.collectPipFillsWindow(): Boolean {
+    val pip by hasEnteredPipMode.collectAsState()
+    return pip && !platformCallback.pictureInPictureFloats
+}
+
+/** Tells the platform while the room screen is composed. */
+@Composable
+private fun ReportRoomScreen(viewmodel: RoomViewmodel) {
+    DisposableEffect(viewmodel) {
+        platformCallback.onRoomScreen(true)
+        onDispose { platformCallback.onRoomScreen(false) }
+    }
+}
+
+/** The questions the room asks the user. Each one shows only while its question is open. */
+@Composable
+private fun RoomAsks(viewmodel: RoomViewmodel) {
+    UntrustedUrlAsk(viewmodel)
+    CertificateAsk(viewmodel)
+    MissingFileAsk(viewmodel)
+    ResumeAsk(viewmodel)
+    PlaylistRestoreAsk(viewmodel)
+}
+
+/**
  * The room screen. A room is the group of people watching together. The screen has three layers:
  * the video, the HUD on the [RoomFrame] docks (the areas that hold the controls), and the notices.
  */
@@ -188,7 +218,8 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
 
     val soloMode = remember { viewmodel.isSoloMode }
     val hasVideo by viewmodel.playerManager.hasVideo.collectAsState(initial = false)
-    val isInPipMode by viewmodel.uiState.hasEnteredPipMode.collectAsState()
+    val isInPipMode = viewmodel.uiState.collectPipFillsWindow()
+    val pipFloats by viewmodel.uiState.hasEnteredPipMode.collectAsState()
     /* The platform hears each real change of the play state: one from this device, from another
      * person or from the engine itself. On Android, this sets the play or pause key of the
      * picture-in-picture window. A loaded file counts too, because the window has no key before
@@ -198,6 +229,7 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         combine(viewmodel.playerManager.isNowPlaying, viewmodel.playerManager.hasVideo) { playing, _ -> playing }
             .collect { playing -> platformCallback.onPlayback(paused = !playing) }
     }
+    ReportRoomScreen(viewmodel)
     val lockedMode by viewmodel.uiState.tabLock.collectAsState()
     val pointerHidden by viewmodel.uiState.pointerHidden.collectAsState()
     val initialFocusRequester = remember { FocusRequester() }
@@ -287,6 +319,8 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
                         },
                     )
                 }
+                // The video plays in a small window over the app (iOS), so its place says so.
+                if (pipFloats && !isInPipMode) PipFloatingCard()
             }
 
             // Where the chat lines sit, shared by the chat list and the lines shown while the HUD is hidden.
@@ -317,11 +351,8 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         LeaveRoomAsk(viewmodel)
         ManagedRoomModal()
         VoiceHost()
-        UntrustedUrlAsk(viewmodel)
-        CertificateAsk(viewmodel)
-        MissingFileAsk(viewmodel)
-        ResumeAsk(viewmodel)
-        PlaylistRestoreAsk(viewmodel)
+        // The small window takes no taps and cuts the text, so the asks wait until it closes.
+        if (!isInPipMode) RoomAsks(viewmodel)
 
         val globalViewmodel = LocalGlobalViewmodel.current
         /* The last room reopens with the panels the user left open (RoomMemory). Any other room

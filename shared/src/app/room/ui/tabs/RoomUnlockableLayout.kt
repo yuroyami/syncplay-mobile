@@ -1,5 +1,6 @@
 package app.room.ui.tabs
 
+import app.room.collectPipFillsWindow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +53,7 @@ fun RoomUnlockableLayout() {
     val viewmodel = LocalRoomViewmodel.current
     val ui = LocalRoomUiState.current
     val lockedMode by ui.tabLock.collectAsState()
-    val isInPipMode by viewmodel.uiState.hasEnteredPipMode.collectAsState()
+    val isInPipMode = viewmodel.uiState.collectPipFillsWindow()
     if (!lockedMode) return
 
     var keyVisible by remember { mutableStateOf(true) }

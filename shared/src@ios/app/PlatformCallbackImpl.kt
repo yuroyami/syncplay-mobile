@@ -10,6 +10,7 @@ import app.player.vlc.VlcKitImpl
 import app.player.kite.KiteImpl
 import platform.AVKit.AVPictureInPictureController
 import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationState
 import platform.UIKit.UIApplicationShortcutIcon.Companion.iconWithType
 import platform.UIKit.UIApplicationShortcutIconType
 import platform.UIKit.UIApplicationShortcutItem
@@ -75,6 +76,13 @@ object ApplePlatformCallback : PlatformCallback {
             }
         }
     }
+
+    /** The small window floats over the app, and the app keeps its full size. */
+    override val pictureInPictureFloats: Boolean get() = true
+
+    /* Only Background counts. A window that closes to bring the app back sees Inactive. */
+    override val appInBackground: Boolean
+        get() = UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateBackground
 
     /** iOS brightness runs from 0.0 to 1.0. */
     private const val MAX_BRIGHTNESS = 1.0f

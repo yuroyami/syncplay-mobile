@@ -28,6 +28,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import app.i18n.Localization
 import app.player.PlayerImpl
 import app.player.models.Chapter
@@ -578,6 +579,15 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
         withContext(Dispatchers.Main.immediate) {
             exoView.subtitleView?.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, newSize.toFloat())
         }
+    }
+
+    /**
+     * A fixed size in sp would fill the small PiP window, so there the size follows the window, as
+     * on mpv and KitePlayer. The activity applies the saved size again when PiP ends.
+     */
+    fun fitSubtitlesToPictureInPicture() {
+        if (!::exoView.isInitialized) return
+        exoView.subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION)
     }
 
     private fun TrackType.getExoType(): Int {

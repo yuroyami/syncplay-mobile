@@ -148,6 +148,8 @@ private fun observeAppBackgrounding() {
         roomViewmodel?.uiState?.onLifecycleStop()
     }
     center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, queue) { _ ->
+        // The room is on screen again, so the small window has nothing left to show.
+        if (roomViewmodel?.uiState?.hasEnteredPipMode?.value == true) platformCallback.onPictureInPicture(false)
         roomViewmodel?.uiState?.onLifecycleStart()
     }
 }

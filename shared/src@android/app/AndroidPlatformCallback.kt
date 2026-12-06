@@ -233,6 +233,12 @@ internal class AndroidPlatformCallback(
         if (enable) activity?.initiatePIPmode()
     }
 
+    override fun onRoomScreen(shown: Boolean) {
+        val a = activity ?: return
+        a.roomOnScreen = shown
+        a.updatePiPParams()
+    }
+
     override fun performHapticFeedback() {
         val a = activity ?: return
         a.runOnUiThread {

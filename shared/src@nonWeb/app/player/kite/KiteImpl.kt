@@ -205,7 +205,7 @@ internal class KiteImpl(
 
     /** The small window on iOS, which needs a video layer of its own. Null on the other platforms. */
     private val pictureInPicture: KitePictureInPicture? by lazy {
-        kitePictureInPicture { active -> viewmodel.uiState.hasEnteredPipMode.value = active }
+        kitePictureInPicture { active -> viewmodel.uiState.pictureInPictureChanged(active) }
     }
 
     /** Opens the small window where the engine hosts it itself (iOS). */

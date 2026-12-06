@@ -1,5 +1,6 @@
 package app.room.ui.chat
 
+import app.room.collectPipFillsWindow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,7 +55,7 @@ private const val PIP_PLATE = 150
 @Composable
 fun FadingMessageLayout() {
     val viewmodel = LocalRoomViewmodel.current
-    val isInPiPMode by viewmodel.uiState.hasEnteredPipMode.collectAsState()
+    val isInPiPMode = viewmodel.uiState.collectPipFillsWindow()
     val isHUDVisible by viewmodel.uiState.visibleHUD.collectAsState()
     if (isHUDVisible && !isInPiPMode) return
 
