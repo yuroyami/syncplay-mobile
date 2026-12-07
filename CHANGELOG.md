@@ -11,6 +11,7 @@ Written for people who use the app. The full engineering history is in the commi
 - When you join the same room again, the room opens with the cards and panels that you left open, such as the shared playlist or the room settings. The app remembers the last room only, and keeps it when the app restarts. Any other room opens with the user info card, as before. This needs "Remember joining info" to be on.
 - The in-room settings now use smaller text and rows, so more settings fit beside the video.
 - Phones and tablets: in the landscape room, the key that turns the room to portrait is now behind the More key.
+- Phones and tablets: a popup with a text field, such as Managed room, no longer opens the keyboard by itself. Tap the field to type.
 - Android: in the landscape room, the chat and the keys at the top now keep the same margin from the screen edge whichever way you turn the phone.
 - Android: picture-in-picture now also opens when you leave the app from a room with a paused video. The picture-in-picture key is removed, because leaving the app opens the window.
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.

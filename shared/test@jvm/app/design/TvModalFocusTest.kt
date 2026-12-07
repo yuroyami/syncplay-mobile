@@ -1,8 +1,10 @@
 package app.design
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
+import app.uicomponents.LocalIsTelevision
 import app.uicomponents.controls.AccentAction
 import app.uicomponents.controls.DestructiveAction
 import app.uicomponents.controls.Field
@@ -115,6 +117,42 @@ class TvModalFocusTest {
             }
         }) {
             assertFalse(fieldFocused, "touch users get no keyboard on arrival")
+        }
+    }
+
+    /* A phone's popup window can report keyboard input with no keyboard attached. A focused field
+     * would then open the soft keyboard over the popup, so a phone opens on the confirming action. */
+    @Test
+    fun aPhoneUnderKeyboardInputOpensOnTheActionNotTheField() {
+        var focused = ""
+        DesignHarness.drive(widthDp = 480, content = {
+            CompositionLocalProvider(LocalIsTelevision provides false) {
+                ModalFrame(
+                    size = ModalSize.Panel, title = "Managed room", dismissable = true, onDismiss = {}, softKeyboard = true,
+                    actions = { AccentAction("OK", onClick = {}, modifier = Modifier.onFocusChanged { if (it.isFocused) focused = "ok" }) },
+                ) {
+                    Field(value = "room", onValueChange = {}, modifier = Modifier.onFocusChanged { if (it.isFocused) focused = "field" })
+                }
+            }
+        }) {
+            assertEquals("ok", focused, "a phone never opens on the field")
+        }
+    }
+
+    @Test
+    fun aDesktopKeyboardStillOpensOnTheField() {
+        var fieldFocused = false
+        DesignHarness.drive(widthDp = 480, content = {
+            CompositionLocalProvider(LocalIsTelevision provides false) {
+                ModalFrame(
+                    size = ModalSize.Panel, title = "Managed room", dismissable = true, onDismiss = {}, softKeyboard = false,
+                    actions = { AccentAction("OK", onClick = {}) },
+                ) {
+                    Field(value = "room", onValueChange = {}, modifier = Modifier.onFocusChanged { fieldFocused = it.isFocused })
+                }
+            }
+        }) {
+            assertTrue(fieldFocused, "a hardware keyboard with no soft keyboard types into the field at once")
         }
     }
 }

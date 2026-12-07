@@ -88,6 +88,8 @@ import app.uicomponents.controls.Rule
 import app.uicomponents.controls.SheetHandle
 import app.uicomponents.glassScrim
 import app.uicomponents.surface
+import app.utils.Platform
+import app.utils.platform
 
 /**
  * The three modal sizes: `Ask` (a short question), `Panel` and `Full`. On compact widths, `Panel`
@@ -143,7 +145,7 @@ fun Modal(
             LocalType provides LocalType.current.regular,
             LocalListMetrics provides ListMetrics.Regular,
         ) {
-            ModalFrame(size, title, dismissable, onDismiss, actions, inset, initialFocus, glass, body)
+            ModalFrame(size, title, dismissable, onDismiss, actions, inset, initialFocus, glass, body = body)
         }
     }
 }
@@ -159,6 +161,7 @@ internal fun ModalFrame(
     inset: Boolean = true,
     initialFocus: FocusRequester? = null,
     glass: GlassKind = GlassKind.Frosted,
+    softKeyboard: Boolean = platform == Platform.Android || platform == Platform.IOS,
     body: @Composable ColumnScope.() -> Unit,
 ) {
     val p = palette
@@ -186,13 +189,16 @@ internal fun ModalFrame(
      * means "dismiss". Focus goes to the field the caller named, else the first field, else the
      * confirming action, else the first control the focus system finds. A slow TV box can compose
      * the modal before its window has focus, so this retries for one second until something
-     * holds focus. */
+     * holds focus. A phone never lands on a field: a focused field opens the soft keyboard, which
+     * covers the popup, and a phone's popup window can report keyboard input with no keyboard. */
+    val phone = softKeyboard && !LocalIsTelevision.current
+    val entries = listOfNotNull(initialFocus, fieldEntry.takeUnless { phone }, actionEntry)
     LaunchedEffect(remoteOrKeyboard, windowFocused) {
         if (!remoteOrKeyboard) return@LaunchedEffect
         repeat(ENTRY_FOCUS_TRIES) {
             if (contentFocused) return@LaunchedEffect
-            val landed = listOfNotNull(initialFocus, fieldEntry, actionEntry).any { runCatching { it.requestFocus() }.getOrDefault(false) }
-            if (!landed) focusManager.moveFocus(FocusDirection.Enter)
+            val landed = entries.any { runCatching { it.requestFocus() }.getOrDefault(false) }
+            if (!landed && !phone) focusManager.moveFocus(FocusDirection.Enter)
             awaitFrameTime(50)
         }
     }
