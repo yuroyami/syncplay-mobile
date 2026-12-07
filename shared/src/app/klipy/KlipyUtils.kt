@@ -5,6 +5,7 @@ import app.klipy.KlipyUtils.trending
 import app.preferences.Preferences.GIF_REMEMBER_RECENTS
 import app.preferences.Preferences.USER_ID
 import app.preferences.value
+import app.uicomponents.AnimatedImageBudget
 import app.utils.httpClient
 import app.utils.loggy
 import de.jensklingenberg.ktorfit.Ktorfit
@@ -134,17 +135,31 @@ object KlipyUtils {
     private fun KlipySearchResponse.toPagedResult(type: KlipyMediaType): KlipyPagedResult {
         val items = data.data.map { item ->
             val isSticker = type == KlipyMediaType.STICKER
+            val format: KlipyResolution.() -> KlipyFormat = if (isSticker) ({ webp }) else ({ gif })
             KlipyMedia(
                 id = item.id,
                 slug = item.slug,
                 title = item.title,
-                previewUrl = if (isSticker) item.file.sm.webp.url else item.file.sm.gif.url,
-                fullUrl = if (isSticker) item.file.hd.webp.url else item.file.hd.gif.url,
+                previewUrl = item.file.sm.format().url,
+                fullUrl = chatFile(item.file.hd.format(), item.file.md.format(), item.file.sm.format()).url,
                 type = type
             )
         }
         return KlipyPagedResult(items = items, hasNext = data.hasNext)
     }
+
+    /**
+     * The file that chat sends: the hd file, else the md file, else the sm file, whichever comes
+     * first under the size that every receiver decodes ([AnimatedImageBudget.MAX_FILE_BYTES]). The
+     * hd GIF is often the upload as it came, and some pass 10 MB. A receiver refuses such a file,
+     * and its chat line shows no picture. The md file keeps every frame but is often larger in
+     * pixels, so a long animation plays fewer frames from it. A file of unknown size counts as
+     * too large.
+     */
+    internal fun chatFile(hd: KlipyFormat, md: KlipyFormat, sm: KlipyFormat): KlipyFormat =
+        listOf(hd, md, sm).firstOrNull { it.url.isNotBlank() && it.size.toLong() in 1..AnimatedImageBudget.MAX_FILE_BYTES }
+            ?: listOf(sm, md, hd).firstOrNull { it.url.isNotBlank() }
+            ?: hd
 
     private val additionalHttpConfig: (HttpClientConfig<*>.() -> Unit)
         get() = {

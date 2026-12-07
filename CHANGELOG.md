@@ -6,10 +6,17 @@ Written for people who use the app. The full engineering history is in the commi
 
 - Voice chat, which is experimental: up to five people in a room can now talk to each other while they watch. Only Synkplay 0.28.0 and later can join voice chat, so Syncplay PC users cannot. On most servers, Syncplay PC users in the room see short setup lines in chat when someone turns on voice.
 - Chat messages no longer show their time at the end of the line. Tap a message to see its time, and tap it again to hide it. A long press still copies the message.
+- GIFs in chat now keep their own shape instead of a square. They all have the same height.
+- Large GIFs no longer show as an empty box in chat. The app now sends a smaller file when a GIF is too large to load, and a GIF that cannot load shows a broken-image mark.
 - When you join the same room again, the room opens with the cards and panels that you left open, such as the shared playlist or the room settings. The app remembers the last room only, and keeps it when the app restarts. Any other room opens with the user info card, as before. This needs "Remember joining info" to be on.
+- The in-room settings now use smaller text and rows, so more settings fit beside the video.
+- Phones and tablets: in the landscape room, the key that turns the room to portrait is now behind the More key.
+- Android: in the landscape room, the chat and the keys at the top now keep the same margin from the screen edge whichever way you turn the phone.
+- Android: picture-in-picture now also opens when you leave the app from a room with a paused video. The picture-in-picture key is removed, because leaving the app opens the window.
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
 - KitePlayer: the app no longer crashes when a play, pause or seek reaches the player after it has closed.
 - iOS: a GIF or sticker no longer flashes white when the chat hides and shows again.
+- iOS: with AVPlayer, picture-in-picture now opens by itself when you leave the app while the video plays, as it already did with VLCKit.
 - iOS: picture-in-picture with KitePlayer now frees its last picture when it closes.
 - iOS: YouTube links no longer play. The iOS app plays a file from the device, or a link that points directly at a media file or stream. Android and desktop still play page links.
 - iOS: "Check for updates" is removed from About. The App Store and AltStore bring the updates.

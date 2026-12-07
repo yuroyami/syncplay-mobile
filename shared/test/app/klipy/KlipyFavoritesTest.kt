@@ -1,7 +1,9 @@
 package app.klipy
 
+import app.klipy.KlipyFavorites.isSameAs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -52,5 +54,22 @@ class KlipyFavoritesTest {
             KlipyFavorites.fromChatLink("https://static.klipy.com/a.gif").id,
             KlipyFavorites.fromChatLink("https://static.klipy.com/b.gif").id,
         )
+    }
+
+    @Test
+    fun aSavedGifStillMatchesWhenChatPicksAnotherFileForIt() {
+        // A favourite saved before the chat file changed keeps its old link, but the same Klipy id.
+        val saved = KlipyMedia(id = 42, previewUrl = "https://static.klipy.com/sm.gif", fullUrl = "https://static.klipy.com/hd.gif")
+        val picked = saved.copy(fullUrl = "https://static.klipy.com/md.gif")
+        assertTrue(saved.isSameAs(picked))
+        assertTrue(KlipyFavorites.holds(listOf(saved), picked))
+    }
+
+    @Test
+    fun chatLinksMatchOnlyByTheirLink() {
+        val a = KlipyFavorites.fromChatLink("https://static.klipy.com/a.gif")
+        val b = KlipyFavorites.fromChatLink("https://static.klipy.com/b.gif")
+        assertFalse(KlipyFavorites.holds(listOf(a), b))
+        assertTrue(KlipyFavorites.holds(listOf(a), KlipyFavorites.fromChatLink("https://static.klipy.com/a.gif")))
     }
 }

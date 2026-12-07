@@ -47,6 +47,7 @@ import app.preferences.LocalPrefsState
 import app.preferences.setAny
 import app.preferences.watchAny
 import app.preferences.watchPref
+import app.theme.LocalListMetrics
 import app.theme.Space
 import app.theme.Type
 import app.theme.palette
@@ -315,7 +316,8 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
         }
 
         if (showDescriptions || density.showInlineExplanations || explain) {
-            Explanation(summary, indent = if (density.showRowIcons) Space.gutter + Space.glyph + Space.gap else Space.gutter)
+            val gutter = LocalListMetrics.current.gutter
+            Explanation(summary, indent = if (density.showRowIcons) gutter + Space.glyph + Space.gap else gutter)
         }
     }
 }
@@ -332,7 +334,7 @@ private fun Explanation(text: String, indent: Dp) {
         text = text,
         style = Type.note,
         color = palette.inkDim,
-        modifier = Modifier.fillMaxWidth().offset(y = -Space.gapTight).padding(start = indent, end = Space.gutter, bottom = Space.gapTight),
+        modifier = Modifier.fillMaxWidth().offset(y = -Space.gapTight).padding(start = indent, end = LocalListMetrics.current.gutter, bottom = Space.gapTight),
     )
 }
 
@@ -345,7 +347,7 @@ private fun OpenRow(
     icon: (@Composable () -> Unit)?,
     onOpen: () -> Unit,
 ) {
-    ListRow(onClick = onOpen, enabled = enabled, selected = highlighted, horizontalPadding = Space.gutter) {
+    ListRow(onClick = onOpen, enabled = enabled, selected = highlighted) {
         icon?.invoke()
         RowLabel(title)
         RowGap()
@@ -366,7 +368,7 @@ private fun ActionRow(
 ) {
     val p = palette
     // A destructive row says so in its label colour only. The start edge belongs to the selected row.
-    ListRow(onClick = onClick, enabled = enabled, selected = highlighted, horizontalPadding = Space.gutter) {
+    ListRow(onClick = onClick, enabled = enabled, selected = highlighted) {
         icon?.invoke()
         RowLabel(title, color = if (destructive) p.bad else p.ink)
         RowGap()
@@ -407,8 +409,8 @@ private fun ScrubRow(
         if (zeroMeansOff && v == 0) offLabel else "${formatValue(v)} $unit".trim()
     var lastLive by remember { mutableStateOf(TimeSource.Monotonic.markNow()) }
 
-    ListRow(onLongClick = onLongPress, enabled = enabled, selected = highlighted, minHeight = Space.rowTall) {
-        Column(Modifier.fillMaxWidth().padding(vertical = Space.gapTight)) {
+    ListRow(onLongClick = onLongPress, enabled = enabled, selected = highlighted, minHeight = LocalListMetrics.current.rowTall) {
+        Column(Modifier.fillMaxWidth().padding(vertical = LocalListMetrics.current.pad)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                 icon?.invoke()
                 RowLabel(title)

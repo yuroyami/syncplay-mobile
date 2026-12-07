@@ -30,12 +30,15 @@ import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.SupervisedUserCircle
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -89,16 +92,27 @@ import app.room.RoomUiStateManager
 import app.i18n.Localization
 import app.utils.platformCallback
 import app.uicomponents.controls.touchTarget
+import app.preferences.Preferences.ROOM_ORIENTATION
+import app.preferences.set
+import app.room.RoomOrientation
+import app.room.ui.bottombar.TurnToPortraitGlyph
 import app.voice.ui.VoiceKey
 
 /** One cell. A value: an unchanged cell compares equal, so Compose skips it on a recomposition. */
 private data class RailCell(val icon: ImageVector, val name: String, val active: Boolean = false, val onClick: () -> Unit)
 
 /**
+ * Whether the room offers its picture-in-picture key: the engine can show the window, and the
+ * platform does not open it by itself ([app.PlatformCallback.offersPictureInPictureKey]).
+ */
+private fun offersPictureInPicture(viewmodel: RoomViewmodel): Boolean =
+    viewmodel.player.supportsPictureInPicture && platformCallback.offersPictureInPictureKey
+
+/**
  * The rail's click actions, made once for each room. A cell that is built again then holds the
  * same action and still compares equal. The share action reads the room name when it runs.
  */
-private class RailClicks(ui: RoomUiStateManager, viewmodel: RoomViewmodel) {
+private class RailClicks(ui: RoomUiStateManager, viewmodel: RoomViewmodel, scope: CoroutineScope) {
     val prefs = { ui.toggleRoomPreferences() }
     val playlist = { ui.toggleSharedPlaylist() }
     val people = { ui.toggleUserInfo() }
@@ -107,6 +121,9 @@ private class RailClicks(ui: RoomUiStateManager, viewmodel: RoomViewmodel) {
         ui.visibleHUD.value = false
     }
     val pip = { platformCallback.onPictureInPicture(true) }
+
+    // The rail shows only in the landscape room, so its view key always turns the room to portrait.
+    val toPortrait: () -> Unit = { scope.launch { ROOM_ORIENTATION.set(RoomOrientation.Portrait.name) } }
 
     // The whole room in one link: the link carries the server, the port and the password, so
     // nobody has to read out five fields.
@@ -128,9 +145,10 @@ private class RailClicks(ui: RoomUiStateManager, viewmodel: RoomViewmodel) {
 /**
  * The tab row of the portrait room, under the video: the Ready toggle, then one tab for each page.
  * The tabs open the people list, the shared playlist, the in-room preferences and the More page.
- * The voice key ends the row.
  * They show under the same conditions as the rail cells, and they take the look of a rail cell.
- * The add media page opens from the add key at the end of the seek row ([PortraitAddKey]).
+ * The add media page opens from the add key at the end of the seek row ([PortraitAddKey]). The
+ * voice key sits in the composer, before the GIF key. A room without chat has no composer, so
+ * there the voice key ends this row.
  */
 @Composable
 fun RoomTabRow(modifier: Modifier = Modifier) {
@@ -145,8 +163,10 @@ fun RoomTabRow(modifier: Modifier = Modifier) {
     val statePlaylist by ui.tabCardSharedPlaylist.collectAsState()
     val statePrefs by ui.tabCardRoomPreferences.collectAsState()
     val more by ui.railActionsExpanded.collectAsState()
+    val chatSupported by viewmodel.protocol.supportsChat.collectAsState()
 
-    val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel) }
+    val scope = rememberCoroutineScope()
+    val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel, scope) }
     val tabs = buildList {
         if (!solo) add(RailCell(Icons.Filled.Groups, strings.roomCardTitleUserInfo, stateUserInfo, clicks.people))
         if (!solo && playerIsReady && sharedPlaylists) {
@@ -176,8 +196,7 @@ fun RoomTabRow(modifier: Modifier = Modifier) {
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             tabs.forEachIndexed { index, cell -> RailCell(cell, horizontal = true, focusRequester = railFocus.takeIf { index == focusTab }) }
-            // Voice chat does not need a video, so its key shows in an empty room too.
-            VoiceKey(size = Space.glyph)
+            if (!chatSupported) VoiceKey(size = Space.glyph)
         }
     }
 }
@@ -197,10 +216,11 @@ fun RoomMorePage(modifier: Modifier, shape: Shape) {
     val hasVideo by viewmodel.hasVideo.collectAsState()
     val managedRooms by viewmodel.protocol.supportsManagedRooms.collectAsState()
 
-    val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel) }
+    val scope = rememberCoroutineScope()
+    val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel, scope) }
     val rows = buildList {
         add(RailCell(Icons.Filled.Lock, strings.roomLock, onClick = clicks.lock))
-        if (playerIsReady && hasVideo && viewmodel.player.supportsPictureInPicture && platformCallback.supportsPictureInPicture) {
+        if (playerIsReady && hasVideo && offersPictureInPicture(viewmodel)) {
             add(RailCell(Icons.Filled.PictureInPicture, strings.roomOverflowPip, onClick = clicks.pip))
         }
         if (!solo) add(RailCell(Icons.Filled.Share, strings.roomShareInvite, onClick = clicks.share))
@@ -252,8 +272,9 @@ internal fun PageRow(icon: ImageVector, name: String, value: String? = null, ope
 
 /**
  * The rail: the strip of buttons that opens the panels, made of 42dp cells. A room is the group
- * of people watching together. The panel cells come first. The room actions (picture in
- * picture, share invite, managed room, leave) start folded behind one More cell. The first tap
+ * of people watching together. The panel cells come first. The room actions (the view key,
+ * picture-in-picture where the platform has a key for it, share invite, managed room, leave) start
+ * folded behind one More cell. The first tap
  * unfolds them with a slide, and they fold again after six seconds without input. The rail is a
  * column at the end edge in a landscape window at least 480dp tall, and a row at the top end
  * otherwise.
@@ -315,7 +336,8 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
         seenExpanded = expanded
     }
 
-    val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel) }
+    val scope = rememberCoroutineScope()
+    val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel, scope) }
     val panels = buildList {
         if (playerIsReady) {
             add(RailCell(Icons.Filled.Tune, strings.roomCardTitleInRoomPrefs, statePrefs, clicks.prefs))
@@ -329,7 +351,12 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
         add(RailCell(Icons.Filled.Lock, strings.roomLock, onClick = clicks.lock))
     }
     val actions = buildList {
-        if (playerIsReady && hasVideo && viewmodel.player.supportsPictureInPicture && platformCallback.supportsPictureInPicture) {
+        // The view key is rarely used, so it waits behind More. The desktop keeps its full-screen
+        // key on the bottom bar.
+        if (platformCallback.canHoldLandscape && platformCallback.windowFullScreen == null) {
+            add(RailCell(TurnToPortraitGlyph, strings.roomFullScreenExit, onClick = clicks.toPortrait))
+        }
+        if (playerIsReady && hasVideo && offersPictureInPicture(viewmodel)) {
             add(RailCell(Icons.Filled.PictureInPicture, strings.roomOverflowPip, onClick = clicks.pip))
         }
         if (!solo) add(RailCell(Icons.Filled.Share, strings.roomShareInvite, onClick = clicks.share))

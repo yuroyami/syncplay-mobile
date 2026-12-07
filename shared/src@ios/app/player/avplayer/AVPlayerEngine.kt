@@ -243,6 +243,9 @@ object AVPlayerEngine: PlayerEngine {
                 // No skip buttons and no scrubbing: those would move this phone alone, and the
                 // room would pull it back.
                 it.requiresLinearPlayback = true
+                // Leaving the app while the video plays opens the window by itself. iOS does not
+                // do it for a paused video. VLCKit sets the same flag in its own controller.
+                it.canStartPictureInPictureAutomaticallyFromInline = true
             }
         }
 

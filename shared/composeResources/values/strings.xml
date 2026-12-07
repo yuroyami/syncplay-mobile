@@ -232,8 +232,6 @@
     <string name="room_pip_playing">Playing in picture-in-picture</string>
     <!-- The button under room_pip_playing that brings the video back into the room. -->
     <string name="room_pip_bring_back">Bring the video back</string>
-    <!-- A notice when the system refuses picture-in-picture for the app. -->
-    <string name="room_pip_off">Picture-in-picture is off for this app in the system settings.</string>
     <string name="room_overflow_leave_room">Leave room</string>
     <string name="room_card_title_user_info">User info</string>
     <string name="room_card_title_in_room_prefs">In-room Preferences</string>

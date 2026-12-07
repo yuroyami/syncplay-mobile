@@ -75,7 +75,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import app.LocalRoomViewmodel
 import app.utils.platformCallback
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrokenImage
+import androidx.compose.ui.unit.IntSize
 import app.uicomponents.AnimatedImage
+import app.uicomponents.animatedImageSize
+import app.uicomponents.controls.Icon
 import app.uicomponents.isAnimatedImageReady
 import app.uicomponents.controls.shimmer
 
@@ -323,7 +328,7 @@ fun MessageRow(
                         if (showsImage) {
                             ChatMedia(
                                 message = message,
-                                size = LocalChatMediaSize.current,
+                                height = LocalChatMediaSize.current,
                                 alpha = imageAlpha,
                                 onlyName = onlyName,
                                 menuOpen = menuOpen,
@@ -378,36 +383,64 @@ private fun Modifier.groupDash(color: Color, side: Dp, top: Dp, bottom: Dp): Mod
     drawRect(color, topLeft = Offset(x, y), size = Size(width, size.height - y - bottom.toPx()))
 }
 
+/** The shape of a chat image before it loads: about the middle of the GIFs that Klipy serves. */
+private const val PENDING_RATIO = 4f / 3f
+
+/** The narrowest shape of a chat image. A taller image fills it and loses its top and bottom. */
+private const val NARROWEST_RATIO = 0.5f
+
 /**
- * A shown GIF or sticker, [size] square, with no card around it. The name above it and the dash
- * beside it keep it in its group. A shimmering tile holds its place while it loads. With
- * [onlyName], it keeps its place but loads nothing.
+ * A shown GIF or sticker, [height] tall and as wide as its own shape asks, with no card around it.
+ * The height is fixed, so a line keeps its height when the image loads. A line narrower than the
+ * image cuts off its sides. The name above it and the dash beside it keep it in its group.
+ *
+ * A shimmering tile holds its place while it loads, in the usual shape of a GIF. An image that
+ * fails to load (a file over the decode budget, a broken link) leaves a dim tile with a broken
+ * image glyph, so the line never looks empty. With [onlyName], it keeps its place but loads nothing.
  */
 @Composable
-private fun ChatMedia(message: Message, size: Dp, alpha: Float, onlyName: Boolean, menuOpen: Boolean, onMenuDismiss: () -> Unit) {
-    var loading by remember(message.content) { mutableStateOf(!isAnimatedImageReady(message.content)) }
-    Box(Modifier.padding(top = 2.dp).size(size).clip(Radius.controlShape)) {
+private fun ChatMedia(message: Message, height: Dp, alpha: Float, onlyName: Boolean, menuOpen: Boolean, onMenuDismiss: () -> Unit) {
+    val url = message.content
+    var loading by remember(url) { mutableStateOf(!isAnimatedImageReady(url)) }
+    var failed by remember(url) { mutableStateOf(false) }
+    var ratio by remember(url) { mutableStateOf(animatedImageSize(url)?.ratio()) }
+    val width = height * (ratio ?: PENDING_RATIO).coerceAtLeast(NARROWEST_RATIO)
+    Box(Modifier.padding(top = 2.dp).height(height).width(width).clip(Radius.controlShape)) {
         if (!onlyName) {
             // Alpha is a parameter: at alpha 0 the animation stops.
             AnimatedImage(
-                url = message.content,
+                url = url,
                 // A screen reader says who sent the image, which is what a sighted user sees too.
                 contentDescription = strings.roomChatImageFrom(message.sender ?: ""),
                 contentScale = ContentScale.Crop,
                 alpha = alpha,
-                onLoaded = { loading = false },
-                onFailed = { loading = false },
+                onLoaded = { size ->
+                    ratio = size.ratio()
+                    loading = false
+                },
+                onFailed = {
+                    loading = false
+                    failed = true
+                },
                 modifier = Modifier.matchParentSize(),
             )
-            /* Over the image, until it loads. Chat has no panel behind it, so the tile brings its
-             * own tint, or the shimmer would vanish over video. */
-            if (loading && alpha > 0f) {
-                Box(Modifier.matchParentSize().background(palette.panel.copy(alpha = LOADING_TILE_TINT)).shimmer())
+            /* Over the image, until it loads, and in its place if it fails. Chat has no panel
+             * behind it, so the tile brings its own tint, or it would vanish over video. */
+            if ((loading || failed) && alpha > 0f) {
+                Box(
+                    Modifier.matchParentSize().background(palette.panel.copy(alpha = LOADING_TILE_TINT)).then(if (loading) Modifier.shimmer() else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (failed) Icon(Icons.Outlined.BrokenImage, contentDescription = null, tint = palette.inkDim, modifier = Modifier.size(Space.glyph))
+                }
             }
         }
-        if (menuOpen) ChatMediaMenu(link = message.content, onDismiss = onMenuDismiss)
+        if (menuOpen) ChatMediaMenu(link = url, onDismiss = onMenuDismiss)
     }
 }
+
+/** Width over height, or null for an empty size. */
+private fun IntSize.ratio(): Float? = if (width > 0 && height > 0) width.toFloat() / height else null
 
 /**
  * An event line: one line with a 2dp stub in the gutter, both in the event color (red for errors).

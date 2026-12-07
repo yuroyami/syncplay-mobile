@@ -40,7 +40,6 @@ import app.preferences.awaitPreferences
 import app.preferences.Preferences.SUBTITLE_SIZE
 import app.preferences.value
 import app.room.RoomViewmodel
-import app.room.OSDCategory
 import android.view.WindowManager
 import app.utils.AndroidLocalNetworkGate
 import app.utils.LocalNetworkAccess
@@ -331,9 +330,9 @@ class SyncplayActivity : ComponentActivity() {
      * (the on-screen controls).
      *
      * The system can refuse: the device has no PiP, or the person turned it off for this app. The
-     * room then stays as it was, with its controls on screen.
+     * room then stays as it was.
      */
-    internal fun initiatePIPmode(fromHome: Boolean = false) {
+    internal fun initiatePIPmode() {
         val ui = roomViewmodel?.uiState
         // Set first, because the lifecycle calls that follow the request read it.
         ui?.hasEnteredPipMode?.value = true
@@ -342,8 +341,6 @@ class SyncplayActivity : ComponentActivity() {
         val entered = runCatching { enterPictureInPictureMode(params) }.getOrDefault(false)
         if (!entered) {
             ui?.hasEnteredPipMode?.value = false
-            // The person turned PiP off for this app, so the key says why nothing happened.
-            if (!fromHome) roomViewmodel?.dispatchOSD(OSDCategory.WARNING) { Localization.strings.roomPipOff }
             return
         }
         ui?.visibleHUD?.value = false
@@ -389,7 +386,7 @@ class SyncplayActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Always set, also to false. The system merges new parameters into the old ones, so
             // a value left out keeps the last true, and Home on the home screen would open PiP.
-            builder.setAutoEnterEnabled(entersOnHome(isPlaying))
+            builder.setAutoEnterEnabled(entersOnLeave())
         }
         if (hasVideo) {
             // A fixed 16:9 window, so the shape does not depend on the system default.
@@ -407,11 +404,12 @@ class SyncplayActivity : ComponentActivity() {
     internal var roomOnScreen = false
 
     /**
-     * Whether Home enters PiP, like other video apps: a room on screen that plays a picture. An
-     * audio file or switched-off video would open a black window.
+     * Whether leaving the app enters PiP: a room on screen that shows a picture, playing or paused.
+     * The room has no PiP key, so a paused room enters too, and the window then shows the play key.
+     * An audio file or switched-off video would open a black window.
      */
-    private fun entersOnHome(isPlaying: Boolean): Boolean =
-        roomOnScreen && isPlaying && roomViewmodel?.playerManager?.showsPicture() == true
+    private fun entersOnLeave(): Boolean =
+        roomOnScreen && roomViewmodel?.playerManager?.showsPicture() == true
 
     /**
      * True from the moment the app opens a screen of its own (a file picker, a browser, a
@@ -446,19 +444,18 @@ class SyncplayActivity : ComponentActivity() {
     }
 
     /**
-     * The user leaves with Home or Recents. Android 12 and later enter PiP on their own (auto-enter),
-     * so only the HUD hides here, before the window shrinks. Android 8 to 11 have no auto-enter,
-     * so the app asks for PiP here.
+     * The user leaves with Home, Recents or a tap that opens another app. Android 12 and later
+     * enter PiP on their own (auto-enter), so only the HUD hides here, before the window shrinks.
+     * Android 8 to 11 have no auto-enter, so the app asks for PiP here.
      */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (opensOwnScreen()) return
-        val playing = roomViewmodel?.playerManager?.isNowPlaying?.value == true
-        if (!entersOnHome(playing)) return
+        if (!entersOnLeave()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             roomViewmodel?.uiState?.visibleHUD?.value = false
         } else {
-            initiatePIPmode(fromHome = true)
+            initiatePIPmode()
         }
     }
 

@@ -12,26 +12,40 @@ import kotlinx.serialization.json.Json
  *
  * The full-size link identifies an entry. The GIF panel knows an item's Klipy id, but a chat
  * message carries only the link, so the link is the one thing that both places can compare.
+ * The panel also compares the Klipy id: the link of one GIF changes when the panel picks another
+ * of its files to send ([KlipyUtils.chatFile]).
  */
 object KlipyFavorites {
 
+    /** The stored entries, one for each Klipy id, so the panel's grid never gets the same key twice. */
     fun load(): List<KlipyMedia> = KLIPY_FAVORITES.value().mapNotNull { json ->
         runCatching { Json.decodeFromString<KlipyMedia>(json) }.getOrNull()
-    }
+    }.distinctBy { it.id }
 
     fun links(): Set<String> = load().mapTo(HashSet()) { it.fullUrl }
 
+    /** Whether [stored] holds [media]: the same link, or the same Klipy id. A favourite from chat has no Klipy id. */
+    fun holds(stored: List<KlipyMedia>, media: KlipyMedia): Boolean = stored.any { it.isSameAs(media) }
+
     suspend fun add(media: KlipyMedia) {
-        if (media.fullUrl in links()) return
+        if (holds(load(), media)) return
         KLIPY_FAVORITES.set(KLIPY_FAVORITES.value() + Json.encodeToString(media))
     }
 
-    suspend fun remove(link: String) {
+    suspend fun remove(link: String) = removeWhere { it.fullUrl == link }
+
+    /** Removes every entry for [media], under its link or its Klipy id. */
+    suspend fun remove(media: KlipyMedia) = removeWhere { it.isSameAs(media) }
+
+    private suspend fun removeWhere(match: (KlipyMedia) -> Boolean) {
         val kept = KLIPY_FAVORITES.value().filter { json ->
-            runCatching { Json.decodeFromString<KlipyMedia>(json).fullUrl != link }.getOrDefault(true)
+            runCatching { !match(Json.decodeFromString<KlipyMedia>(json)) }.getOrDefault(true)
         }.toSet()
         KLIPY_FAVORITES.set(kept)
     }
+
+    /** A Klipy id is positive. A favourite made from a chat link has a negative id of its own. */
+    fun KlipyMedia.isSameAs(other: KlipyMedia): Boolean = fullUrl == other.fullUrl || (id > 0 && id == other.id)
 
     /**
      * A favourite made from a chat link, which has no Klipy id, slug or small preview. The id is

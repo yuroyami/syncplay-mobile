@@ -128,7 +128,10 @@ import app.utils.EnterRoomMode
 import app.utils.platformCallback
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
@@ -223,10 +226,15 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
     /* The platform hears each real change of the play state: one from this device, from another
      * person or from the engine itself. On Android, this sets the play or pause key of the
      * picture-in-picture window. A loaded file counts too, because the window has no key before
-     * one. The engine can report a pause a moment after the room asked for it, so the request
-     * alone would leave the old key in the window. */
+     * one. So does a new track list: the file can turn out to have no picture, or the person can
+     * switch the video off, and then leaving the app must not open the window. The engine can
+     * report a pause a moment after the room asked for it, so the request alone would leave the
+     * old key in the window. */
     LaunchedEffect(viewmodel) {
-        combine(viewmodel.playerManager.isNowPlaying, viewmodel.playerManager.hasVideo) { playing, _ -> playing }
+        val manager = viewmodel.playerManager
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val tracks = manager.media.flatMapLatest { file -> file?.let { snapshotFlow { it.tracks.toList() } } ?: flowOf(null) }
+        combine(manager.isNowPlaying, tracks) { playing, _ -> playing }
             .collect { playing -> platformCallback.onPlayback(paused = !playing) }
     }
     ReportRoomScreen(viewmodel)

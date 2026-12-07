@@ -25,15 +25,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import app.theme.LocalListMetrics
 import app.theme.Space
 import app.theme.Type
 import app.theme.palette
 
 /**
- * The list row: full width, at least [Space.row] tall, with gutter padding. A screen reader
- * announces the whole row as one item. The row draws its own hover, focus, pressed and selected
- * states. The caller lays out the children; [RowLabel] and [RowValue] give the row its label and
- * its aligned value column.
+ * The list row: full width, at least one row tall, with gutter padding. A dense surface makes
+ * both smaller ([LocalListMetrics]). A screen reader announces the whole row as one item. The row
+ * draws its own hover, focus, pressed and selected states. The caller lays out the children;
+ * [RowLabel] and [RowValue] give the row its label and its aligned value column.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -43,8 +44,8 @@ fun ListRow(
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     selected: Boolean = false,
-    minHeight: Dp = Space.row,
-    horizontalPadding: Dp = Space.gutter,
+    minHeight: Dp = LocalListMetrics.current.row,
+    horizontalPadding: Dp = LocalListMetrics.current.gutter,
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -117,8 +118,9 @@ fun RowGap(width: Dp = Space.gap) {
  */
 @Composable
 fun GroupHeading(text: String, modifier: Modifier = Modifier) {
+    val metrics = LocalListMetrics.current
     Box(
-        modifier = modifier.fillMaxWidth().heightIn(min = Space.groupHead).padding(horizontal = Space.gutter),
+        modifier = modifier.fillMaxWidth().heightIn(min = metrics.groupHead).padding(horizontal = metrics.gutter),
         contentAlignment = Alignment.BottomStart,
     ) {
         Text(text.uppercase(), style = Type.group, color = palette.inkDim)

@@ -350,6 +350,17 @@ protocol) mark a play state change that the other side has not confirmed yet.
 - Android 8 to 11 have no auto-enter, so `onUserLeaveHint` asks for picture-in-picture there. The
   system also calls it when the app opens a screen of its own, such as a file picker, so the
   activity skips it then.
+- On Android, the room has no picture-in-picture key. The window opens by itself when the person
+  leaves the app from a room that shows a picture, playing or paused (`entersOnLeave`). So
+  `offersPictureInPictureKey` is false there, and the rail and the More page show no key.
+- Android 12 and later decide on auto-enter from the last parameters that the app set. So the
+  room calls `onPlayback` for each play state, each loaded file and each new track list, and the
+  activity builds the parameters again. A file without a picture, or with its video switched
+  off, then opens no empty window.
+- iOS opens the window by itself only while the video plays
+  (`canStartPictureInPictureAutomaticallyFromInline`). AVPlayer sets the flag, and VLCKit sets it
+  in its own controller. KitePlayer builds its window surface only when `start()` runs, so it
+  cannot open the window by itself. For these reasons, iOS keeps the key.
 - An iOS engine reports its picture-in-picture window through `pictureInPictureChanged`, never by
   writing `hasEnteredPipMode`. A window that closes while the app is in the background must start
   the hold, because the app's stop call skipped the room while the window was open.
@@ -587,7 +598,9 @@ The portrait room:
   that `ROOM_ORIENTATION` stores, and landscape is the default. The device never picks the view,
   and no settings row shows it (#249).
 - The full-screen key is the only control of the view. A tap turns the room to the other view and
-  stores that view, so the view lasts across rooms and restarts. The key follows the window shape:
+  stores that view, so the view lasts across rooms and restarts. In the landscape room of a phone
+  or a tablet, the key is the first room action behind the rail's More cell, because it is rarely
+  used. The desktop keeps its key on the bottom bar. The key follows the window shape:
   a tall window offers landscape, and a wide one offers portrait. So the key stays true where the
   system ignores the request.
 - A stored value that is not a view, such as the old `Auto`, reads as landscape
@@ -635,6 +648,12 @@ Chat:
 - Put each chat row's tap shield (an empty tap handler, so that a near miss does not hide the room
   controls) before its inset padding. Apply the cutout inset to each row, not to the column. Never
   reuse the outer modifier on the inner text field.
+- The landscape chat sits at the start edge. It pads that edge by the deeper side of the cutout
+  (`mirroredCutoutInsets`), so its keys keep clear of the screen corner whichever way the phone is
+  turned. The rail and the side panels use the same insets on both sides.
+- The voice key sits before the GIF key in both composers. A room without chat has no composer,
+  so there the voice key stays on the bottom bar of the landscape room and at the end of the
+  portrait tab row.
 - Wrap the sender and the message body in separate first-strong isolates. Event lines are not
   wrapped as a whole, but each name inside them goes through `isolated()`. The name colouring finds
   names by those isolates.
@@ -698,6 +717,13 @@ Chat:
   only its first frames.
 - Give each GIF tile a fixed size, full width with a square aspect ratio, and let the image fill it
   with `matchParentSize`, so the grid does not move while images load.
+- A GIF in a chat line has the height of a GIF tile, and its width follows its own aspect ratio
+  (`ChatMedia`). Until its size is known, the box is 4:3. A very thin GIF stays at least half as
+  wide as it is tall. A refused or failed image shows a broken-image glyph, never an empty box.
+- Chat sends the hd file of a Klipy GIF, else the md file, else the sm file: the first one under
+  `AnimatedImageBudget.MAX_FILE_BYTES` (`KlipyUtils.chatFile`). Every receiver refuses a larger
+  file. A favourite matches by its link and by its Klipy id (`isSameAs`), because an older
+  favourite keeps the link that it had then.
 - Keep `expectSuccess = true` on the animated image client, and leave `coerceInputValues` off. Then
   a refused request never decodes as an empty result.
 
@@ -724,6 +750,12 @@ Media, playlist and settings:
   on Android and to the landscape mask on iOS (#243). `Portrait` maps to
   `SCREEN_ORIENTATION_PORTRAIT` and to the portrait mask (#249). The room never turns with the
   device.
+- The in-room settings panel gives its body the compact list sizes and text (`ListMetrics.Compact`,
+  `TypeRoles.compact()`), so a row is 36dp tall with a 13sp label. A switch, a stepper or a swatch
+  there is only as tall as the row (`ListMetrics.touch`), not 48dp, or its row would grow again.
+  Code that the panel shows reads row heights, the gutter and the touch height from
+  `LocalListMetrics`, never from `Space`. A `Modal` sets both back, so a dialog opened from the
+  panel looks like every other dialog.
 - Compose's `TextAutoSize` never shrinks a label that an ellipsis has already cut, because the cut
   text counts as fitting. Give a shrinking label a `FontSizeRange` through the app's `Text` in
   `app.uicomponents.controls`.

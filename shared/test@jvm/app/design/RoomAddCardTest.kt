@@ -3,6 +3,7 @@ package app.design
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
 import app.i18n.EnAppStrings
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,7 +12,8 @@ import kotlin.test.assertTrue
 
 /**
  * The add key of the landscape room before a file loads. A tap grows the key into the card of
- * routes. The card grows over the keys beside it, so they keep their place.
+ * routes. The card grows over the keys beside it, so they keep their place. Only the desktop app
+ * has a view key (its full-screen key) on the bottom bar. A phone keeps it behind the rail's More cell.
  */
 class RoomAddCardTest {
     private val viewKeys = setOf(
@@ -22,8 +24,17 @@ class RoomAddCardTest {
     private fun RoomRig.Room.viewKey(): SemanticsNode? = allNodes().firstOrNull { nameOf(it) in viewKeys }
 
     @Test
-    fun theViewKeyKeepsItsPlaceWhileTheCardGrowsAndFolds() =
-        RoomRig.drive(solo = false, television = false, withVideo = false, canHoldLandscape = true) {
+    fun theViewKeyKeepsItsPlaceWhileTheCardGrowsAndFolds() {
+        RoomRig.desktopWindow = MutableStateFlow(false)
+        try {
+            viewKeyStaysPut()
+        } finally {
+            RoomRig.desktopWindow = null
+        }
+    }
+
+    private fun viewKeyStaysPut() =
+        RoomRig.drive(solo = false, television = false, withVideo = false) {
             driver.frames(20)
             val before: Rect = boundsOf(assertNotNull(viewKey(), "The view key shows"))
 

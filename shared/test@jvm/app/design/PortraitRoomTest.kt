@@ -668,34 +668,40 @@ class PortraitRoomTest {
         withPref(ROOM_ORIENTATION, RoomOrientation.Landscape.name) {
             RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = 844, heightDp = 390, canHoldLandscape = true) {
                 driver.frames(20)
-                val key = boundsOf(assertNotNull(described(EnAppStrings.roomFullScreenExit), "The landscape room shows the key"))
+                assertNull(described(EnAppStrings.roomFullScreenExit), "The key waits behind the rail's More cell")
                 val controls = boundsOf(assertNotNull(described(EnAppStrings.roomControlPanel)))
                 val add = boundsOf(assertNotNull(described(EnAppStrings.roomButtonDescAdd)))
-                assertTrue(key.right <= controls.left + 1f, "The key sits before the Controls key")
                 assertTrue(controls.right <= add.left + 1f, "The Controls key sits before Add Media")
+                press(EnAppStrings.roomRailMore)
+                driver.frames(30)
+                val key = boundsOf(assertNotNull(described(EnAppStrings.roomFullScreenExit), "More shows the key"))
+                driver.save("landscape-room-more-phone")
+                assertTrue(key.bottom <= controls.top, "The key sits on the rail at the top, not on the bottom bar")
                 press(EnAppStrings.roomFullScreenExit)
                 awaitView(RoomOrientation.Portrait, "The key turns the landscape room to portrait and stores that view")
             }
         }
         RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = 844, heightDp = 390, canHoldLandscape = false) {
-            driver.frames(20)
+            ui.railActionsExpanded.value = true
+            driver.frames(30)
             assertNull(described(EnAppStrings.roomFullScreenExit), "A browser shows no key in the landscape room")
         }
     }
 
     @Test
     fun theMessageBoxStartsAfterTheMacWindowButtons() {
-        fun gifKeyLeft(): Float {
+        // The voice key is the first key of the message box.
+        fun firstKeyLeft(): Float {
             var left = 0f
             RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = 1280, heightDp = 720) {
                 driver.frames(20)
-                left = boundsOf(assertNotNull(described(EnAppStrings.roomGifOpen), "The message box shows its GIF key")).left.dp()
+                left = boundsOf(assertNotNull(described(EnAppStrings.voiceKey), "The message box shows its voice key")).left.dp()
             }
             return left
         }
-        val plain = gifKeyLeft()
+        val plain = firstKeyLeft()
         RoomRig.windowControls = WindowInsets(left = 72.dp)
-        val mac = try { gifKeyLeft() } finally { RoomRig.windowControls = WindowInsets(0) }
+        val mac = try { firstKeyLeft() } finally { RoomRig.windowControls = WindowInsets(0) }
         assertTrue(plain < 72f, "Without window buttons, the message box starts at the edge ($plain dp)")
         assertEquals(plain + 72f, mac, 1f, "The message box moves right by the width of the window buttons")
     }

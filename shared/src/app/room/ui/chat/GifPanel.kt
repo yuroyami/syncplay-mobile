@@ -79,6 +79,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import app.klipy.KlipyFavorites
+import app.klipy.KlipyFavorites.isSameAs
 import app.klipy.KlipyMedia
 import app.klipy.KlipyMediaType
 import app.klipy.KlipyUtils
@@ -228,7 +229,7 @@ fun GifPanel(
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     var longPressed by remember { mutableStateOf<KlipyMedia?>(null) }
-    var favoriteLinks by remember { mutableStateOf(KlipyFavorites.links()) }
+    var favorites by remember { mutableStateOf(KlipyFavorites.load()) }
 
     LaunchedEffect(query, selectedType, selectedSource, retry) {
         failed = false
@@ -329,7 +330,7 @@ fun GifPanel(
     val target = longPressed
     Modal(open = target != null, onDismiss = { longPressed = null }, size = ModalSize.Ask, inset = false) {
         if (target != null) {
-            val isFav = target.fullUrl in favoriteLinks
+            val isFav = KlipyFavorites.holds(favorites, target)
             ListRow(onClick = { longPressed = null; send(target) }) {
                 Icon(SendGlyph, contentDescription = null, tint = p.inkDim, modifier = Modifier.size(Space.glyph))
                 RowGap()
@@ -339,12 +340,12 @@ fun GifPanel(
                 longPressed = null
                 scope.launch {
                     if (isFav) {
-                        KlipyFavorites.remove(target.fullUrl)
-                        if (selectedSource == GifSource.FAVORITES) results.removeAll { it.fullUrl == target.fullUrl }
+                        KlipyFavorites.remove(target)
+                        if (selectedSource == GifSource.FAVORITES) results.removeAll { it.isSameAs(target) }
                     } else {
                         KlipyFavorites.add(target)
                     }
-                    favoriteLinks = KlipyFavorites.links()
+                    favorites = KlipyFavorites.load()
                 }
             }) {
                 Icon(if (isFav) Icons.Filled.HeartBroken else Icons.Filled.Favorite, contentDescription = null, tint = p.inkDim, modifier = Modifier.size(Space.glyph))

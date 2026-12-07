@@ -70,7 +70,10 @@ import app.theme.Radius
 import app.theme.Space
 import app.theme.Tier
 import app.theme.Type
+import app.theme.ListMetrics
+import app.theme.LocalListMetrics
 import app.theme.LocalPalette
+import app.theme.LocalType
 import app.theme.LocalSurfacePalette
 import app.theme.palette
 import app.uicomponents.DialogBackdropBlur
@@ -132,10 +135,13 @@ fun Modal(
         DialogBackdropBlur()
         /* A dialog is its own surface, so it uses the screen's palette and not the palette of
          * whatever opened it. A block filled with the brand ramp provides the ramp's ink for its
-         * own face, and that ink can be unreadable here. */
+         * own face, and that ink can be unreadable here. A dialog opened from the compact in-room
+         * settings also uses the regular sizes and text, as every other dialog does. */
         CompositionLocalProvider(
             LocalInDialogWindow provides true,
             LocalPalette provides LocalSurfacePalette.current,
+            LocalType provides LocalType.current.regular,
+            LocalListMetrics provides ListMetrics.Regular,
         ) {
             ModalFrame(size, title, dismissable, onDismiss, actions, inset, initialFocus, glass, body)
         }

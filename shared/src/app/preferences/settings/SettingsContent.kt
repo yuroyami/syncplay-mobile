@@ -20,6 +20,7 @@ import app.preferences.Preferences
 import app.preferences.watchPref
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import app.theme.LocalListMetrics
 import app.theme.Space
 import app.theme.Type
 import app.theme.palette
@@ -73,7 +74,7 @@ fun SettingsCategoryBody(category: SettingCategory, modifier: Modifier = Modifie
 /** The inset rule: a thin divider line that stops short of the edges. */
 @Composable
 private fun InsetRule() {
-    Rule(Modifier.padding(horizontal = Space.gutter))
+    Rule(Modifier.padding(horizontal = LocalListMetrics.current.gutter))
 }
 
 /** One row per category, a chevron at the end. */
@@ -97,7 +98,7 @@ fun SettingsCategoryList(
                         ),
                         onClick = { onOpen(category) },
                         selected = category.key == selectedKey,
-                        horizontalPadding = if (columns > 1) Space.gap else Space.gutter,
+                        horizontalPadding = if (columns > 1) Space.gap else LocalListMetrics.current.gutter,
                     ) {
                         Icon(category.icon, contentDescription = null, tint = p.inkDim, modifier = Modifier.size(Space.glyph))
                         RowGap()

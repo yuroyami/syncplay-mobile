@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntSize
 import coil3.compose.LocalPlatformContext
 import coil3.compose.asPainter
 import coil3.request.SuccessResult
@@ -25,7 +26,8 @@ import coil3.request.SuccessResult
  *
  * @param alpha Opacity from 0f to 1f. At 0f the animation stops, and it goes on where it stopped
  *   when the image shows again.
- * @param onLoaded Called once the image is there, also when it came from memory.
+ * @param onLoaded Called once the image is there, also when it came from memory, with its decoded
+ *   size. The decode keeps the shape of the file, so the size gives its aspect ratio.
  * @param onFailed Called when the download or the decode fails, so a loading placeholder can stop.
  */
 @Composable
@@ -35,7 +37,7 @@ fun AnimatedImage(
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Fit,
     alpha: Float = 1f,
-    onLoaded: (() -> Unit)? = null,
+    onLoaded: ((IntSize) -> Unit)? = null,
     onFailed: (() -> Unit)? = null,
 ) {
     val context = LocalPlatformContext.current
@@ -50,7 +52,7 @@ fun AnimatedImage(
             if (result is SuccessResult) image = result.image else failed?.invoke()
         }
     }
-    LaunchedEffect(image) { if (image != null) loaded?.invoke() }
+    LaunchedEffect(image) { image?.let { loaded?.invoke(IntSize(it.width, it.height)) } }
 
     when (val shown = image) {
         null -> Box(modifier)
@@ -67,6 +69,9 @@ fun AnimatedImage(
 
 /** Whether [url] is in memory, so [AnimatedImage] draws it on its first frame. */
 fun isAnimatedImageReady(url: String): Boolean = AnimatedImages.cached(url) != null
+
+/** The decoded size of [url] while it is in memory, or null. */
+fun animatedImageSize(url: String): IntSize? = AnimatedImages.cached(url)?.let { IntSize(it.width, it.height) }
 
 /** Plays [image] on the frame clock while it shows. Hidden, it keeps its place in the animation. */
 @Composable

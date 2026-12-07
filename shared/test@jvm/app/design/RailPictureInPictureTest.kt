@@ -3,10 +3,12 @@ package app.design
 import app.i18n.EnAppStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * Many televisions have no picture-in-picture. On such a device, the system refuses the window,
- * so the rail must not offer it.
+ * so the rail must not offer it. Android opens the window by itself when the person leaves the
+ * app from the room, so the rail offers no key there either.
  */
 class RailPictureInPictureTest {
 
@@ -21,4 +23,12 @@ class RailPictureInPictureTest {
             }
         }
     }
+
+    @Test
+    fun theRailOffersNoKeyWhereTheWindowOpensByItself() =
+        RoomRig.drive(television = false, withVideo = true, pictureInPicture = true, pictureInPictureKey = false) {
+            ui.railActionsExpanded.value = true
+            driver.frames(30)
+            assertNull(described(EnAppStrings.roomOverflowPip), "No key where leaving the app opens the window")
+        }
 }

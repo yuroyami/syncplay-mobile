@@ -38,9 +38,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -67,6 +65,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.room.holdsHudWhileHovered
+import app.room.mirroredCutoutInsets
+import app.voice.ui.VoiceKey
 import app.LocalChatPalette
 import app.LocalRoomViewmodel
 import app.i18n.Localization
@@ -123,8 +123,9 @@ fun RoomChatSection(modifier: Modifier) {
     if (isChatSupported) {
         /* The cutout inset and side margins go on each child, not on the column. So the strip
          * beside a camera notch belongs to the row in front of it, not to the HUD's tap-to-hide
-         * handler underneath. */
-        val cutoutInsets = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+         * handler underneath. The chat sits at the start edge. It keeps the notch margin there
+         * also when the notch is on the other edge, so the keys never touch the screen corner. */
+        val cutoutInsets = mirroredCutoutInsets().only(WindowInsetsSides.Start)
 
         Column(modifier = modifier) {
             ChatComposer(
@@ -249,10 +250,10 @@ private fun RoomViewmodel.sendChatMedia(url: String) {
 }
 
 /**
- * The composer: a GIF button, the hairline text field, and a send button that turns to the accent
- * color once there is text. The keyboard's send action follows its setting, and it is off while
- * the GIF drawer is open, because the text is then a search query. A blank send changes nothing.
- * With [bar], it is the composer of the portrait room: see [ComposerBar].
+ * The composer: the voice key, a GIF button, the hairline text field, and a send button that turns
+ * to the accent color once there is text. The keyboard's send action follows its setting, and it
+ * is off while the GIF drawer is open, because the text is then a search query. A blank send
+ * changes nothing. With [bar], it is the composer of the portrait room: see [ComposerBar].
  */
 @Composable
 fun ChatComposer(
@@ -306,6 +307,7 @@ fun ChatComposer(
     }
 
     Row(modifier.heightIn(min = Space.row), verticalAlignment = Alignment.CenterVertically) {
+        VoiceKey(size = Space.glyph)
         GlyphButton(
             icon = Icons.Outlined.GifBox,
             name = strings.roomGifOpen,
@@ -340,9 +342,9 @@ fun ChatComposer(
 
 /**
  * The composer of the portrait room: a 54dp bar on the bar colour of the portrait room
- * ([app.theme.Palette.roomBar]), with a hairline on its top edge. It holds the GIF key, the field
- * drawn as a well, and a send key that fills with the brand ramp once there is text. While the GIF
- * drawer is open, the field is its search.
+ * ([app.theme.Palette.roomBar]), with a hairline on its top edge. It holds the voice key, the GIF
+ * key, the field drawn as a well, and a send key that fills with the brand ramp once there is
+ * text. While the GIF drawer is open, the field is its search.
  */
 @Composable
 private fun ComposerBar(
@@ -368,6 +370,7 @@ private fun ComposerBar(
             .padding(horizontal = Space.gapTight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        VoiceKey(size = Space.glyph)
         GlyphButton(
             icon = Icons.Outlined.GifBox,
             name = strings.roomGifOpen,

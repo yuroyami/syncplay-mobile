@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 
@@ -52,6 +53,33 @@ object Space {
     /** The maximum width of a notice and of the chat over the video, so lines stay short. */
     val noticeWidth = 420.dp
 }
+
+/**
+ * The sizes of a list: the row heights, the side margin (gutter), the height of a group heading,
+ * the touch height of a control in a row ([touch]) and the top and bottom padding of a row with
+ * two lines ([pad]). A dense surface provides [Compact] through [LocalListMetrics], so more rows fit.
+ */
+@Immutable
+data class ListMetrics(val row: Dp, val rowTall: Dp, val gutter: Dp, val groupHead: Dp, val touch: Dp, val pad: Dp) {
+    companion object {
+        val Regular = ListMetrics(
+            row = Space.row, rowTall = Space.rowTall, gutter = Space.gutter, groupHead = Space.groupHead,
+            touch = Space.touchMin, pad = Space.gapTight,
+        )
+
+        /**
+         * For the in-room settings, which share the screen with the video. A switch, a stepper or
+         * a swatch there is only as tall as the row, so its row does not grow to 48dp.
+         */
+        val Compact = ListMetrics(
+            row = Space.rowCompact, rowTall = 44.dp, gutter = Space.gap, groupHead = 24.dp,
+            touch = Space.rowCompact, pad = 3.dp,
+        )
+    }
+}
+
+/** The list sizes of the surface around: [ListMetrics.Regular], unless a dense surface provides [ListMetrics.Compact]. */
+val LocalListMetrics = staticCompositionLocalOf { ListMetrics.Regular }
 
 /** Corner radii. They are small, so shapes stay nearly square and are never pill-shaped. */
 object Radius {
@@ -96,7 +124,25 @@ class TypeRoles(
     val value: TextStyle,
     val group: TextStyle,
     val note: TextStyle,
+    regular: TypeRoles? = null,
 ) {
+    /** The roles of the screen. [compact] roles keep them, so a dialog over a dense list uses them again. */
+    val regular: TypeRoles = regular ?: this
+
+    /**
+     * Smaller and lighter roles for a dense list, such as the in-room settings: the label at 13sp
+     * and the value at 12sp, both at normal weight. The group heading keeps 11sp, the smallest
+     * readable size ([AutoSize.readableFloor]), at a lighter weight. The display role stays.
+     */
+    fun compact(): TypeRoles = TypeRoles(
+        display = display,
+        label = label.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, lineHeight = 17.sp),
+        value = value.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.2.sp, lineHeight = 15.sp),
+        group = group.copy(fontWeight = FontWeight.Medium, letterSpacing = 1.sp, lineHeight = 13.sp),
+        note = note.copy(fontSize = 12.sp, lineHeight = 17.sp),
+        regular = this.regular,
+    )
+
     companion object {
         fun from(family: FontFamily): TypeRoles {
             fun role(size: Int, weight: FontWeight, tracking: Float, line: Int, features: String? = null) = TextStyle(

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.i18n.strings
+import app.theme.LocalListMetrics
 import app.theme.Radius
 import app.theme.Space
 import app.theme.Type
@@ -45,8 +46,8 @@ import app.theme.palette
  * A stepper: `‹ value ›` in place, for small option sets (a settings row uses it below five
  * options). Changing a choice never opens anything. Screen readers treat it as a slider with
  * discrete steps, and the current option is spoken by name. The Left and Right keys step it.
- * Each arrow is 32dp wide and 48dp tall around a 14dp chevron. [autoSize] keeps the value on one
- * line and shrinks it to fit.
+ * Each arrow is 32dp wide around a 14dp chevron, and 48dp tall, or as tall as a row of a compact
+ * list ([LocalListMetrics]). [autoSize] keeps the value on one line and shrinks it to fit.
  */
 @Composable
 fun Stepper(
@@ -82,7 +83,7 @@ fun Stepper(
     Row(
         modifier = modifier
             .widthIn(min = Space.valueCol + 32.dp * 2, max = Space.valueMax + 32.dp * 2)
-            .heightIn(min = Space.row)
+            .heightIn(min = LocalListMetrics.current.row)
             .progressSemantics(current.toFloat(), 0f..maxOf(0, last).toFloat(), maxOf(0, last - 1))
             .semantics {
                 stateDescription = options.getOrNull(current) ?: ""
@@ -130,10 +131,11 @@ private fun StepperArrow(direction: ChevronDirection, enabled: Boolean, onClick:
     val name = if (direction == ChevronDirection.Left) strings.stepperPrevious else strings.stepperNext
     Box(
         modifier = Modifier
-            // 48dp tall, because the rows above and below take their own taps. Compose widens a touch
-            // to the 48dp minimum over the value text, which takes none, so the width stays 32dp.
+            // 48dp tall, because the rows above and below take their own taps. A compact list trades
+            // that for its row height. Compose widens a touch to the 48dp minimum over the value
+            // text, which takes none, so the width stays 32dp.
             .width(32.dp)
-            .height(Space.touchMin)
+            .height(LocalListMetrics.current.touch)
             // Never a focus stop: the stepper itself takes focus and steps on Left and Right.
             .focusProperties { canFocus = false }
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)

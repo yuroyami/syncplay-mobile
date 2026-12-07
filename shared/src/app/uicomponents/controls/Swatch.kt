@@ -20,11 +20,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.theme.LocalListMetrics
 import app.theme.Radius
 import app.theme.Space
 import app.theme.palette
 
-/** A colour swatch: a 22 x 16dp rectangle with a thin border, because a circle reads as a chip. */
+/**
+ * A colour swatch: a 22 x 16dp rectangle with a thin border, because a circle reads as a chip. With
+ * [onClick], its touch area is 48dp tall, or as tall as a row of a compact list ([LocalListMetrics]).
+ */
 @Composable
 fun Swatch(
     color: Color,
@@ -38,7 +42,7 @@ fun Swatch(
     val spoken = name ?: color.hex()
     Box(
         modifier = modifier
-            .then(if (onClick != null) Modifier.touchTarget() else Modifier)
+            .then(if (onClick != null) Modifier.touchTarget(minHeight = LocalListMetrics.current.touch) else Modifier)
             .then(
                 if (onClick != null) Modifier
                     .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)

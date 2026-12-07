@@ -74,8 +74,8 @@ interface PlatformCallback {
 
     /**
      * Called when the room asks for a pause or a play, and again each time the engine reports a
-     * new play state or a file loads. Android uses it to update the Picture-in-Picture controls
-     * from the state that the engine reports.
+     * new play state, a file loads or the track list of the file changes. Android uses it to
+     * update the Picture-in-Picture controls from the state that the engine reports.
      *
      * @param paused True if playback is paused, false if playing
      */
@@ -86,6 +86,14 @@ interface PlatformCallback {
      * system refuses the window, so the room does not offer it.
      */
     val supportsPictureInPicture: Boolean get() = true
+
+    /**
+     * Whether the room offers a key for picture-in-picture. Android needs none: the window opens by
+     * itself whenever the person leaves the app from a room that shows a picture, playing or
+     * paused. iOS opens it by itself only while the video plays, and KitePlayer there cannot open
+     * it by itself, so iOS keeps the key.
+     */
+    val offersPictureInPictureKey: Boolean get() = supportsPictureInPicture
 
     /**
      * Whether the app can turn the screen itself, so the room offers its full-screen key: Android

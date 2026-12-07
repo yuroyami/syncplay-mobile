@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.theme.LocalListMetrics
 import app.theme.Motion
 import app.theme.Radius
 import app.theme.Space
@@ -31,7 +32,8 @@ import app.theme.palette
  * The app's switch, drawn like a hardware rocker: 38 x 20dp, hard edges, and the knob on the left
  * or the right. The row's value column already spells out the state, so the control only shows
  * the side. It has the Switch role, and [name] is spoken when the rocker stands alone and not
- * inside a merged row.
+ * inside a merged row. Its touch area is 48dp tall, or as tall as a row of a compact list
+ * ([LocalListMetrics]).
  */
 @Composable
 fun Rocker(
@@ -50,7 +52,7 @@ fun Rocker(
 
     Box(
         modifier = modifier
-            .touchTarget()
+            .touchTarget(minHeight = LocalListMetrics.current.touch)
             .toggleable(
                 value = on,
                 enabled = enabled,

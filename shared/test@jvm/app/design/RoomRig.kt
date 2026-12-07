@@ -111,10 +111,14 @@ internal object RoomRig {
      * @param solo a room with no server. A room with a server shows the people panel on the rail.
      * @param withVideo a loaded file, which the control panel button needs.
      * @param pictureInPicture what the platform says about its picture-in-picture support.
+     * @param pictureInPictureKey whether the platform offers a picture-in-picture key. Android
+     * offers none, because it opens the window by itself.
      * @param screenReader whether a screen reader runs.
      * @param keyboardPx the height of a fake soft keyboard in scene pixels. A test changes it to open
      * and close the keyboard.
      * @param gesturesPx the height of a fake system gesture area at the bottom edge, in scene pixels.
+     * @param cutoutLeftPx the depth of a fake display cutout (a notch) at the left edge, in scene pixels.
+     * @param cutoutRightPx the same at the right edge.
      * @param canHoldLandscape what the platform says about the landscape hold of the full-screen key.
      * @param chapters the chapters of the loaded file. A list that is not empty turns on chapter support.
      * @param picture what the player shows, in place of a video frame.
@@ -125,19 +129,22 @@ internal object RoomRig {
         television: Boolean = true,
         withVideo: Boolean = false,
         pictureInPicture: Boolean = true,
+        pictureInPictureKey: Boolean = pictureInPicture,
         screenReader: Boolean = false,
         widthDp: Int = 960,
         heightDp: Int = 540,
         keyboardPx: State<Int>? = null,
         gesturesPx: Int = 0,
+        cutoutLeftPx: Int = 0,
+        cutoutRightPx: Int = 0,
         canHoldLandscape: Boolean = false,
         chapters: List<Chapter> = emptyList(),
         picture: (@Composable (Modifier) -> Unit)? = null,
         remembered: String? = null,
         drive: Room.() -> Unit,
-    ) = inRoom(solo, withVideo, pictureInPicture, canHoldLandscape, chapters, picture, remembered) { viewmodel, destination ->
+    ) = inRoom(solo, withVideo, pictureInPicture, canHoldLandscape, chapters, picture, remembered, pictureInPictureKey) { viewmodel, destination ->
         DesignHarness.drive(widthDp = widthDp, heightDp = heightDp, television = television, content = {
-            WithInsets(keyboardPx, gesturesPx) {
+            WithInsets(keyboardPx, gesturesPx, cutoutLeftPx, cutoutRightPx) {
                 CompositionLocalProvider(
                     LocalRoomViewmodel provides viewmodel,
                     LocalScreen provides destination,
@@ -167,6 +174,8 @@ internal object RoomRig {
         overVideo: Boolean = false,
         keyboardPx: Int = 0,
         gesturesPx: Int = 0,
+        cutoutLeftPx: Int = 0,
+        cutoutRightPx: Int = 0,
         canHoldLandscape: Boolean = false,
         chapters: List<Chapter> = emptyList(),
         picture: (@Composable (Modifier) -> Unit)? = null,
@@ -176,7 +185,7 @@ internal object RoomRig {
         setup(viewmodel)
         val keyboard = if (keyboardPx > 0) mutableStateOf(keyboardPx) else null
         DesignHarness.render(name, widthDp, heightDp, fontScale, overVideo = overVideo) {
-            WithInsets(keyboard, gesturesPx) {
+            WithInsets(keyboard, gesturesPx, cutoutLeftPx, cutoutRightPx) {
                 CompositionLocalProvider(
                     LocalRoomViewmodel provides viewmodel,
                     LocalRoomUiState provides viewmodel.uiState,
@@ -192,15 +201,17 @@ internal object RoomRig {
 
     /**
      * Gives [content] a soft keyboard [keyboardPx] tall and a system gesture area [gesturesPx] tall
-     * at the bottom edge. With neither, [content] gets the real insets.
+     * at the bottom edge, and a display cutout [cutoutLeftPx] and [cutoutRightPx] deep at the side
+     * edges. With none of them, [content] gets the real insets.
      */
     @OptIn(InternalComposeUiApi::class)
     @Composable
-    private fun WithInsets(keyboardPx: State<Int>?, gesturesPx: Int, content: @Composable () -> Unit) {
-        if (keyboardPx == null && gesturesPx == 0) return content()
+    private fun WithInsets(keyboardPx: State<Int>?, gesturesPx: Int, cutoutLeftPx: Int, cutoutRightPx: Int, content: @Composable () -> Unit) {
+        if (keyboardPx == null && gesturesPx == 0 && cutoutLeftPx == 0 && cutoutRightPx == 0) return content()
         val insets = object : PlatformWindowInsets {
             override val ime: PlatformInsets = PlatformInsets(getBottom = { keyboardPx?.value ?: 0 })
             override val systemGestures: PlatformInsets = PlatformInsets(getBottom = { gesturesPx })
+            override val displayCutout: PlatformInsets = PlatformInsets(getLeft = { cutoutLeftPx }, getRight = { cutoutRightPx })
         }
         CompositionLocalProvider(LocalPlatformWindowInsets provides insets, content = content)
     }
@@ -218,6 +229,7 @@ internal object RoomRig {
         chapters: List<Chapter>,
         picture: (@Composable (Modifier) -> Unit)? = null,
         remembered: String? = null,
+        pictureInPictureKey: Boolean = pictureInPicture,
         block: (RoomViewmodel, Screen.Room) -> T,
     ): T {
         DesignHarness.initDatastore()
@@ -234,7 +246,7 @@ internal object RoomRig {
         var room: RoomViewmodel? = null
         try {
             destroyField.set(null, held)
-            platformCallback = inertPlatform(pictureInPicture, canHoldLandscape)
+            platformCallback = inertPlatform(pictureInPicture, canHoldLandscape, pictureInPictureKey = pictureInPictureKey)
             val joinConfig = if (solo) null else JoinConfig(user = "tester", room = "rig", ip = "localhost", port = 8999)
             val destination = Screen.Room(joinConfig)
             val backstack = mutableStateListOf<Screen>(Screen.Home, destination)
@@ -301,6 +313,7 @@ internal object RoomRig {
         backgroundSound: Boolean = false,
         /** Sees each call of the platform, by name, so a test can check what the room asked for. */
         calls: MutableList<String>? = null,
+        pictureInPictureKey: Boolean = pictureInPicture,
     ): PlatformCallback = Proxy.newProxyInstance(
         PlatformCallback::class.java.classLoader,
         arrayOf(PlatformCallback::class.java),
@@ -308,6 +321,7 @@ internal object RoomRig {
         calls?.add(method.name + (args?.filter { it is Boolean }?.joinToString(prefix = "(", postfix = ")") ?: ""))
         when (method.name) {
             "getSupportsPictureInPicture" -> pictureInPicture
+            "getOffersPictureInPictureKey" -> pictureInPictureKey
             "getSupportsBackgroundSound" -> backgroundSound
             "getCanHoldLandscape" -> canHoldLandscape
             // A proxy never runs an interface default, so the derived flag needs its own answer.

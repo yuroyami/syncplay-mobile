@@ -24,6 +24,15 @@ class LandscapeRoomGoldenTest {
                 "controls" to { _ -> },
                 "watching" to { room -> room.uiState.visibleHUD.value = false },
                 "panel" to { room -> room.uiState.toggleRoomPreferences(true) },
+                // The compact rows of the in-room settings: sliders and switches, then steppers.
+                "panel-chat" to { room ->
+                    room.uiState.toggleRoomPreferences(true)
+                    room.uiState.settingsCategory.value = "room-chat"
+                },
+                "panel-player" to { room ->
+                    room.uiState.toggleRoomPreferences(true)
+                    room.uiState.settingsCategory.value = "room-player"
+                },
                 "strip" to { room -> room.uiState.toggleControlPanel(true) },
                 "users-and-strip" to { room ->
                     room.uiState.toggleUserInfo(true)

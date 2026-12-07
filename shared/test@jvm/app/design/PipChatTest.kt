@@ -3,6 +3,8 @@ package app.design
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import app.player.PlayerImpl.TrackType
+import app.player.models.Track
 import app.preferences.Preferences.MSG_BG_OPACITY
 import app.preferences.flow
 import app.preferences.set
@@ -103,6 +105,27 @@ class PipChatTest {
         DesignHarness.onUiThread { viewmodel.playerManager.isNowPlaying.value = false }
         driver.frames(10)
         assertEquals("onPlayback(true)", lastPlayback(), "The platform hears the pause")
+    }
+
+    @Test
+    fun thePlatformHearsANewTrackList() = pipRoom {
+        val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
+        platformCallback = RoomRig.inertPlatform(pictureInPicture = true, calls = calls)
+        fun playbackCalls() = synchronized(calls) { calls.count { it.startsWith("onPlayback") } }
+        driver.frames(10)
+        val before = playbackCalls()
+
+        // The engine lists the tracks after the file loads. A file without a video track shows no
+        // picture, so Android must not open the window when the person leaves the app.
+        val audio = object : Track() {
+            override val index = 0
+            override val name = "Stereo"
+            override val type = TrackType.AUDIO
+            override val selected = true
+        }
+        DesignHarness.onUiThread { viewmodel.playerManager.media.value?.tracks?.add(audio) }
+        driver.frames(10)
+        assertTrue(playbackCalls() > before, "The platform hears the new track list")
     }
 
     @Test

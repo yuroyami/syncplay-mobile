@@ -42,12 +42,13 @@ import app.utils.platformCallback
 import app.voice.ui.VoiceKey
 import kotlinx.coroutines.launch
 
-/** The bottom bar of the landscape room: the Ready toggle, the seek bar and its keys, with the voice key. */
+/** The bottom bar of the landscape room: the Ready toggle, the seek bar and its keys. */
 @Composable
 fun RoomBottomBarSection(modifier: Modifier) {
     val viewmodel = LocalRoomViewmodel.current
     val hasVideo by viewmodel.hasVideo.collectAsState()
     val addCardOpen by LocalRoomUiState.current.mediaAddExpanded.collectAsState()
+    val chatSupported by viewmodel.protocol.supportsChat.collectAsState()
 
     Box(modifier.windowInsetsPadding(WindowInsets.safeGestures)) {
         Row(
@@ -64,11 +65,12 @@ fun RoomBottomBarSection(modifier: Modifier) {
                 RoomSeekbar(modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
             }
 
-            // The view key ends the seek bar, as in the portrait stage, before the room keys (#249).
-            if (platformCallback.showsRoomViewKey) CoveredByAddCard(covered = !hasVideo && addCardOpen) { RoomFullScreenKey(tall = false) }
+            // On the desktop, the full-screen key ends the seek bar, before the room keys (#249). A
+            // phone or a tablet keeps its view key behind the rail's More cell, as it is rarely used.
+            if (platformCallback.windowFullScreen != null) CoveredByAddCard(covered = !hasVideo && addCardOpen) { RoomFullScreenKey(tall = false) }
 
-            // Voice chat does not need a video, so its key shows in an empty room too.
-            VoiceKey()
+            // The voice key sits in the chat composer. A room without chat has none, so the key stays here.
+            if (!chatSupported) VoiceKey()
 
             if (hasVideo) RoomControlPanelButton(modifier = Modifier)
 
@@ -97,8 +99,9 @@ private fun CoveredByAddCard(covered: Boolean, key: @Composable () -> Unit) {
  * The full-screen key. On a phone or a tablet, a tap turns the room to the other view and stores it
  * ([ROOM_ORIENTATION]), so the next join opens in that view too. Its glyph shows both views: the
  * view that the room is in, faint, and the view that the tap turns to ([TurnToLandscapeGlyph],
- * [TurnToPortraitGlyph]). [tall] is true in the portrait room. On the desktop, a tap switches the
- * window between full screen and windowed. A browser shows no key
+ * [TurnToPortraitGlyph]). [tall] is true in the portrait room. The landscape room of a phone or a
+ * tablet has the same action behind the rail's More cell instead. On the desktop, a tap switches
+ * the window between full screen and windowed. A browser shows no key
  * ([app.PlatformCallback.showsRoomViewKey]).
  */
 @Composable

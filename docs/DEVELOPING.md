@@ -379,9 +379,11 @@ the engine once. The room settings configure that engine, and they do not switch
 | Desktop, KitePlayer | Yes (the only engine) | FFmpeg playback. Embedded and external subtitles, with styled ASS. | Yes | No |
 | Web, browser video | Yes (the only engine) | Nothing plays yet. See [Web](#web). | No | No |
 
-On Android, picture-in-picture belongs to the app window, so it works with every engine. On
-Android, KitePlayer runs on arm64-v8a, armeabi-v7a and x86_64 devices. It has no decoder for
-32-bit x86, so it is not offered there.
+On Android, picture-in-picture belongs to the app window, so it works with every engine. The
+window opens by itself when you leave the app from a room that shows a video, so the Android room
+has no picture-in-picture key. On iOS, VLCKit and AVPlayer open the window by themselves only
+while the video plays, so the iOS room keeps the key. On Android, KitePlayer runs on arm64-v8a,
+armeabi-v7a and x86_64 devices. It has no decoder for 32-bit x86, so it is not offered there.
 
 What plays depends on the file and on the device. When you change an engine adapter, check its
 lifecycle, its subtitle selection and its playback on a real device.

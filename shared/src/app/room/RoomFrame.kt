@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -48,6 +49,20 @@ import app.uicomponents.LocalIsTelevision
 @Composable
 fun roomTopInsets(): WindowInsets =
     WindowInsets.statusBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+
+/**
+ * The display cutout on the left and the right, the same on both sides: each side takes the deeper
+ * of the two. A phone turned either way then keeps the same margin, also on the side without the
+ * notch, so a key at the edge does not touch the screen corner.
+ */
+@Composable
+fun mirroredCutoutInsets(): WindowInsets {
+    val cutout = WindowInsets.displayCutout
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val side = maxOf(cutout.getLeft(density, direction), cutout.getRight(density, direction))
+    return WindowInsets(left = side, right = side)
+}
 
 /** The least height of the status strip of the portrait room, for a screen without a notch. */
 private val PortraitStripMin = 28.dp
@@ -98,7 +113,7 @@ fun RoomFrame(
     val tvSafe = if (LocalIsTelevision.current) WindowInsets(left = 48.dp, top = 27.dp, right = 48.dp, bottom = 27.dp)
                  else WindowInsets(0)
     val topInsets = roomTopInsets().union(tvSafe.only(WindowInsetsSides.Top))
-    val sideInsets = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal).union(tvSafe.only(WindowInsetsSides.Horizontal))
+    val sideInsets = mirroredCutoutInsets().union(tvSafe.only(WindowInsetsSides.Horizontal))
     val bottomInsets = WindowInsets.safeGestures.only(WindowInsetsSides.Bottom).union(tvSafe.only(WindowInsetsSides.Bottom))
     val transport = Space.rowTall + Space.gapTight
     val density = LocalDensity.current

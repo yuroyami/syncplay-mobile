@@ -229,6 +229,9 @@ internal class AndroidPlatformCallback(
         activity?.updatePiPParams()
     }
 
+    // Leaving the app from the room enters picture-in-picture by itself (SyncplayActivity.entersOnLeave).
+    override val offersPictureInPictureKey: Boolean get() = false
+
     override fun onPictureInPicture(enable: Boolean) {
         if (enable) activity?.initiatePIPmode()
     }
