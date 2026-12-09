@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.focusGroup
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
@@ -86,6 +87,28 @@ internal fun wrappedPanel(): Modifier = if (LocalRoomPage.current) Modifier.fill
 private fun PanelSlot(modifier: Modifier, enter: EnterTransition, exit: ExitTransition, content: @Composable () -> Unit) {
     Box(modifier) { content() }
 }
+
+/**
+ * A panel of the side dock. The dock is composed only once the player is ready, so a panel that
+ * the room opened before that (the user list on entry, or a panel the last room reopens) is
+ * already open at the dock's first frame. A plain AnimatedVisibility shows such a panel without
+ * its slide, so this one always starts hidden.
+ */
+@Composable
+private fun SlidingPanel(
+    visible: Boolean,
+    modifier: Modifier,
+    enter: EnterTransition,
+    exit: ExitTransition,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(rememberEntering(visible), modifier, enter, exit) { content() }
+}
+
+/** A visibility state that starts hidden, so a [visible] that is true at the first frame still animates in. */
+@Composable
+internal fun rememberEntering(visible: Boolean): MutableTransitionState<Boolean> =
+    remember { MutableTransitionState(false) }.apply { targetState = visible }
 
 /**
  * How many times, 60 ms apart, focus tries to move into a panel, or back to the rail (the strip
@@ -193,22 +216,22 @@ fun RoomSidePanels(modifier: Modifier = Modifier, tall: Boolean = false) {
             exit,
         ) {
             if (!viewmodel.isSoloMode) {
-                AnimatedVisibility(stateUserInfo, Modifier.fillMaxHeight(), enter, exit) { PageGround(shape) { CardUserInfo.UserInfoCard(shape) } }
-                AnimatedVisibility(statePlaylist && sharedPlaylists, Modifier.fillMaxHeight(), enter, exit) {
+                SlidingPanel(stateUserInfo, Modifier.fillMaxHeight(), enter, exit) { PageGround(shape) { CardUserInfo.UserInfoCard(shape) } }
+                SlidingPanel(statePlaylist && sharedPlaylists, Modifier.fillMaxHeight(), enter, exit) {
                     PageGround(shape) { CardSharedPlaylist.SharedPlaylistCard(shape) }
                 }
             }
-            AnimatedVisibility(statePrefs, Modifier.fillMaxHeight(), enter, exit) { PageGround(shape) { CardRoomPrefs.InRoomSettingsCard(shape) } }
+            SlidingPanel(statePrefs, Modifier.fillMaxHeight(), enter, exit) { PageGround(shape) { CardRoomPrefs.InRoomSettingsCard(shape) } }
             // Of the tool panels below, only the tracks panel fills the dock. The others wrap their
             // content.
-            AnimatedVisibility(stateTracks, Modifier.fillMaxHeight(), enter, exit) { PageGround(shape) { CardTracks.TracksPanel(shape) } }
+            SlidingPanel(stateTracks, Modifier.fillMaxHeight(), enter, exit) { PageGround(shape) { CardTracks.TracksPanel(shape) } }
             // A page fills the main box, so these panels take its height there.
             val wrapped = if (tall) Modifier.fillMaxHeight() else Modifier
-            AnimatedVisibility(stateGestures, wrapped, enter, exit) { PageGround(shape) { CardGestures.GesturesPanel(shape) } }
-            AnimatedVisibility(stateSeekTo, wrapped, enter, exit) { PageGround(shape) { CardSeekTo.SeekToPanel(shape) } }
-            AnimatedVisibility(stateAddMedia, wrapped, enter, exit) { PageGround(shape) { CardAddMedia.AddMediaPanel(shape) } }
+            SlidingPanel(stateGestures, wrapped, enter, exit) { PageGround(shape) { CardGestures.GesturesPanel(shape) } }
+            SlidingPanel(stateSeekTo, wrapped, enter, exit) { PageGround(shape) { CardSeekTo.SeekToPanel(shape) } }
+            SlidingPanel(stateAddMedia, wrapped, enter, exit) { PageGround(shape) { CardAddMedia.AddMediaPanel(shape) } }
         }
-        AnimatedVisibility(stateControls && !tall, enter = expandVertically(Motion.move()), exit = shrinkVertically(Motion.move())) {
+        AnimatedVisibility(rememberEntering(stateControls && !tall), enter = expandVertically(Motion.move()), exit = shrinkVertically(Motion.move())) {
             Box(
                 Modifier.padding(top = Space.gapTight)
                     .height(Space.rowTall)

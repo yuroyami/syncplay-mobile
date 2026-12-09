@@ -9,6 +9,7 @@ Written for people who use the app. The full engineering history is in the commi
 - GIFs in chat now keep their own shape instead of a square. They all have the same height.
 - Large GIFs no longer show as an empty box in chat. The app now sends a smaller file when a GIF is too large to load, and a GIF that cannot load shows a broken-image mark.
 - When you join the same room again, the room opens with the cards and panels that you left open, such as the shared playlist or the room settings. The app remembers the last room only, and keeps it when the app restarts. Any other room opens with the user info card, as before. This needs "Remember joining info" to be on.
+- The user info card now slides in when you enter a room. Before, it appeared at once with no movement. The same goes for a card that the last room reopens.
 - The in-room settings now use smaller text and rows, so more settings fit beside the video.
 - Phones and tablets: in the landscape room, the key that turns the room to portrait is now behind the More key.
 - Phones and tablets: a popup with a text field, such as Managed room, no longer opens the keyboard by itself. Tap the field to type.
