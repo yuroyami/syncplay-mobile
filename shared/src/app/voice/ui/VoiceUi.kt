@@ -85,6 +85,12 @@ import kotlinx.coroutines.launch
  * the place of the voice key wait for rendered mockups.
  */
 
+/**
+ * True when speak must drop to hear. Only the room leaving the screen counts. Picture-in-picture
+ * keeps the room on screen ([app.room.RoomUiStateManager.onScreen]), so the microphone stays open.
+ */
+internal fun voiceLeavesScreen(onScreen: Boolean): Boolean = !onScreen
+
 /** Hosts the voice parts that are not tied to a panel: the consent card and the screen rules. */
 @Composable
 fun VoiceHost() {
@@ -93,12 +99,11 @@ fun VoiceHost() {
     val consent by Preferences.VOICE_CONSENT.watchPref()
     val scope = rememberCoroutineScope()
 
-    // Leaving the screen or picture-in-picture closes the microphone and drops speak to hear. A
-    // small window that floats over the app (iOS) leaves the room on screen.
+    // Leaving the screen closes the microphone and drops speak to hear. Picture-in-picture keeps it.
     val pictureInPicture = viewmodel.uiState.collectPipFillsWindow()
     val onScreen by viewmodel.uiState.onScreen.collectAsState()
-    LaunchedEffect(pictureInPicture, onScreen) {
-        if (pictureInPicture || !onScreen) voice.controller.leaveScreen()
+    LaunchedEffect(onScreen) {
+        if (voiceLeavesScreen(onScreen)) voice.controller.leaveScreen()
     }
 
     // A "no" in the settings turns voice off in the open room too.

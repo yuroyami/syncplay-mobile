@@ -167,7 +167,7 @@ class VoiceSoundCore(
         if (next.bitsPerSecond > 0) encoder.bitrate = next.bitsPerSecond
     }
 
-    /** Screen lock, the app leaving the screen, picture-in-picture: the microphone closes and speak becomes hear. */
+    /** Screen lock or the app leaving the screen: the microphone closes and speak becomes hear. */
     fun leaveScreen() {
         if (mode != VoiceMode.Speak) return
         setMode(VoiceMode.Hear)
