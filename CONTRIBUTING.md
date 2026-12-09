@@ -930,6 +930,9 @@ string through them.
   toolbar through JNA, so the window buttons center in a 52 point bar. It finds the window by its
   title, so keep the window title "Synkplay". Call `objc_msgSend` only through fixed-arity
   overloads: on Apple silicon, a variadic JNA call passes the arguments in the wrong place.
+- AppKit keeps a toolbar on screen in fullscreen, so `MacTitleBar` hides the toolbar while the
+  window is fullscreen. It reads the fullscreen state from AppKit on each resize, so the green
+  button and the F key take the same path (#251).
 - A top row that starts at the left edge of a screen reads `LocalWindowControls`, so it starts
   after the macOS window buttons. A new screen with its own top row needs the same padding.
 

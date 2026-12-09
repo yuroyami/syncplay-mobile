@@ -130,7 +130,7 @@ fun main(args: Array<String>) {
                     window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
                     window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
                     window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
-                    MacTitleBar.apply(window.title)
+                    MacTitleBar.apply(window, window.title)
                 }
             }
             val controls = if (isMac && windowState.placement != WindowPlacement.Fullscreen) MAC_WINDOW_BUTTONS else WindowInsets(0)

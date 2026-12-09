@@ -22,6 +22,7 @@ Written for people who use the app. The full engineering history is in the commi
 - iOS: YouTube links no longer play. The iOS app plays a file from the device, or a link that points directly at a media file or stream. Android and desktop still play page links.
 - iOS: "Check for updates" is removed from About. The App Store and AltStore bring the updates.
 - Android TV and desktop: the first arrow press of a remote or a keyboard now lands on the main key: Join room on the home screen, and the add key or the play key in a room. The home screen no longer starts with the cursor in Username.
+- macOS: fullscreen now fills the whole screen. Before, an empty bar stayed across the top of the screen (#251, reported by bigchige).
 
 ### Dependency Updates:
 - GIFs and stickers are now decoded by ImageKodec 0.4.0 on every platform. Before, each platform had its own decoder.
