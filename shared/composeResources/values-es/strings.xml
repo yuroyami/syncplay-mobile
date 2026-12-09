@@ -133,14 +133,13 @@
     <string name="room_shared_playlist_playlist_is_empty">La lista de reproducción compartida está vacía, así que no hay nada que guardar.</string>
     <string name="room_shared_playlist_add_url">Añadir URL a la lista de reproducción compartida</string>
     <string name="room_shared_playlist_add_url_subtext">Esta línea se añadirá como una entrada a la lista de reproducción compartida.\n%1$s Android solo admite enlaces directos por ahora.</string>
-    <string name="room_button_desc_audio_tracks">Pistas de audio</string>
-    <string name="room_button_desc_subtitle_tracks">Pistas de subtítulos</string>
-    <string name="room_button_desc_subtitle_tracks_import_from_file">Importar desde archivo</string>
     <string name="room_button_desc_add">Añadir medios</string>
     <string name="room_addmedia_online_url">Dirección URL</string>
     <string name="room_overflow_create_managed_room">Crear sala administrada</string>
     <string name="room_overflow_identify_as_operator">Identificarse como operador de sala</string>
     <string name="room_overflow_pip">Imagen en imagen</string>
+    <string name="room_pip_playing">Reproduciendo en imagen en imagen</string>
+    <string name="room_pip_bring_back">Traer el vídeo de vuelta</string>
     <string name="room_overflow_leave_room">Salir de la sala</string>
     <string name="room_card_title_user_info">Información del usuario</string>
     <string name="room_card_title_in_room_prefs">Preferencias en la sala</string>
@@ -582,7 +581,6 @@
     <string name="room_slowdown_notification">Ralentizando debido a diferencia de tiempo con %1$s</string>
     <string name="room_slowdown_reverted">Revirtiendo a la velocidad normal</string>
     <string name="room_starting_in">Empieza en %1$d</string>
-    <string name="room_sub_search_download_from_web">Buscar en línea</string>
     <string name="room_sub_search_downloads">descargas</string>
     <string name="room_sub_search_hint">Busca por película o episodio…</string>
     <string name="room_sub_search_language">Idioma</string>

@@ -142,14 +142,13 @@
     <string name="room_shared_playlist_playlist_is_empty">La liste partagée est vide, il n'y a donc rien à enregistrer.</string>
     <string name="room_shared_playlist_add_url">Ajouter une URL à la liste partagée</string>
     <string name="room_shared_playlist_add_url_subtext">Cette ligne sera ajoutée comme entrée dans la liste.\n%1$s Android ne prend en charge que les liens directs pour le moment.</string>
-    <string name="room_button_desc_audio_tracks">Pistes audio</string>
-    <string name="room_button_desc_subtitle_tracks">Pistes de sous-titres</string>
-    <string name="room_button_desc_subtitle_tracks_import_from_file">Importer depuis un fichier</string>
     <string name="room_button_desc_add">Ajouter média</string>
     <string name="room_addmedia_online_url">Adresse URL</string>
     <string name="room_overflow_create_managed_room">Créer une salle gérée</string>
     <string name="room_overflow_identify_as_operator">S’identifier comme opérateur</string>
     <string name="room_overflow_pip">Image dans l'image</string>
+    <string name="room_pip_playing">Lecture en mode image dans l'image</string>
+    <string name="room_pip_bring_back">Ramener la vidéo</string>
     <string name="room_overflow_leave_room">Quitter la salle</string>
     <string name="room_card_title_user_info">Infos utilisateur</string>
     <string name="room_card_title_in_room_prefs">Préférences dans la salle</string>
@@ -597,7 +596,6 @@
     <string name="room_slowdown_notification">Ralentissement dû au décalage de temps avec %1$s</string>
     <string name="room_slowdown_reverted">Retour à la vitesse normale</string>
     <string name="room_starting_in">Démarrage dans %1$d</string>
-    <string name="room_sub_search_download_from_web">Chercher en ligne</string>
     <string name="room_sub_search_downloads">téléchargements</string>
     <string name="room_sub_search_hint">Chercher par film ou épisode…</string>
     <string name="room_sub_search_language">Langue</string>

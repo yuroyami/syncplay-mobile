@@ -142,14 +142,13 @@
     <string name="room_shared_playlist_playlist_is_empty">Wspólna lista odtwarzania jest pusta, więc nie ma czego zapisać.</string>
     <string name="room_shared_playlist_add_url">Dodaj URL do wspólnej listy odtwarzania</string>
     <string name="room_shared_playlist_add_url_subtext">Ta linia zostanie dodana jako wpis do wspólnej listy odtwarzania.\n%1$s Android obsługuje na razie tylko bezpośrednie linki.</string>
-    <string name="room_button_desc_audio_tracks">Ścieżki dźwiękowe</string>
-    <string name="room_button_desc_subtitle_tracks">Ścieżki napisów</string>
-    <string name="room_button_desc_subtitle_tracks_import_from_file">Importuj z pliku</string>
     <string name="room_button_desc_add">Dodaj media</string>
     <string name="room_addmedia_online_url">Adres URL</string>
     <string name="room_overflow_create_managed_room">Utwórz zarządzany pokój</string>
     <string name="room_overflow_identify_as_operator">Zidentyfikuj jako operator pokoju</string>
     <string name="room_overflow_pip">Obraz w obrazie</string>
+    <string name="room_pip_playing">Odtwarzanie w trybie obraz w obrazie</string>
+    <string name="room_pip_bring_back">Przywróć wideo</string>
     <string name="room_overflow_leave_room">Opuść pokój</string>
     <string name="room_card_title_user_info">Informacje o użytkowniku</string>
     <string name="room_card_title_in_room_prefs">Preferencje w pokoju</string>
@@ -591,7 +590,6 @@
     <string name="room_slowdown_notification">Zwalnianie z powodu różnicy czasu z %1$s</string>
     <string name="room_slowdown_reverted">Przywracanie normalnej prędkości</string>
     <string name="room_starting_in">Start za %1$d</string>
-    <string name="room_sub_search_download_from_web">Szukaj w sieci</string>
     <string name="room_sub_search_downloads">pobrań</string>
     <string name="room_sub_search_hint">Szukaj po tytule filmu lub odcinka…</string>
     <string name="room_sub_search_language">Język</string>

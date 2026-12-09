@@ -133,14 +133,13 @@
     <string name="room_shared_playlist_playlist_is_empty">共享播放列表为空，没有可保存的内容。</string>
     <string name="room_shared_playlist_add_url">添加URL到共享播放列表</string>
     <string name="room_shared_playlist_add_url_subtext">此行将作为条目添加到共享播放列表中。\n%1$s Android目前仅支持直接链接。</string>
-    <string name="room_button_desc_audio_tracks">音频轨道</string>
-    <string name="room_button_desc_subtitle_tracks">字幕轨道</string>
-    <string name="room_button_desc_subtitle_tracks_import_from_file">从文件导入</string>
     <string name="room_button_desc_add">添加媒体</string>
     <string name="room_addmedia_online_url">URL地址</string>
     <string name="room_overflow_create_managed_room">创建托管房间</string>
     <string name="room_overflow_identify_as_operator">验证为房间操作员</string>
     <string name="room_overflow_pip">画中画</string>
+    <string name="room_pip_playing">正在以画中画模式播放</string>
+    <string name="room_pip_bring_back">恢复视频</string>
     <string name="room_overflow_leave_room">离开房间</string>
     <string name="room_card_title_user_info">用户信息</string>
     <string name="room_card_title_in_room_prefs">房间偏好设置</string>
@@ -570,7 +569,6 @@
     <string name="room_slowdown_notification">与%1$s不同步，正在慢速播放</string>
     <string name="room_slowdown_reverted">播放速度恢复一倍速</string>
     <string name="room_starting_in">%1$d 秒后开始</string>
-    <string name="room_sub_search_download_from_web">在线搜索</string>
     <string name="room_sub_search_downloads">次下载</string>
     <string name="room_sub_search_hint">按影片或剧集名称搜索…</string>
     <string name="room_sub_search_language">语言</string>
