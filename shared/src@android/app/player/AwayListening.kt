@@ -20,7 +20,8 @@ import app.utils.loggy
 
 /**
  * What Android needs while a room plays its sound away from the screen (#125): the CPU and Wi-Fi
- * stay awake, the room holds the audio focus, and lost headphones stop the sound on this phone.
+ * stay awake, and the room holds the audio focus. Lost headphones stop the sound on this phone
+ * for the whole life of the room ([watchHeadphones]), on screen too.
  *
  * Each of these only ever pauses this phone, through a hold. The room is never told: a call in
  * one pocket must not stop the shared screen. One room listens at a time, so this is one object.
@@ -35,6 +36,7 @@ object AwayListening {
     private var wifiLock: WifiManager.WifiLock? = null
     private var focusRequest: AudioFocusRequest? = null
     private var noisyRegistered = false
+    private var headphoneRoom: RoomViewmodel? = null
     private var listening = false
     private var voiceOn = false
     private val main = Handler(Looper.getMainLooper())
@@ -42,7 +44,7 @@ object AwayListening {
     /** The headphones went away. The sound must not move to the speaker of a phone in a pocket. */
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) viewmodel?.uiState?.hold(HoldReason.Route)
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) headphoneRoom?.uiState?.headphonesLost()
         }
     }
 
@@ -68,6 +70,21 @@ object AwayListening {
         if (active) start(app, room) else stop(app, room)
     }
 
+    /** Watches the headphones of [room] from its start ([room] set) to its end (null). */
+    fun watchHeadphones(context: Context, room: RoomViewmodel?) = main.post {
+        val app = context.applicationContext
+        headphoneRoom = room
+        if (room != null && !noisyRegistered) {
+            ContextCompat.registerReceiver(
+                app, noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            noisyRegistered = true
+        } else if (room == null && noisyRegistered) {
+            val _ = runCatching { app.unregisterReceiver(noisyReceiver) }
+            noisyRegistered = false
+        }
+    }
+
     /** Voice chat turned on ([on]) or off. The locks stay while voice or the sound needs them. */
     fun voice(context: Context, on: Boolean) = main.post {
         voiceOn = on
@@ -78,12 +95,6 @@ object AwayListening {
         viewmodel = room
         listening = true
         acquireLocks(context)
-        if (!noisyRegistered) {
-            ContextCompat.registerReceiver(
-                context, noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
-            noisyRegistered = true
-        }
         if (focusRequest == null) requestFocus(context)
     }
 
@@ -91,10 +102,6 @@ object AwayListening {
         if (viewmodel != null && viewmodel !== room) return
         listening = false
         if (!voiceOn) releaseLocks()
-        if (noisyRegistered) {
-            val _ = runCatching { context.unregisterReceiver(noisyReceiver) }
-            noisyRegistered = false
-        }
         // A short loss keeps its request, so the system can hand the focus back while the room is away.
         val waitingForFocus = room.uiState.isAway && room.uiState.holds.has(HoldReason.AudioFocus)
         if (!waitingForFocus) {

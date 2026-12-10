@@ -423,6 +423,14 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
      * Holds this device for [reason]. The first reason pauses it here, and the room is not told.
      * The expected state changes first, so the divergence collector sees nothing new.
      */
+    /**
+     * The headphones went away. A room that plays, or plays away from the screen, holds on this
+     * device, so the sound never moves to the speaker. The room is not told. Play ends the hold.
+     */
+    fun headphonesLost() {
+        if (isAway || viewmodel.playerManager.isNowPlaying.value) hold(HoldReason.Route)
+    }
+
     fun hold(reason: HoldReason) {
         if (!holds.add(reason)) return
         loggy("Holding playback: $reason")

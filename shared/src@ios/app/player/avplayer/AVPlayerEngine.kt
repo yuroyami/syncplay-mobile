@@ -422,7 +422,18 @@ object AVPlayerEngine: PlayerEngine {
                             }
                         }
                         if (!pipKey && !waiting && !failed && !interrupted && !away && isPlaying != roomWantsPlaying && !atEndOfItem()) {
-                            if (roomWantsPlaying) avPlayer?.rate = desiredRate else avPlayer?.pause()
+                            if (!roomWantsPlaying) {
+                                avPlayer?.pause()
+                                return
+                            }
+                            // Lost headphones pause AVPlayer too, and their route note can come a
+                            // moment later. A phone that the note holds stays paused.
+                            playerScopeMain.launch {
+                                delay(PIP_ROUTE_WINDOW)
+                                if (roomWantsPlaying && !viewmodel.uiState.isHeld &&
+                                    avPlayer?.timeControlStatus != AVPlayerTimeControlStatusPlaying
+                                ) avPlayer?.rate = desiredRate
+                            }
                             return
                         }
                         // During a call the pause stays on this device, like a failure below.

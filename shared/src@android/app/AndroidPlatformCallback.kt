@@ -96,6 +96,7 @@ internal class AndroidPlatformCallback(
             RoomMediaSessionHolder.leave = {
                 viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) { viewmodel.goHome() }
             }
+            app.player.AwayListening.watchHeadphones(appContext, viewmodel)
             // A new picture shape reshapes the picture-in-picture window.
             viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
                 viewmodel.playerManager.videoAspect.collect { activity?.updatePiPParams() }
@@ -130,6 +131,7 @@ internal class AndroidPlatformCallback(
 
     @OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun mediaSessionFinalize() {
+        app.player.AwayListening.watchHeadphones(appContext, null)
         app.player.AwayListening.voice(appContext, false)
         RoomMediaSessionHolder.clear()
         appContext.stopService(Intent(appContext, SyncplayMediaSessionService::class.java))

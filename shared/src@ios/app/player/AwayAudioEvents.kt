@@ -49,11 +49,6 @@ object AwayAudioEvents {
                     }
                 }
             },
-            center.addObserverForName(AVAudioSessionRouteChangeNotification, null, queue) { note ->
-                val ui = viewmodel?.uiState ?: return@addObserverForName
-                val reason = (note?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongValue
-                if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable && ui.isAway) ui.hold(HoldReason.Route)
-            },
         )
     }
 
@@ -64,5 +59,30 @@ object AwayAudioEvents {
         observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }
         observers = emptyList()
         viewmodel = null
+    }
+}
+
+/**
+ * Lost headphones hold the room on this device for its whole life, on screen and away, so the
+ * sound never moves to the speaker. Main thread only.
+ */
+internal object HeadphoneWatch {
+    private var room: RoomViewmodel? = null
+    private var observer: platform.darwin.NSObjectProtocol? = null
+
+    /** Watches [watched] from its start, or stops at its end (null). */
+    fun update(watched: RoomViewmodel?) {
+        room = watched
+        if (watched != null && observer == null) {
+            observer = NSNotificationCenter.defaultCenter.addObserverForName(
+                AVAudioSessionRouteChangeNotification, null, NSOperationQueue.mainQueue,
+            ) { note ->
+                val reason = (note?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongValue
+                if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) room?.uiState?.headphonesLost()
+            }
+        } else if (watched == null) {
+            observer?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+            observer = null
+        }
     }
 }

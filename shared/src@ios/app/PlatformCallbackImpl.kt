@@ -106,11 +106,11 @@ object ApplePlatformCallback : PlatformCallback {
     }
 
     override fun mediaSessionInitialize(viewmodel: app.room.RoomViewmodel) {
-
+        app.player.HeadphoneWatch.update(viewmodel)
     }
 
     override fun mediaSessionFinalize() {
-
+        app.player.HeadphoneWatch.update(null)
     }
 
     override fun serverServiceStart(port: Int) {

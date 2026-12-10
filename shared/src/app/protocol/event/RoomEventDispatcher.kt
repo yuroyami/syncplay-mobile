@@ -16,6 +16,7 @@ import app.protocol.sync.localToRoomSeconds
 import app.protocol.sync.LocalSeek
 import app.protocol.wire.HelloData
 import app.protocol.wire.Room
+import app.room.HoldReason
 import app.room.OSDCategory
 import app.room.RoomViewmodel
 import app.room.models.Message
@@ -90,6 +91,10 @@ class RoomEventDispatcher(val viewmodel: RoomViewmodel) : AbstractManager(viewmo
         // A held player is paused on purpose and stays that way: nothing here reaches the
         // engine, and nothing is told to the room (broadcasting that pause would pause everyone).
         // Inbound pause and play are skipped too; the end of the hold re-anchors in one step.
+        // The user's own Play on screen ends a hold of lost headphones: they chose the speaker.
+        if (viewmodel.uiState.isHeld && playback == Playback.PLAY && tellServer && !viewmodel.uiState.isAway) {
+            viewmodel.uiState.release(HoldReason.Route)
+        }
         if (viewmodel.uiState.isHeld) return
         // A room away from the screen follows the room and never moves it.
         if (viewmodel.uiState.isAway && tellServer) return
