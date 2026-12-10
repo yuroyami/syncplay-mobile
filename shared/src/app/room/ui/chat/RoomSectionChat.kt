@@ -1,5 +1,8 @@
 package app.room.ui.chat
 
+import app.room.LocalChatListWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.isSpecified
 import app.uicomponents.LocalWindowControls
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -147,7 +150,7 @@ fun RoomChatSection(modifier: Modifier) {
                 GifPanel(
                     query = msg,
                     onGifSelected = viewmodel::sendChatMedia,
-                    modifier = Modifier.weight(1f).fillMaxWidth()
+                    modifier = Modifier.weight(1f).listWidth()
                         // Tap shield first, as on the composer, so a missed tap on the margin
                         // around the drawer does not hide the HUD.
                         .pointerInput(Unit) { detectTapGestures { } }
@@ -160,7 +163,7 @@ fun RoomChatSection(modifier: Modifier) {
             } else {
                 ChatBox(
                     viewmodel = viewmodel,
-                    modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(cutoutInsets).padding(horizontal = 8.dp)
+                    modifier = Modifier.weight(1f).listWidth().windowInsetsPadding(cutoutInsets).padding(horizontal = 8.dp)
                         .onSizeChanged { size ->
                             viewmodel.uiState.chatMediaSizeDp.value = chatMediaCellSize(with(density) { size.width.toDp() }).value
                         },
@@ -169,6 +172,13 @@ fun RoomChatSection(modifier: Modifier) {
             }
         }
     }
+}
+
+/** The width of the message list: [LocalChatListWidth] while the dock is wider, the dock otherwise. */
+@Composable
+private fun Modifier.listWidth(): Modifier {
+    val width = LocalChatListWidth.current
+    return if (width.isSpecified) width(width) else fillMaxWidth()
 }
 
 /**
@@ -306,6 +316,7 @@ fun ChatComposer(
         return
     }
 
+    DisposableEffect(viewmodel) { onDispose { viewmodel.uiState.composerFocused.value = false } }
     Row(modifier.heightIn(min = Space.row), verticalAlignment = Alignment.CenterVertically) {
         VoiceKey(size = Space.glyph)
         GlyphButton(
@@ -317,7 +328,8 @@ fun ChatComposer(
             value = msg,
             onValueChange = { viewmodel.uiState.msg.value = it },
             // Not the outer modifier: that would apply the shield and the insets to the field again.
-            modifier = Modifier.weight(1f),
+            // Focus widens the chat dock to the rail, so a long message stays in view.
+            modifier = Modifier.weight(1f).onFocusChanged { viewmodel.uiState.composerFocused.value = it.hasFocus },
             placeholder = strings.roomChatInput,
             imeAction = if (keyboardSends) ImeAction.Send else ImeAction.Done,
             onImeAction = {

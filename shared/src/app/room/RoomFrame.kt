@@ -1,6 +1,18 @@
 package app.room
 
 import androidx.compose.foundation.background
+import app.room.ui.rightcards.sidePanelWidth
+import app.theme.Motion
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -93,6 +105,10 @@ fun portraitTopInsets(): WindowInsets {
  * [controls] goes on the rail, the status line, the bottom bar and the center keys: the docks
  * that hold only controls. The chat and the panels are left out, because they cover the video.
  *
+ * On a wide window, [chatWide] (the chat field has focus) stretches the chat dock to the rail, or
+ * to an open panel when [panelOpen] is true, so a long message stays in view. The status line
+ * slides up out of the way meanwhile. The message list keeps its width ([LocalChatListWidth]).
+ *
  * The video under the docks and the notices over them are not part of this frame.
  */
 @Composable
@@ -107,6 +123,8 @@ fun RoomFrame(
     side: (@Composable BoxScope.() -> Unit)? = null,
     bottom: (@Composable BoxScope.() -> Unit)? = null,
     center: (@Composable BoxScope.() -> Unit)? = null,
+    chatWide: Boolean = false,
+    panelOpen: Boolean = false,
 ) {
     // A television cuts off the outer edge of the picture and reports no insets for it. The room
     // keeps its controls inside the margin that Android TV asks for (5 percent of 960x540dp).
@@ -118,8 +136,16 @@ fun RoomFrame(
     val transport = Space.rowTall + Space.gapTight
     val density = LocalDensity.current
     var railWidth by remember { mutableStateOf(0.dp) }
+    val wide = chatWide && !tall
+    val away by animateFloatAsState(if (wide) 1f else 0f, Motion.move())
 
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val chatBase = maxWidth * 0.36f
+        val edge = with(density) { sideInsets.getRight(density, LocalLayoutDirection.current).toDp() }
+        // The rail sits at the edge inset plus gapTight. An open panel sits between the rail and the chat.
+        val railStart = edge + Space.gapTight + railWidth + Space.gap
+        val chatEnd = if (panelOpen && !railHorizontal) edge + railWidth + Space.gap + sidePanelWidth(maxWidth) + Space.gap else railStart
+        val chatWidth by animateDpAsState(if (wide) (maxWidth - chatEnd).coerceAtLeast(chatBase) else chatBase, Motion.move())
         if (rail != null) {
             Box(
                 Modifier.align(Alignment.TopEnd).focusGroup()
@@ -134,24 +160,30 @@ fun RoomFrame(
         // The status line sits on the exact center, under the rail row on a tall window. On a
         // wide window the chat takes 36 percent and the status line 26 percent, so they never meet.
         if (status != null) {
+            var bottom by remember { mutableStateOf(0f) }
             Box(
                 Modifier.align(Alignment.TopCenter).focusGroup()
+                    // While the chat field is wide, the status line slides up past the top edge.
+                    .graphicsLayer { translationY = -away * bottom; alpha = 1f - away }
                     .windowInsetsPadding(topInsets)
                     .padding(top = if (tall) Space.row + Space.gap else Space.gapTight)
                     .then(if (tall) Modifier.fillMaxWidth(0.6f) else Modifier.fillMaxWidth(0.26f))
+                    .onPlaced { bottom = it.positionInParent().y + it.size.height }
                     .then(controls),
                 contentAlignment = Alignment.TopCenter,
-            ) { status() }
+            ) { if (away < 1f) status() }
         }
         if (chat != null) {
             Box(
                 Modifier.align(Alignment.TopStart).focusGroup()
-                    .then(if (tall) Modifier.fillMaxWidth() else Modifier.fillMaxWidth(0.36f))
+                    .then(if (tall) Modifier.fillMaxWidth() else Modifier.width(chatWidth))
                     .fillMaxHeight()
                     .windowInsetsPadding(topInsets)
                     .padding(top = if (tall) Space.row + Space.gap else Space.gapTight, bottom = transport)
                     .windowInsetsPadding(bottomInsets),
-            ) { chat() }
+            ) {
+                CompositionLocalProvider(LocalChatListWidth provides if (tall) Dp.Unspecified else chatBase) { chat() }
+            }
         }
         if (side != null) {
             Box(
@@ -177,6 +209,9 @@ fun RoomFrame(
         }
     }
 }
+
+/** The width of the message list in the chat dock, or [Dp.Unspecified] for the full dock. */
+val LocalChatListWidth = compositionLocalOf { Dp.Unspecified }
 
 /** The height of the tab row under the stage of the portrait room. */
 val PortraitTabRowHeight = Space.touchMin

@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -247,6 +249,15 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     val mediaAddExpanded get() = panelCoordinator.mediaExpanded
     fun expandMediaAdd() = panelCoordinator.expandMedia()
     fun collapseMediaAdd(restore: Boolean = true) = panelCoordinator.collapseMedia(restore)
+
+    /** True while the chat field of the landscape room has focus. The chat dock then widens. */
+    val composerFocused = MutableStateFlow(false)
+
+    /** True while a side panel or the control strip shows, for the parts of the room that make way. */
+    val sidePanelShowing: StateFlow<Boolean> by lazy {
+        combine(sidePanels + controlPanel) { open -> open.any { it } }
+            .stateIn(viewmodel.viewModelScope, SharingStarted.Eagerly, false)
+    }
 
     /** Whether any of the seven side panels is showing. */
     val anySidePanelOpen: Boolean
@@ -526,6 +537,7 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
         settingsCategory.value = null
         settingsPages.value = emptyList()
         railActionsExpanded.value = false
+        composerFocused.value = false
         collapseMediaAdd(restore = false)
         revealedImages.clear()
         mutedUsers.clear()

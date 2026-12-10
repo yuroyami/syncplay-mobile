@@ -785,9 +785,13 @@ private fun RoomHud(
             BlackContrastUnderlay()
             TopContrastUnderlay()
         }
+        val composerFocused by viewmodel.uiState.composerFocused.collectAsState()
+        val panelShowing by viewmodel.uiState.sidePanelShowing.collectAsState()
         RoomFrame(
             tall = tall,
             railHorizontal = railHorizontal,
+            chatWide = composerFocused,
+            panelOpen = panelShowing,
             controls = controls,
             status = if (soloMode || !playerIsReady) null else ({ RoomStatusInfoSection() }),
             rail = { RoomRail(horizontal = railHorizontal) },

@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.LocalRoomUiState
 import app.LocalRoomViewmodel
@@ -122,6 +123,9 @@ private val directionKeys = setOf(
     FocusDirection.Next, FocusDirection.Previous,
 )
 
+/** The width of a side panel on a window [windowWidth] wide. */
+fun sidePanelWidth(windowWidth: Dp): Dp = (windowWidth * 0.38f).coerceIn(320.dp, 420.dp).coerceAtMost(windowWidth)
+
 /**
  * The contents of the side dock (the side area of the screen that holds the panels). The dock
  * shows one panel at a time, at a real reading width: 38 percent of the window, kept between
@@ -147,7 +151,7 @@ fun RoomSidePanels(modifier: Modifier = Modifier, tall: Boolean = false) {
 
     val density = LocalDensity.current
     val windowWidth = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val panelWidth = (windowWidth * 0.38f).coerceIn(320.dp, 420.dp).coerceAtMost(windowWidth)
+    val panelWidth = sidePanelWidth(windowWidth)
     val shape = if (tall) RoundedCornerShape(topStart = Radius.panel, topEnd = Radius.panel) else Radius.panelShape
 
     val enter = if (tall) slideInVertically(Motion.move()) { it } else slideInHorizontally(Motion.move()) { it }
