@@ -16,6 +16,7 @@ import app.uicomponents.controls.Icon
 import app.voice.ui.VoiceChatGlyph
 import app.voice.ui.VoiceHearGlyph
 import app.voice.ui.VoiceLowerMovieGlyph
+import app.voice.ui.VoiceMicHearGlyph
 import app.voice.ui.VoiceNoiseGlyph
 import app.voice.ui.VoiceOffGlyph
 import app.voice.ui.VoiceSensitivityGlyph
@@ -30,7 +31,7 @@ import kotlin.test.assertEquals
 class VoiceGlyphsGoldenTest {
 
     private val glyphs = listOf(
-        VoiceHearGlyph, VoiceOffGlyph, VoiceSpeakGlyph, VoiceTalkingGlyph, VoiceVolumeGlyph,
+        VoiceHearGlyph, VoiceOffGlyph, VoiceSpeakGlyph, VoiceMicHearGlyph, VoiceTalkingGlyph, VoiceVolumeGlyph,
         VoiceSensitivityGlyph, VoiceNoiseGlyph, VoiceLowerMovieGlyph, VoiceChatGlyph,
     )
 

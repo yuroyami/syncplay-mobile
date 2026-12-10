@@ -51,8 +51,8 @@ private fun ImageVector.Builder.bar(x: Float, top: Float, bottom: Float, width: 
 }
 
 /** The ear: the outer rim from the front to the lobe, and the inner fold. Its opening faces left. */
-private fun ImageVector.Builder.ear(width: Float = STROKE) {
-    line(width) {
+private fun ImageVector.Builder.ear(width: Float = STROKE, alpha: Float = 1f) {
+    line(width, alpha) {
         moveTo(6.5f, 9.5f)
         curveTo(6.5f, 5.6f, 9.1f, 3f, 12.5f, 3f)
         curveTo(15.9f, 3f, 18.5f, 5.6f, 18.5f, 9f)
@@ -61,7 +61,7 @@ private fun ImageVector.Builder.ear(width: Float = STROKE) {
         curveTo(13.6f, 19.5f, 12.3f, 21f, 10.4f, 21f)
         curveTo(8.8f, 21f, 7.7f, 20.1f, 7.3f, 18.7f)
     }
-    line(width) {
+    line(width, alpha) {
         moveTo(9.9f, 9.4f)
         curveTo(9.9f, 7.7f, 11f, 6.5f, 12.5f, 6.5f)
         curveTo(14f, 6.5f, 15.1f, 7.6f, 15.1f, 9f)
@@ -100,29 +100,49 @@ val VoiceOffGlyph: ImageVector by lazy {
     }
 }
 
-/** Speak mode: a microphone, with a solid head in a cradle on a stem. */
+/** The microphone: a solid head in a cradle on a stem. */
+private fun ImageVector.Builder.mic() {
+    path(fill = Ink) {
+        moveTo(12f, 2.5f)
+        arcTo(3f, 3f, 0f, false, true, 15f, 5.5f)
+        lineTo(15f, 11.5f)
+        arcTo(3f, 3f, 0f, false, true, 9f, 11.5f)
+        lineTo(9f, 5.5f)
+        arcTo(3f, 3f, 0f, false, true, 12f, 2.5f)
+        close()
+    }
+    line {
+        moveTo(5.8f, 11.2f)
+        curveTo(5.8f, 14.7f, 8.5f, 17.4f, 12f, 17.4f)
+        curveTo(15.5f, 17.4f, 18.2f, 14.7f, 18.2f, 11.2f)
+    }
+    line {
+        moveTo(12f, 17.6f)
+        lineTo(12f, 21f)
+    }
+}
+
+/** Speak mode, and voice off on the voice key: a microphone. */
 val VoiceSpeakGlyph: ImageVector by lazy {
-    glyph("voice-speak") {
-        path(fill = Ink) {
-            moveTo(12f, 2.5f)
-            arcTo(3f, 3f, 0f, false, true, 15f, 5.5f)
-            lineTo(15f, 11.5f)
-            arcTo(3f, 3f, 0f, false, true, 9f, 11.5f)
-            lineTo(9f, 5.5f)
-            arcTo(3f, 3f, 0f, false, true, 12f, 2.5f)
-            close()
-        }
-        line {
-            moveTo(5.8f, 11.2f)
-            curveTo(5.8f, 14.7f, 8.5f, 17.4f, 12f, 17.4f)
-            curveTo(15.5f, 17.4f, 18.2f, 14.7f, 18.2f, 11.2f)
-        }
-        line {
-            moveTo(12f, 17.6f)
-            lineTo(12f, 21f)
+    glyph("voice-speak") { mic() }
+}
+
+/**
+ * Hear mode on the voice key: the microphone, with a small faint ear in its bottom end corner. The
+ * key keeps the microphone in every mode, so it always reads as voice chat.
+ */
+val VoiceMicHearGlyph: ImageVector by lazy {
+    glyph("voice-mic-hear") {
+        mic()
+        // A third of a full ear. Its stroke draws at about 1.3 units after the scale.
+        group(scaleX = EAR_MARK_SCALE, scaleY = EAR_MARK_SCALE, translationX = 15.6f, translationY = 15.4f) {
+            ear(width = 1.3f / EAR_MARK_SCALE, alpha = FAINT + 0.2f)
         }
     }
 }
+
+/** The scale of the small ear on the voice key, against a full-size ear. */
+private const val EAR_MARK_SCALE = 0.34f
 
 /** A member who talks right now: three level bars. They are heavier, because the roster draws them small. */
 val VoiceTalkingGlyph: ImageVector by lazy {

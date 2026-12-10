@@ -1,5 +1,7 @@
 package app.voice.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.offset
 import app.room.collectPipFillsWindow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -204,6 +206,9 @@ fun RoomViewmodel.voiceKeyEvent(event: KeyEvent): Boolean {
 /**
  * The voice key: it shows the voice mode. A tap switches between hear and speak. A long press
  * opens the voice menu with the three modes and the settings.
+ *
+ * The key always shows a microphone: grey while voice is off, with a small ear in hear mode, and
+ * with a green light in its corner in speak mode.
  */
 @Composable
 fun VoiceKey(size: Dp = Space.glyphLarge) {
@@ -219,19 +224,29 @@ fun VoiceKey(size: Dp = Space.glyphLarge) {
         mode == VoiceMode.Off -> p.inkDim
         else -> p.accent
     }
-    GlyphButton(
-        icon = modeIcon(mode),
-        name = strings.voiceKey,
-        size = size,
-        tint = tint,
-        modifier = Modifier.semantics { stateDescription = modeName(Localization.strings, mode) },
-        longClickName = strings.voiceSettings,
-        onLongClick = { menu = true },
-        onClick = {
-            val next = if (mode == VoiceMode.Speak) VoiceMode.Hear else if (mode == VoiceMode.Hear) VoiceMode.Speak else VoiceMode.Hear
-            scope.launch { viewmodel.chooseVoiceMode(next) }
-        },
-    )
+    Box(contentAlignment = Alignment.Center) {
+        GlyphButton(
+            icon = keyIcon(mode),
+            name = strings.voiceKey,
+            size = size,
+            tint = tint,
+            modifier = Modifier.semantics { stateDescription = modeName(Localization.strings, mode) },
+            longClickName = strings.voiceSettings,
+            onLongClick = { menu = true },
+            onClick = {
+                val next = if (mode == VoiceMode.Speak) VoiceMode.Hear else if (mode == VoiceMode.Hear) VoiceMode.Speak else VoiceMode.Hear
+                scope.launch { viewmodel.chooseVoiceMode(next) }
+            },
+        )
+        // The speak light sits in the bottom end corner of the glyph, in the place of the small ear.
+        if (mode == VoiceMode.Speak && unavailable == null) {
+            Box(
+                Modifier.offset(x = size * SPEAK_LIGHT_OFFSET, y = size * SPEAK_LIGHT_OFFSET)
+                    .size(size * SPEAK_LIGHT_SIZE)
+                    .background(p.ok, RoundedCornerShape(1.dp)),
+            )
+        }
+    }
     VoiceMenu(open = menu, onDismiss = { menu = false })
 }
 
@@ -405,10 +420,10 @@ fun linkName(s: AppStrings, link: LinkState): String = when (link) {
     LinkState.Closed -> ""
 }
 
-private fun modeIcon(mode: VoiceMode): ImageVector = when (mode) {
-    VoiceMode.Off -> VoiceOffGlyph
-    VoiceMode.Hear -> VoiceHearGlyph
-    VoiceMode.Speak -> VoiceSpeakGlyph
+/** The glyph of the voice key, which keeps the microphone in every mode. */
+private fun keyIcon(mode: VoiceMode): ImageVector = when (mode) {
+    VoiceMode.Off, VoiceMode.Speak -> VoiceSpeakGlyph
+    VoiceMode.Hear -> VoiceMicHearGlyph
 }
 
 private fun modeName(s: AppStrings, mode: VoiceMode): String = when (mode) {
@@ -431,6 +446,9 @@ private const val VOICE_CATEGORY = "voice"
 private val TALK_KEY = Key.Grave
 private val TALK_BOTTOM = 112.dp
 private val TALK_WIDTH = 160.dp
+/** The speak light: its centre lies this share of the glyph size from the glyph centre, on both axes. */
+private const val SPEAK_LIGHT_OFFSET = 0.36f
+private const val SPEAK_LIGHT_SIZE = 0.22f
 private const val VOLUME_STEP = 25
 private const val VOLUME_MAX = 200
 private const val DETAILS_REFRESH_MS = 1_000L
