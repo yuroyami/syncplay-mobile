@@ -236,7 +236,7 @@ class VoiceController(
 
     /** The platform's echo canceller and noise suppressor. Applies the next time the microphone opens. */
     fun setNoiseSuppression(on: Boolean) {
-        sound.micSource = if (on) app.voice.lab.MicSource.Voice else app.voice.lab.MicSource.Raw
+        sound.micSource = if (on) app.voice.audio.MicSource.Voice else app.voice.audio.MicSource.Raw
     }
 
     var lowerMovieWhileOthersTalk: Boolean

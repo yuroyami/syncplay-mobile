@@ -7,8 +7,8 @@ import app.voice.crypto.platformVoiceCrypto
 import app.voice.engine.KiteVoiceDecoder
 import app.voice.engine.KiteVoiceEncoder
 import app.voice.engine.VoiceSoundCore
-import app.voice.lab.KiteLabCapture
-import app.voice.lab.KiteLabPlayout
+import app.voice.audio.KiteVoiceCapture
+import app.voice.audio.KiteVoicePlayout
 import app.voice.net.UdpAddress
 import app.voice.net.VoiceNetwork
 import app.voice.net.collectCandidates
@@ -21,8 +21,8 @@ import kotlin.time.TimeSource
 actual fun createRoomVoice(scope: CoroutineScope, room: VoiceRoom, silence: MovieSilence): RoomVoice? {
     val crypto = platformVoiceCrypto() ?: return null
     val platform = VoicePlatform()
-    val capture = KiteLabCapture {}
-    val playout = KiteLabPlayout {}
+    val capture = KiteVoiceCapture()
+    val playout = KiteVoicePlayout()
     // A steady clock that starts at the wall time, so timestamps never go back after a restart.
     val startMicros = Clock.System.now().toEpochMilliseconds() * 1000
     val started = TimeSource.Monotonic.markNow()

@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalKiteAudioApi::class)
 
-package app.voice.lab
+package app.voice.audio
 
 import android.media.AudioDeviceInfo
 import android.media.AudioManager

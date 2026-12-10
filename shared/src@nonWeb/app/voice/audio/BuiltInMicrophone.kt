@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalKiteAudioApi::class)
 
-package app.voice.lab
+package app.voice.audio
 
 import io.github.yuroyami.kiteaudio.core.ExperimentalKiteAudioApi
 import io.github.yuroyami.kiteaudio.input.AudioInput

@@ -4,9 +4,9 @@ import app.voice.EngineGain
 import app.voice.MovieSilence
 import app.voice.OutputRoute
 import app.voice.SpeakStyle
-import app.voice.lab.LabCapture
-import app.voice.lab.LabPlayout
-import app.voice.lab.MicSource
+import app.voice.audio.VoiceCapture
+import app.voice.audio.VoicePlayout
+import app.voice.audio.MicSource
 import app.voice.net.SendLevel
 import app.voice.protocol.StateEvent
 import app.voice.protocol.VoiceMode
@@ -42,7 +42,7 @@ class VoiceSoundCoreTest {
         override fun conceal(out: FloatArray) = out.fill(0f)
     }
 
-    private class FakeCapture : LabCapture {
+    private class FakeCapture : VoiceCapture {
         var open = false
         private var onFrame: ((FloatArray) -> Unit)? = null
         override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) { open = true; this.onFrame = onFrame }
@@ -50,7 +50,7 @@ class VoiceSoundCoreTest {
         fun emit(level: Float) = onFrame?.invoke(FloatArray(960) { level })
     }
 
-    private class FakePlayout : LabPlayout {
+    private class FakePlayout : VoicePlayout {
         private var pull: ((FloatArray) -> Unit)? = null
         override fun start(pull: (FloatArray) -> Unit) { this.pull = pull }
         override fun stop() { pull = null }

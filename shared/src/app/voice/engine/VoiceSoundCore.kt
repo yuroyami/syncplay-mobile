@@ -8,9 +8,9 @@ import app.voice.audio.Playout
 import app.voice.audio.TimingStats
 import app.voice.audio.VoiceGate
 import app.voice.audio.VoiceMixer
-import app.voice.lab.LabCapture
-import app.voice.lab.LabPlayout
-import app.voice.lab.MicSource
+import app.voice.audio.VoiceCapture
+import app.voice.audio.VoicePlayout
+import app.voice.audio.MicSource
 import app.voice.net.SendLevel
 import app.voice.protocol.StateEvent
 import app.voice.protocol.VoiceMode
@@ -56,8 +56,8 @@ class VoiceSoundCore(
     private val scope: CoroutineScope,
     private val encoder: VoiceEncoder,
     private val newDecoder: () -> VoiceDecoder,
-    private val capture: LabCapture,
-    private val playout: LabPlayout,
+    private val capture: VoiceCapture,
+    private val playout: VoicePlayout,
     private val silence: MovieSilence,
     private val microphoneOpen: (Boolean) -> Unit,
     private val nowMicros: () -> Long,

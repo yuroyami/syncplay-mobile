@@ -1,15 +1,13 @@
 @file:OptIn(ExperimentalKiteAudioApi::class)
 
-package app.voice.lab
+package app.voice.audio
 
 import io.github.yuroyami.kiteaudio.core.AudioFormat
 import io.github.yuroyami.kiteaudio.core.ExperimentalKiteAudioApi
 import io.github.yuroyami.kiteaudio.input.AudioInput
-import io.github.yuroyami.kiteaudio.input.AudioInputEvent
 import io.github.yuroyami.kiteaudio.input.AudioInputSource
 import io.github.yuroyami.kiteaudio.input.openAudioInput
 import io.github.yuroyami.kiteaudio.output.AudioOutput
-import io.github.yuroyami.kiteaudio.output.AudioOutputEvent
 import io.github.yuroyami.kiteaudio.output.openAudioOutput
 
 private const val FRAME = 960
@@ -17,9 +15,9 @@ private const val SAMPLE_RATE = 48_000
 
 /**
  * The microphone through KiteAudio. The source is fixed when the input opens, so a new source opens
- * the input again. [onStatus] gets each event as a line of text.
+ * the input again. A microphone that cannot open or start stays silent.
  */
-class KiteLabCapture(private val onStatus: (String) -> Unit) : LabCapture {
+class KiteVoiceCapture : VoiceCapture {
 
     private var input: AudioInput? = null
     private var openedSource: MicSource? = null
@@ -36,8 +34,8 @@ class KiteLabCapture(private val onStatus: (String) -> Unit) : LabCapture {
                     onFrame(exact)
                 }
             }
-        } catch (e: IllegalStateException) {
-            onStatus("The microphone did not start: ${e.message}")
+        } catch (_: IllegalStateException) {
+            // The input closed under us, for example when the system took the microphone.
         }
     }
 
@@ -55,30 +53,19 @@ class KiteLabCapture(private val onStatus: (String) -> Unit) : LabCapture {
         close()
         val kind = if (source == MicSource.Voice) AudioInputSource.Voice else AudioInputSource.Raw
         return try {
-            openAudioInput(frameSamples = FRAME, source = kind, onEvent = { onStatus(describe(it)) }).also {
+            openAudioInput(frameSamples = FRAME, source = kind).also {
                 input = it
                 openedSource = source
                 preferBuiltInMicrophone(it)
             }
-        } catch (e: Exception) {
-            onStatus("The microphone did not open: ${e.message}")
+        } catch (_: Exception) {
             null
         }
-    }
-
-    private fun describe(event: AudioInputEvent): String = when (event) {
-        is AudioInputEvent.Started -> with(event.processing) {
-            "Microphone on. Echo canceller $echoCanceller, noise suppressor $noiseSuppressor, gain control $gainControl"
-        }
-        AudioInputEvent.Stopped -> "Microphone off"
-        is AudioInputEvent.Overrun -> "Microphone overrun: ${event.droppedFrames} samples lost"
-        is AudioInputEvent.DeviceLost -> "Microphone lost: ${event.reason}"
-        is AudioInputEvent.Failed -> "Microphone failed: ${event.reason}"
     }
 }
 
 /** The speaker through KiteAudio: mono at 48 kHz. It cuts the 20 ms voice frames to the sizes that the device asks for. */
-class KiteLabPlayout(private val onStatus: (String) -> Unit) : LabPlayout {
+class KiteVoicePlayout : VoicePlayout {
 
     private var output: AudioOutput? = null
     private val block = FloatArray(FRAME)
@@ -87,9 +74,8 @@ class KiteLabPlayout(private val onStatus: (String) -> Unit) : LabPlayout {
     override fun start(pull: (FloatArray) -> Unit) {
         stop()
         val opened = try {
-            openAudioOutput(format = AudioFormat(SAMPLE_RATE, 1), bufferFrames = 1920, onEvent = ::report)
-        } catch (e: Exception) {
-            onStatus("The speaker did not open: ${e.message}")
+            openAudioOutput(format = AudioFormat(SAMPLE_RATE, 1), bufferFrames = 1920)
+        } catch (_: Exception) {
             return
         }
         output = opened
@@ -109,22 +95,13 @@ class KiteLabPlayout(private val onStatus: (String) -> Unit) : LabPlayout {
                 }
                 frames
             }
-        } catch (e: IllegalStateException) {
-            onStatus("The speaker did not start: ${e.message}")
+        } catch (_: IllegalStateException) {
+            // The output closed under us, for example when the system took the audio device.
         }
     }
 
     override fun stop() {
         output?.close()
         output = null
-    }
-
-    private fun report(event: AudioOutputEvent) {
-        when (event) {
-            is AudioOutputEvent.Started -> onStatus("Speaker on, latency ${event.latency.frames} samples")
-            is AudioOutputEvent.DeviceLost -> onStatus("Speaker lost: ${event.reason}")
-            is AudioOutputEvent.Failed -> onStatus("Speaker failed: ${event.reason}")
-            else -> Unit
-        }
     }
 }

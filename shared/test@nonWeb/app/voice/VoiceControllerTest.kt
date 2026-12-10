@@ -5,9 +5,9 @@ import app.voice.engine.SoundOut
 import app.voice.engine.VoiceDecoder
 import app.voice.engine.VoiceEncoder
 import app.voice.engine.VoiceSoundCore
-import app.voice.lab.LabCapture
-import app.voice.lab.LabPlayout
-import app.voice.lab.MicSource
+import app.voice.audio.VoiceCapture
+import app.voice.audio.VoicePlayout
+import app.voice.audio.MicSource
 import app.voice.net.LinkState
 import app.voice.net.UdpAddress
 import app.voice.protocol.Candidate
@@ -40,13 +40,13 @@ class VoiceControllerTest {
         override fun conceal(out: FloatArray) = out.fill(0f)
     }
 
-    private class Capture : LabCapture {
+    private class Capture : VoiceCapture {
         var onFrame: ((FloatArray) -> Unit)? = null
         override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) { this.onFrame = onFrame }
         override fun stop() { onFrame = null }
     }
 
-    private class Playout : LabPlayout {
+    private class Playout : VoicePlayout {
         override fun start(pull: (FloatArray) -> Unit) {}
         override fun stop() {}
     }
