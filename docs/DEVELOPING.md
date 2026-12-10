@@ -573,13 +573,15 @@ credentials.
 
 ### App Store encryption answer
 
-`ITSAppUsesNonExemptEncryption` in `iosApp/src/Info.plist` is false. The file is committed, and no
-build step writes it.
+`ITSAppUsesNonExemptEncryption` in `iosApp/src/Info.plist` is true since 0.28.0. The file is
+committed, and no build step writes it. Voice chat encrypts its audio end to end (X25519 and
+ChaCha20-Poly1305, see `docs/VOICE_PROTOCOL.md`), so the app declares its encryption openly.
 
-- With the key set to true, App Store Connect refuses an upload until it has approved export
-  compliance documentation for the app.
-- That documentation then gives a code, which goes into `Info.plist` as
-  `ITSEncryptionExportComplianceCode`. Add that key by hand.
+- With the key set to true, App Store Connect asks the export compliance questions for each new
+  build. The build cannot go to TestFlight or to review before they are answered.
+- When the answers need export compliance documentation, Apple must approve it first. Its code
+  then goes into `Info.plist` as `ITSEncryptionExportComplianceCode`, and later builds skip the
+  questions. Add that key by hand.
 - Sources: [Complying with encryption export regulations](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)
   and [Export compliance documentation for encryption](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/).
 

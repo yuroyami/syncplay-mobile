@@ -86,7 +86,6 @@ import app.uicomponents.frames.Modal
 import app.uicomponents.frames.ModalSize
 import app.uicomponents.frames.PanelFrame
 import app.uicomponents.frames.ScrollbarHost
-import app.utils.appName
 import app.utils.getText
 import app.utils.ioDispatcher
 import app.utils.playlistExs
@@ -386,7 +385,7 @@ object CardSharedPlaylist {
                 }, enabled = urls.isNotBlank())
             },
         ) {
-            Text(strings.roomSharedPlaylistAddUrlSubtext(appName), style = Type.note, color = palette.inkDim)
+            Text(strings.roomSharedPlaylistAddUrlSubtext, style = Type.note, color = palette.inkDim)
             Row(Modifier.fillMaxWidth().padding(top = Space.gap), verticalAlignment = Alignment.CenterVertically) {
                 Field(
                     value = urls,

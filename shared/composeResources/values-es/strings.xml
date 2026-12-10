@@ -132,7 +132,7 @@
     <string name="room_shared_playlist_clear_playlist">Limpiar la lista de reproducción</string>
     <string name="room_shared_playlist_playlist_is_empty">La lista de reproducción compartida está vacía, así que no hay nada que guardar.</string>
     <string name="room_shared_playlist_add_url">Añadir URL a la lista de reproducción compartida</string>
-    <string name="room_shared_playlist_add_url_subtext">Esta línea se añadirá como una entrada a la lista de reproducción compartida.\n%1$s Android solo admite enlaces directos por ahora.</string>
+    <string name="room_shared_playlist_add_url_subtext">Cada línea se convierte en una entrada de la lista de reproducción compartida.</string>
     <string name="room_button_desc_add">Añadir medios</string>
     <string name="room_addmedia_online_url">Dirección URL</string>
     <string name="room_overflow_create_managed_room">Crear sala administrada</string>
@@ -879,7 +879,7 @@
         <item>Siempre puedes restablecer la configuración a su estado predeterminado yendo a 'Configuración -> Avanzado -> Restablecer a predeterminado'.</item>
         <item>¿Te unes a la misma sala repetidamente? Guárdala como un acceso directo en tu dispositivo para acceso con un toque haciendo clic en el botón pequeño junto a 'Unirse a sala'.</item>
         <item>Cada reproductor tiene diferentes fortalezas. Si uno no funciona bien con tu formato de video, prueba otro.</item>
-        <item>%1$s reproduce enlaces directos y, en Android, también YT y algunos sitios más. Pega el enlace en «Añadir medios».</item>
+        <item>Pega el enlace de un vídeo en «Añadir medios» y %1$s lo reproduce para toda la sala.</item>
         <item>Si quieres minimizar la sala temporalmente sin salir, puedes entrar en modo "Imagen en imagen" donde la pantalla es una pequeña ventana flotante sobre otras aplicaciones.</item>
     </string-array>
 </resources>

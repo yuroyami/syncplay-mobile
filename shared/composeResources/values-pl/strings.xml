@@ -141,7 +141,7 @@
     <string name="room_shared_playlist_clear_playlist">Wyczyść listę odtwarzania</string>
     <string name="room_shared_playlist_playlist_is_empty">Wspólna lista odtwarzania jest pusta, więc nie ma czego zapisać.</string>
     <string name="room_shared_playlist_add_url">Dodaj URL do wspólnej listy odtwarzania</string>
-    <string name="room_shared_playlist_add_url_subtext">Ta linia zostanie dodana jako wpis do wspólnej listy odtwarzania.\n%1$s Android obsługuje na razie tylko bezpośrednie linki.</string>
+    <string name="room_shared_playlist_add_url_subtext">Każda linia staje się jednym wpisem wspólnej listy odtwarzania.</string>
     <string name="room_button_desc_add">Dodaj media</string>
     <string name="room_addmedia_online_url">Adres URL</string>
     <string name="room_overflow_create_managed_room">Utwórz zarządzany pokój</string>
@@ -888,7 +888,7 @@
         <item>Zawsze możesz przywrócić ustawienia do stanów domyślnych, przechodząc do 'Ustawienia -> Zaawansowane -> Przywróć domyślne'</item>
         <item>Dołączasz wielokrotnie do tego samego pokoju? Zapisz go jako skrót na swoim urządzeniu dla dostępu jednym dotknięciem, klikając mały przycisk obok 'Dołącz do pokoju'.</item>
         <item>Każdy odtwarzacz ma różne zalety. Jeśli jeden nie działa dobrze z twoim formatem wideo, spróbuj innego.</item>
-        <item>%1$s odtwarza bezpośrednie linki, a na Androidzie także YT i kilka innych stron. Wklej link w „Dodaj media”.</item>
+        <item>Wklej link do filmu w „Dodaj media”, a %1$s odtworzy go dla całego pokoju.</item>
         <item>Jeśli chcesz tymczasowo zminimalizować pokój bez opuszczania go, możesz przejść w tryb "Obraz w obrazie", gdzie ekran jest małym pływającym okienkiem nad innymi aplikacjami.</item>
     </string-array>
 </resources>

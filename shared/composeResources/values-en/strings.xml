@@ -217,8 +217,7 @@
     <string name="room_shared_playlist_clear_playlist">Clear the playlist</string>
     <string name="room_shared_playlist_playlist_is_empty">The shared playlist is empty, so there is nothing to save.</string>
     <string name="room_shared_playlist_add_url">Add URL to Shared Playlist</string>
-    <!-- %1$s is the app name, Synkplay. -->
-    <string name="room_shared_playlist_add_url_subtext">This line will be added as an entry to the shared playlist.\n%1$s Android supports only direct links for now.</string>
+    <string name="room_shared_playlist_add_url_subtext">Each line becomes one entry of the shared playlist.</string>
     <string name="room_button_desc_add">Add Media</string>
     <string name="room_addmedia_online_url">URL address</string>
     <string name="room_overflow_create_managed_room">Create managed room</string>
@@ -1046,7 +1045,7 @@
         <item>Joining the same room repeatedly? Save it as a shortcut on your device for one-tap access by clicking the small button next to 'Join Room'.</item>
         <item>Each player has different strengths. If one doesn't work well with your video format, try another.</item>
         <!-- %1$s is the app name, Synkplay. -->
-        <item>%1$s plays direct links and, on Android, YT and a few other sites. Paste the link under Add Media.</item>
+        <item>Paste a link to a video under Add Media, and %1$s plays it for the whole room.</item>
         <item>If you want to minimize the room temporarily without leaving, you can go into "Picture-in-Picture" mode where the screen is a small floating screen above other apps.</item>
     </string-array>
 </resources>

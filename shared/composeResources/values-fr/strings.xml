@@ -141,7 +141,7 @@
     <string name="room_shared_playlist_clear_playlist">Vider la liste</string>
     <string name="room_shared_playlist_playlist_is_empty">La liste partagée est vide, il n'y a donc rien à enregistrer.</string>
     <string name="room_shared_playlist_add_url">Ajouter une URL à la liste partagée</string>
-    <string name="room_shared_playlist_add_url_subtext">Cette ligne sera ajoutée comme entrée dans la liste.\n%1$s Android ne prend en charge que les liens directs pour le moment.</string>
+    <string name="room_shared_playlist_add_url_subtext">Chaque ligne devient une entrée de la liste partagée.</string>
     <string name="room_button_desc_add">Ajouter média</string>
     <string name="room_addmedia_online_url">Adresse URL</string>
     <string name="room_overflow_create_managed_room">Créer une salle gérée</string>
@@ -894,7 +894,7 @@
         <item>Vous pouvez réinitialiser les paramètres par défaut dans 'Paramètres -> Avancés -> Réinitialiser par défaut'</item>
         <item>Vous rejoignez souvent la même salle ? Sauvegardez-la en raccourci sur votre appareil pour y accéder en un tapotement, en cliquant sur le petit bouton à côté de 'Rejoindre la salle'.</item>
         <item>Chaque lecteur a ses forces. Si l’un d’eux ne fonctionne pas bien avec votre format vidéo, essayez-en un autre.</item>
-        <item>%1$s lit les liens directs et, sur Android, YT et quelques autres sites. Collez le lien sous « Ajouter média ».</item>
+        <item>Collez le lien d’une vidéo sous « Ajouter média », et %1$s la lit pour tout le salon.</item>
         <item>Si vous souhaitez minimiser temporairement la salle sans quitter, activez le mode "Picture-in-Picture" et gardez l'écran en flottant par-dessus les autres applications.</item>
     </string-array>
 </resources>

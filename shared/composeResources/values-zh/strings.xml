@@ -132,7 +132,7 @@
     <string name="room_shared_playlist_clear_playlist">清空播放列表</string>
     <string name="room_shared_playlist_playlist_is_empty">共享播放列表为空，没有可保存的内容。</string>
     <string name="room_shared_playlist_add_url">添加URL到共享播放列表</string>
-    <string name="room_shared_playlist_add_url_subtext">此行将作为条目添加到共享播放列表中。\n%1$s Android目前仅支持直接链接。</string>
+    <string name="room_shared_playlist_add_url_subtext">每一行都会成为共享播放列表中的一个条目。</string>
     <string name="room_button_desc_add">添加媒体</string>
     <string name="room_addmedia_online_url">URL地址</string>
     <string name="room_overflow_create_managed_room">创建托管房间</string>
@@ -867,7 +867,7 @@
         <item>您始终可以通过转到"设置 -> 高级 -> 重置为默认"将设置重置为其默认状态。</item>
         <item>反复加入同一个房间？点击"加入房间"旁边的小按钮，将其保存为设备上的快捷方式，以便一键访问。</item>
         <item>每个播放器都有不同的优势。如果一个播放器不能很好地处理您的视频格式，请尝试另一个。</item>
-        <item>%1$s 可播放直链，在 Android 上还支持 YT 和其他几个网站。把链接粘贴到“添加媒体”下。</item>
+        <item>把视频链接粘贴到“添加媒体”下，%1$s 会为整个房间播放。</item>
         <item>如果您想暂时最小化房间而不离开，可以进入"画中画"模式，屏幕将变为浮动在其他应用上方的小屏幕。</item>
     </string-array>
 </resources>
