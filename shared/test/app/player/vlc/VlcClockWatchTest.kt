@@ -36,6 +36,24 @@ class VlcClockWatchTest {
     }
 
     @Test
+    fun a_clock_that_runs_on_from_a_wrong_value_after_a_paused_seek_asks_for_one_repair() {
+        val watch = VlcClockWatch()
+        watch.seek(25_000L)
+        assertNull(watch.run(0L, 2_000L, native = { 25_000L }, playing = false))
+        // Play: the clock starts at the target plus the pause time and runs from there.
+        val repair = watch.run(2_250L, 8_000L, native = { 27_021L + (it - 2_250L) })
+        assertEquals(true, repair != null && repair in 25_000L..26_500L, "repair at the target plus the play time: $repair")
+    }
+
+    @Test
+    fun a_backward_seek_that_lands_quickly_is_not_repaired() {
+        val watch = VlcClockWatch()
+        watch.seek(45_000L)
+        // The old position (100 s) runs on for half a second, then the seek lands.
+        assertNull(watch.run(0L, 6_000L, native = { if (it < 500L) 100_000L + it else 45_000L + it }))
+    }
+
+    @Test
     fun a_running_clock_never_asks_for_a_repair() {
         val watch = VlcClockWatch()
         watch.seek(10_000L)
