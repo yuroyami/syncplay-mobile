@@ -142,3 +142,13 @@
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;
 }
+
+# =============================================================================
+# KitePlayer finds its media input providers through META-INF/services. The
+# library ships these rules only inside the jars in the libs folder of its AARs,
+# where the Android build does not read them, so they are repeated here.
+# =============================================================================
+-keepnames interface io.github.yuroyami.kiteplayer.spi.MediaIoResolverProvider
+-keep class io.github.yuroyami.kiteplayer.io.ResourceUriResolverProvider { *; }
+-keep class io.github.yuroyami.kiteplayer.io.LocalFileResolverProvider { *; }
+-keep class io.github.yuroyami.kiteplayer.network.KtorMediaIoResolverProvider { *; }

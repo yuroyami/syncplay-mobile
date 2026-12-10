@@ -52,6 +52,7 @@ KOTLIN_CLI_JAVA_HOME when it points to a Java 25 runtime. Each one that is not s
 """
 
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -565,6 +566,20 @@ def verify(apk: Path, version: str, application_id: str, allow_unverified: bool)
     print(f"{apk.name}: {application_id} {version}, signed with the release certificate.")
 
 
+def check_r8_names(apk: Path, mapping: Path, allow_unverified: bool) -> None:
+    """Fails when R8 renamed or removed a class or member that native code or ServiceLoader finds by name (check_r8_names.py)."""
+    dexdump = build_tool("dexdump")
+    if dexdump is None:
+        if allow_unverified or UNSIGNED:
+            print(f"WARNING: the R8 names of {apk.name} are NOT checked: dexdump is missing.")
+            return
+        sys.exit("android_release: dexdump was not found. Set ANDROID_HOME, or pass --allow-unverified.")
+    script = Path(__file__).with_name("check_r8_names.py")
+    result = subprocess.run([sys.executable, str(script), str(apk), str(mapping), "--dexdump", str(dexdump)])
+    if result.returncode != 0:
+        sys.exit(f"android_release: {apk.name} fails the R8 name check")
+
+
 def check_api_level(apk: Path, mapping: Path, allow_unverified: bool) -> None:
     """Fails on a Java API call above minSdk and on a Play services or Tink class (apk_api_check.py).
 
@@ -613,6 +628,24 @@ def write_symbols(target: Path) -> list[Path]:
     return [mapping, symbols]
 
 
+BUNDLE_MAPPING = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+
+
+def check_bundle_mapping(aab: Path, mapping: Path) -> None:
+    """Fails when the bundle's own R8 map differs from [mapping], the map that Play receives.
+
+    The APK and the bundle come from two R8 runs. Play reads crash reports of the bundle, so the
+    uploaded map must be the bundle's map.
+    """
+    with zipfile.ZipFile(aab) as z:
+        if BUNDLE_MAPPING not in z.namelist():
+            sys.exit(f"android_release: {aab.name} has no {BUNDLE_MAPPING}")
+        embedded = z.read(BUNDLE_MAPPING)
+    if hashlib.sha256(embedded).digest() != hashlib.sha256(mapping.read_bytes()).digest():
+        sys.exit(f"android_release: the R8 map of {aab.name} differs from {mapping.name}, so Play would get the wrong map")
+    print(f"{aab.name}: its R8 map matches {mapping.name}.")
+
+
 def build_full(version: str, args) -> list[Path]:
     remove_stale(f"{RELEASE_BUILD}/*.apk")
     kotlin("build", "-m", "androidApp", "-p", "android", "-v", "release")
@@ -627,10 +660,12 @@ def build_full(version: str, args) -> list[Path]:
     out_aab = OUTPUT / f"synkplay-{version}-full{suffix}.aab"
     rewrite_apk(apk, out_apk, compress_libraries)
     shutil.copyfile(aab, out_aab)
+    check_bundle_mapping(out_aab, OUTPUT / "symbols" / "mapping.txt")
     check_compressed_libraries(out_apk)
     check_abis(out_apk)
     check_full_decoders(out_apk)
     check_api_level(out_apk, OUTPUT / "symbols" / "mapping.txt", args.allow_unverified)
+    check_r8_names(out_apk, OUTPUT / "symbols" / "mapping.txt", args.allow_unverified)
     verify(out_apk, version, FULL_APPLICATION_ID, args.allow_unverified)
     return [out_apk, out_aab, *symbols]
 
@@ -668,6 +703,7 @@ def build_exo_only(version: str, args) -> list[Path]:
     check_exo_only(out_apk)
     check_abis(out_apk)
     check_api_level(out_apk, mapping, args.allow_unverified)
+    check_r8_names(out_apk, mapping, args.allow_unverified)
     verify(out_apk, version, EXO_APPLICATION_ID, args.allow_unverified)
     for abi, abi_apk in per_abi:
         check_exo_only(abi_apk)
