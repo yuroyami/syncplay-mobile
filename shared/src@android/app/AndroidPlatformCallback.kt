@@ -73,7 +73,8 @@ internal class AndroidPlatformCallback(
         // the Activity. The room keeps its session then, because the session reads the room.
         if (!RoomMediaSessionHolder.isFor(viewmodel)) {
             // Media3 allows one live session per ID, so release the old session before the build.
-            RoomMediaSessionHolder.clear()
+            // The voice state stays: this room may have turned voice on before its engine started.
+            RoomMediaSessionHolder.releaseSession()
             // Build the session here and leave it in RoomMediaSessionHolder for the service,
             // because the player behind it is whichever engine the room built.
             val player = RoomMediaSessionPlayer(viewmodel, android.os.Looper.getMainLooper())
@@ -95,10 +96,14 @@ internal class AndroidPlatformCallback(
             RoomMediaSessionHolder.leave = {
                 viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) { viewmodel.goHome() }
             }
+            // A new picture shape reshapes the picture-in-picture window.
+            viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                viewmodel.playerManager.videoAspect.collect { activity?.updatePiPParams() }
+            }
         }
-        // The room starts with an idle player, and Media3 makes the service a foreground service
-        // when playback starts. startForegroundService here would start Android's startForeground
-        // deadline before there is anything to play.
+        // The service enters the foreground itself when the room needs it (sound or voice away from
+        // the screen). startForegroundService here would start Android's startForeground deadline
+        // before the room needs it.
         a.startService(Intent(a, SyncplayMediaSessionService::class.java))
     }
 

@@ -584,6 +584,9 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
             if (it != null) onEngineDurationChanged((it * 1000).toLong())
         }
         // isNowPlaying drives the UI, and ProtocolManager compares it with the room's state.
+        scope.follow(mpv, mpv.observe(MpvProperties.VideoOutParams)) { params ->
+            params?.aspect?.takeIf { it > 0 }?.let { playerManager.videoAspect.value = it.toFloat() }
+        }
         scope.follow(mpv, mpv.observe(MpvProperties.Pause)) { if (it != null) playerManager.isNowPlaying.value = !it }
         // mpv stalling on its cache, which the room shows as a waiting indicator and never treats as a pause.
         scope.follow(mpv, mpv.observe(MpvProperties.PausedForCache)) {

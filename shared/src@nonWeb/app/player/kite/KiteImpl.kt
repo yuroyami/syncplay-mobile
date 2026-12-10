@@ -465,6 +465,9 @@ internal class KiteImpl(
         val tracks = kite?.state?.value?.tracks ?: return
         mediafile.tracks.clear()
 
+        tracks.video.firstOrNull { it.id == tracks.selectedVideo }?.videoSize
+            ?.takeIf { it.width > 0 && it.height > 0 }
+            ?.let { playerManager.videoAspect.value = it.width.toFloat() / it.height }
         tracks.video.filterNot { it.isCoverArt }.forEachIndexed { position, info ->
             mediafile.tracks.add(KiteTrack(
                 name = info.title ?: info.codec,

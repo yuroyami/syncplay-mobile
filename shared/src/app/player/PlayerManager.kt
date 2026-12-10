@@ -99,6 +99,9 @@ class PlayerManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
     /** Buffered position in ms, or -1 when the engine cannot say. */
     val timeBufferedMillis = MutableStateFlow(-1L)
 
+    /** The shape of the picture as shown (width divided by height), or null before the engine knows it. */
+    val videoAspect = MutableStateFlow<Float?>(null)
+
     /**
      * The user's track choices. They stay across media changes, so a chosen track (for example
      * Japanese audio) carries over to the next playlist item.

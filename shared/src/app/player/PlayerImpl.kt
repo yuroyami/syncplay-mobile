@@ -488,6 +488,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
      */
     private fun installMedia(media: MediaFile) {
         val previous = playerManager.media.value?.fileName
+        playerManager.videoAspect.value = null
         // Turn on position masking (the client reports the room's position, not its own) before
         // attaching the file. The engine stays near 0 until the first sync seek lands. Reporting
         // that 0 would make the server treat this client as the slowest watcher and rewind

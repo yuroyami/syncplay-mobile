@@ -42,4 +42,12 @@ class RoomServiceForegroundTest {
         assertFalse(RoomMediaSessionHolder.keepForeground)
         assertEquals(VoiceMode.Off, RoomMediaSessionHolder.voiceMode)
     }
+
+    @Test
+    fun aNewSessionKeepsTheVoiceOfTheRoom() {
+        RoomMediaSessionHolder.setVoice(VoiceMode.Hear)
+        RoomMediaSessionHolder.releaseSession()
+        assertEquals(VoiceMode.Hear, RoomMediaSessionHolder.voiceMode)
+        assertTrue(RoomMediaSessionHolder.keepForeground)
+    }
 }

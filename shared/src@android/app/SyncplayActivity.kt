@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PictureInPictureParams
+import kotlin.math.roundToInt
 import android.app.RemoteAction
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -389,12 +390,15 @@ class SyncplayActivity : ComponentActivity() {
             builder.setAutoEnterEnabled(entersOnLeave())
         }
         if (hasVideo) {
-            // A fixed 16:9 window, so the shape does not depend on the system default.
-            builder.setAspectRatio(android.util.Rational(16, 9))
-            // The video's own rectangle, so the PiP window grows out of the video when it enters
-            // and leaves. The room updates VideoBounds when it lays out the video layer.
+            // The window takes the shape of the picture, inside the range that Android accepts.
+            val shape = pipAspectTenThousandths(roomViewmodel?.playerManager?.videoAspect?.value)
+            builder.setAspectRatio(android.util.Rational(shape, 10_000))
+            // The picture's own rectangle inside the video layer, so the PiP window grows out of
+            // the picture when it enters and leaves. Android wants a hint of the window's shape.
+            // The room updates VideoBounds when it lays out the video layer.
             if (VideoBounds.known) {
-                builder.setSourceRectHint(Rect(VideoBounds.left, VideoBounds.top, VideoBounds.right, VideoBounds.bottom))
+                val (l, t, r, b) = fittedBounds(VideoBounds.left, VideoBounds.top, VideoBounds.right, VideoBounds.bottom, shape / 10_000f)
+                builder.setSourceRectHint(Rect(l, t, r, b))
             }
         }
         return builder.build()
@@ -687,3 +691,26 @@ private val HEADSET_KEYS = setOf(
     KeyEvent.KEYCODE_MEDIA_REWIND,
     KeyEvent.KEYCODE_HEADSETHOOK,
 )
+
+/** The PiP window shape for a picture of [aspect] (width / height), in ten-thousandths. Android accepts 1:2.39 to 2.39:1. */
+internal fun pipAspectTenThousandths(aspect: Float?): Int {
+    if (aspect == null || !aspect.isFinite() || aspect <= 0f) return 17_778
+    // Rounded inward, so a clamped value never falls just outside the range.
+    return (aspect * 10_000).roundToInt().coerceIn(4_185, 23_900)
+}
+
+/** The largest rectangle of [aspect] (width / height) centred in the given bounds: the picture inside its layer. */
+internal fun fittedBounds(left: Int, top: Int, right: Int, bottom: Int, aspect: Float): List<Int> {
+    val width = right - left
+    val height = bottom - top
+    if (width <= 0 || height <= 0 || aspect <= 0f) return listOf(left, top, right, bottom)
+    return if (width.toFloat() / height > aspect) {
+        val fitted = (height * aspect).roundToInt()
+        val x = left + (width - fitted) / 2
+        listOf(x, top, x + fitted, bottom)
+    } else {
+        val fitted = (width / aspect).roundToInt()
+        val y = top + (height - fitted) / 2
+        listOf(left, y, right, y + fitted)
+    }
+}

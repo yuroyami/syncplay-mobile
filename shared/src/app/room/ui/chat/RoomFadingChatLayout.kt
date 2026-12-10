@@ -32,8 +32,8 @@ import app.theme.Space
 import app.theme.Type
 import kotlinx.coroutines.delay
 
-/** How many lines the picture-in-picture window shows at most. The window is small. */
-internal const val PIP_LINES = 2
+/** How many lines the picture-in-picture window shows: the newest one only. The window is small. */
+internal const val PIP_LINES = 1
 
 /** The least opacity of the plate behind a line in picture-in-picture, of 255. */
 private const val PIP_PLATE = 150
@@ -45,8 +45,8 @@ private const val PIP_PLATE = 150
  * the fading duration sets how long each one stays.
  *
  * In picture-in-picture, the window has no HUD, so the lines show whatever the HUD state says. The
- * window is small, so it shows [PIP_LINES] lines at most, in small text, and each line always has
- * a plate behind it.
+ * window is small, so it shows the newest line only ([PIP_LINES]), in small text, with a plate
+ * behind it.
  *
  * [app.room.RoomScreenUI] places this layout under the notices on the center line, or at the
  * bottom of the picture-in-picture window. The layout only caps its own width to the width of a

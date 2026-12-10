@@ -300,7 +300,8 @@ object RoomMediaSessionHolder {
         releaseSession()
     }
 
-    private fun releaseSession() {
+    /** Releases the session and its flags. The voice state stays. */
+    fun releaseSession() {
         readyOnScreen = false
         listeningAway = false
         keepForeground = voiceMode != VoiceMode.Off

@@ -184,6 +184,13 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
                 }
             }
 
+            /* The picture's shape, for the picture-in-picture window. */
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    viewmodel.playerManager.videoAspect.value = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                }
+            }
+
             /* Fires on any track change, such as a new external subtitle. List the tracks again. */
             override fun onTracksChanged(tracks: Tracks) {
                 super.onTracksChanged(tracks)

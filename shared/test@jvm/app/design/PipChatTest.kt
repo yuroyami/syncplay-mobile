@@ -52,11 +52,11 @@ class PipChatTest {
         ui.hasEnteredPipMode.value = true
         driver.frames(10)
 
-        send("Mia", "brb, popcorn")
         send(null, "Sam paused")
+        send("Mia", "brb, popcorn")
         driver.frames(20)
         assertEquals(1, allNodes().rowsSaying("brb, popcorn").size, "The PiP window shows the chat line")
-        assertEquals(1, allNodes().rowsSaying("Sam paused").size, "The PiP window shows the event line")
+        assertTrue(allNodes().rowsSaying("Sam paused").isEmpty(), "The PiP window shows the newest line only")
     }
 
     @Test
