@@ -61,6 +61,7 @@ import app.room.RoomViewmodel
 import app.room.ui.misc.AfterVisualizerNotice
 import app.room.ui.misc.rememberVisualizerCalm
 import app.uicomponents.glassEnabled
+import app.utils.generateTimestampMillis
 import app.utils.getCacheDirectoryPath
 import app.utils.getFileName
 import app.utils.loggy
@@ -208,6 +209,10 @@ internal class KiteImpl(
         kitePictureInPicture { active -> viewmodel.uiState.pictureInPictureChanged(active) }
     }
 
+    /** When the room last moved this player, so its own jumps are never announced again. */
+    @Volatile
+    private var ownSeekAtMs = 0L
+
     /** Opens the small window where the engine hosts it itself (iOS). */
     fun enterPictureInPicture() {
         if (viewmodel.media != null) pictureInPicture?.start()
@@ -309,7 +314,19 @@ internal class KiteImpl(
         durationWatcher = playerScopeMain.launch {
             var wasEnded = false
             var reportedError: PlaybackError? = null
+            var lastGeneration = player.state.value.generation
+            var lastMedia = player.state.value.media
             player.state.collect { snapshot ->
+                // A jump in the same file that the room did not ask for comes from the iOS
+                // picture-in-picture window's skip keys. The window moves only this player, so
+                // the room hears about it here, as it does for a chapter jump.
+                if (snapshot.generation != lastGeneration && snapshot.media != null && snapshot.media === lastMedia &&
+                    announcesOwnJump(pictureInPicture?.drawing?.value == true, generateTimestampMillis() - ownSeekAtMs)
+                ) {
+                    viewmodel.dispatcher.announceSeek(player.position().inWholeMilliseconds, playerManager.timeCurrentMillis.value)
+                }
+                lastGeneration = snapshot.generation
+                lastMedia = snapshot.media
                 // The play button and the protocol's divergence broadcast both collect
                 // isNowPlaying, so mirror the engine's status as every other engine mirrors its
                 // events. See mirrorOf for what each status means for the room.
@@ -758,6 +775,7 @@ internal class KiteImpl(
     override fun seekTo(toPositionMs: Long) {
         if (!isInitialized) return
         super.seekTo(toPositionMs)
+        ownSeekAtMs = generateTimestampMillis()
         // requestSeek is KitePlayer's non-suspending seek: it hands the request to the engine's seek
         // machine and returns, which fits this UiThread member. Precise lands on the exact frame
         // in one step. Do not use the two-phase KeyframeThenRefine: the engine seeks almost at
@@ -1011,3 +1029,10 @@ private class KiteVisualizerControls(private val viz: AudioVizState, private val
             scope.launch { KITE_AUDIO_VIZ_DIRECTOR.set(value) }
         }
 }
+
+/**
+ * Whether a jump of the player that the room did not ask for is announced to the room: only while
+ * the picture-in-picture window shows, and not in the moments after the room's own seek.
+ */
+internal fun announcesOwnJump(pictureInPicture: Boolean, sinceOwnSeekMs: Long): Boolean =
+    pictureInPicture && sinceOwnSeekMs > 1_500L
