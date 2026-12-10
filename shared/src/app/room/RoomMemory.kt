@@ -1,14 +1,18 @@
 package app.room
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import app.home.JoinConfig
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import app.player.PlayerImpl.TrackType
 
 /**
  * The open cards and panels of a room. The settings panel also keeps its category and the keys of
  * its nested pages, so it reopens at the same depth.
  */
-@Serializable
 data class RoomPanels(
     val userInfo: Boolean = false,
     val sharedPlaylist: Boolean = false,
@@ -21,46 +25,92 @@ data class RoomPanels(
     val controlPanel: Boolean = false,
     val settingsCategory: String? = null,
     val settingsPages: List<String> = emptyList(),
-)
-
-/** The last room that the user joined: its server, its name and how the user left its panels. */
-@Serializable
-data class RememberedRoom(val server: String, val port: Int, val room: String, val panels: RoomPanels = RoomPanels())
+    val tracksTab: TrackType = TrackType.AUDIO,
+) {
+    /** True when a side card is open. Without one, the room starts fresh. */
+    val hasCard: Boolean get() = userInfo || sharedPlaylist || roomPreferences || tracks || gestures || seekTo || addMedia
+}
 
 /**
- * How a room starts. [panels] is null for a fresh start, which slides in the user info card.
- * [remember] is what the app stores as the last room now, or null to store nothing.
+ * The app remembers the last room while its process runs: the open card and how far each card was
+ * scrolled. Nothing goes to disk, so a closed app starts the next room fresh.
+ *
+ * A rejoin of the same room with a card open restores that card. Any other start is fresh: the user
+ * info card slides in and the old scroll depths are dropped. A solo room never reads or writes it.
  */
-data class RoomStart(val panels: RoomPanels?, val remember: RememberedRoom?)
-
-/** The app remembers one room, the last one, and reopens it the way the user left it. */
 object RoomMemory {
-    private val json = Json { ignoreUnknownKeys = true }
+    private data class Room(val server: String, val port: Int, val room: String)
 
-    fun encode(room: RememberedRoom): String = json.encodeToString(room)
+    private var room: Room? = null
+    private var panels = RoomPanels()
+    private var recording = false
+    private val scrolls = mutableMapOf<String, Int>()
+    private val lists = mutableMapOf<String, Pair<Int, Int>>()
 
-    /** The stored room, or null when there is none or the value cannot be read. */
-    fun decode(stored: String?): RememberedRoom? =
-        stored?.let { runCatching { json.decodeFromString<RememberedRoom>(it) }.getOrNull() }
-
-    /**
-     * Decides how the room of [join] starts, from the [stored] last room. A solo room ([join] is
-     * null) always starts fresh and stores nothing, and so does any room while [remember] (the
-     * Remember joining info setting) is off. The same server and room name restore the stored
-     * panels. Any other room starts fresh and becomes the last room.
-     */
-    fun start(stored: String?, join: JoinConfig?, remember: Boolean = true): RoomStart {
-        if (join == null || !remember) return RoomStart(panels = null, remember = null)
-        val last = decode(stored)
-        if (last != null && last.isRoomOf(join)) return RoomStart(panels = last.panels, remember = null)
-        return RoomStart(panels = null, remember = RememberedRoom(join.ip.trim(), join.port, join.room))
+    /** Starts the room of [join] and returns the panels to restore, or null for a fresh start. */
+    fun start(join: JoinConfig?): RoomPanels? {
+        if (join == null) {
+            recording = false
+            return null
+        }
+        recording = true
+        val joined = Room(join.ip.trim().lowercase(), join.port, join.room)
+        if (joined == room && panels.hasCard) return panels
+        room = joined
+        panels = RoomPanels()
+        scrolls.clear()
+        lists.clear()
+        return null
     }
 
-    /** The stored form of [panels] for the room of [join]. */
-    fun remembered(join: JoinConfig, panels: RoomPanels): String =
-        encode(RememberedRoom(join.ip.trim(), join.port, join.room, panels))
+    /** Stores the open panels of the current room. */
+    fun note(open: RoomPanels) {
+        if (recording) panels = open
+    }
 
-    /** Host names ignore case. Room names do not. */
-    private fun RememberedRoom.isRoomOf(join: JoinConfig): Boolean =
-        server.equals(join.ip.trim(), ignoreCase = true) && port == join.port && room == join.room
+    /** Forgets everything, as a closed app does. */
+    fun forget() {
+        room = null
+        panels = RoomPanels()
+        recording = false
+        scrolls.clear()
+        lists.clear()
+    }
+
+    internal fun scroll(key: String): Int = scrolls[key] ?: 0
+
+    internal fun noteScroll(key: String, value: Int) {
+        if (recording) scrolls[key] = value
+    }
+
+    internal fun list(key: String): Pair<Int, Int> = lists[key] ?: (0 to 0)
+
+    internal fun noteList(key: String, index: Int, offset: Int) {
+        if (recording) lists[key] = index to offset
+    }
+}
+
+/** A scroll state that starts at the depth [RoomMemory] holds for [key] and stores each change. */
+@Composable
+fun rememberRoomScroll(key: String): ScrollState {
+    val state = remember(key) { ScrollState(RoomMemory.scroll(key)) }
+    LaunchedEffect(state) {
+        // A body that is still loading clamps the value to its small height. Such a value is not
+        // stored, or it would replace the depth that the full body restores.
+        snapshotFlow { state.value to state.maxValue }.collect { (value, max) ->
+            if (max in 1 until Int.MAX_VALUE) RoomMemory.noteScroll(key, value)
+        }
+    }
+    return state
+}
+
+/** A list state that starts at the item [RoomMemory] holds for [key] and stores each change. */
+@Composable
+fun rememberRoomList(key: String): LazyListState {
+    val state = remember(key) { RoomMemory.list(key).let { (index, offset) -> LazyListState(index, offset) } }
+    LaunchedEffect(state) {
+        snapshotFlow { Triple(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, state.layoutInfo.totalItemsCount) }
+            .collect { (index, offset, count) -> if (count > 0) RoomMemory.noteList(key, index, offset) }
+    }
+    return state
 }

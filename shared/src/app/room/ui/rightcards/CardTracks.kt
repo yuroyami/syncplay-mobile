@@ -1,5 +1,6 @@
 package app.room.ui.rightcards
 
+import app.room.rememberRoomList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Videocam
@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -195,7 +194,7 @@ internal fun TrackControls(
         }
         Rule()
         val shown = tracks.filter { it.type == selectedType }
-        val listState = key(selectedType) { rememberLazyListState() }
+        val listState = rememberRoomList("tracks/$selectedType")
         ScrollbarHost(listState, Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 // The visualizer rows scroll with the list. A panel on a phone is short, and as a fixed

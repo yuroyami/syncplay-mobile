@@ -6,7 +6,6 @@ import app.AbstractManager
 import app.player.PlayerImpl.TrackType
 import androidx.lifecycle.viewModelScope
 import app.preferences.Preferences
-import app.home.JoinConfig
 import app.preferences.flow
 import app.preferences.set
 import app.preferences.value
@@ -16,6 +15,8 @@ import app.utils.platformCallback
 import app.utils.supportsBackgroundSound
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,6 +33,9 @@ import kotlin.time.TimeSource
 
 /** The shortest time between two idle-timer restarts from mouse moves. */
 private val POINTER_ACTIVITY_SPACING = 250.milliseconds
+
+/** How long the unfolded rail actions stay after the last press or key on the rail. */
+val RAIL_FOLD_DELAY = 2_500.milliseconds
 
 class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
 
@@ -120,10 +124,22 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     val tabCardAddMedia = MutableStateFlow(false)
 
     /**
-     * Whether the room actions on the rail are unfolded. They fold after a short time without
-     * input.
+     * Whether the room actions on the rail are unfolded. They fold [RAIL_FOLD_DELAY] after the
+     * last press or key on the rail itself, and at once on a press outside the rail.
      */
     val railActionsExpanded = MutableStateFlow(false)
+
+    /** A counter bumped on each press or key event on the rail. It restarts the fold delay. */
+    val railActivity = MutableStateFlow(0L)
+
+    /** The rail's place in the window, or null when no rail is shown. */
+    var railBoundsInWindow: Rect? = null
+
+    /** Folds the rail actions when a press at [windowPosition] lands outside the rail. */
+    fun pressAt(windowPosition: Offset) {
+        val rail = railBoundsInWindow ?: return
+        if (railActionsExpanded.value && !rail.contains(windowPosition)) railActionsExpanded.value = false
+    }
     val tabLock = MutableStateFlow(false)
 
     val controlPanel = MutableStateFlow(false)
@@ -286,10 +302,12 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
         controlPanel = controlPanel.value,
         settingsCategory = settingsCategory.value.takeIf { tabCardRoomPreferences.value },
         settingsPages = settingsPages.value.takeIf { tabCardRoomPreferences.value }.orEmpty(),
+        tracksTab = tracksTab.value,
     )
 
     /** Reopens [panels] through the usual toggles, so a stored value cannot open two side panels. */
     fun restore(panels: RoomPanels) {
+        tracksTab.value = panels.tracksTab
         if (panels.controlPanel) toggleControlPanel(true)
         if (panels.roomPreferences) {
             settingsCategory.value = panels.settingsCategory
@@ -306,14 +324,14 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
 
     private var memoryJob: Job? = null
 
-    /** Stores every change of the open panels as the last room's, until the room closes. */
-    fun rememberPanels(join: JoinConfig) {
+    /** Stores every change of the open panels in [RoomMemory], until the room closes. */
+    fun rememberPanels() {
         memoryJob?.cancel()
         memoryJob = viewmodel.viewModelScope.launch {
             val flags = combine(sidePanels + listOf(gifPanelVisible, controlPanel)) { it.toList() }
-            combine(flags, settingsCategory, settingsPages) { _, _, _ -> panels() }
+            combine(flags, settingsCategory, settingsPages, tracksTab) { _, _, _, _ -> panels() }
                 .distinctUntilChanged()
-                .collect { Preferences.LAST_ROOM.set(RoomMemory.remembered(join, it)) }
+                .collect { RoomMemory.note(it) }
         }
     }
 

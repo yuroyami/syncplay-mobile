@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.uicomponents.controls.Text
@@ -35,7 +36,8 @@ import app.uicomponents.surface
 /**
  * The frame of a room panel: a 42dp header with the title and icon actions, a thin line, and a
  * body. No inner cards. The caller passes the shape, which depends on where the panel is docked.
- * With [onClose], a close key follows the actions.
+ * With [onClose], a close key follows the actions. A caller that restores a scroll depth passes its
+ * own [scroll].
  */
 @Composable
 fun PanelFrame(
@@ -47,6 +49,7 @@ fun PanelFrame(
     centerTitle: Boolean = false,
     onClose: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val p = palette
@@ -71,7 +74,6 @@ fun PanelFrame(
         }
         Rule()
         if (scrollable) {
-            val scroll = rememberScrollState()
             // Full width, so the bar sits on the panel's edge and not at the end of the widest row.
             ScrollbarHost(scroll, Modifier.weight(1f, fill = false).fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().verticalScroll(scroll), content = content)

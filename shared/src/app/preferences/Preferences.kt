@@ -148,9 +148,6 @@ object Preferences {
     /** The recent joins as JSON, newest first, with no password. See RecentJoins. */
     val RECENT_JOINS = Pref<String?>("misc_recent_joins", null)
 
-    /** The last room joined, with its open panels, as JSON. See RoomMemory. */
-    val LAST_ROOM = Pref<String?>("misc_last_room", null)
-
     /** ------------ Voice -------------*/
     /** The answer to the voice consent card: "yes", "no", or empty before the first room asked. */
     val VOICE_CONSENT = Pref("voice_consent", "") {

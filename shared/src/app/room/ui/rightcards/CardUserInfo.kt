@@ -1,5 +1,6 @@
 package app.room.ui.rightcards
 
+import app.room.rememberRoomScroll
 import app.voice.MemberVoice
 import app.voice.ui.RosterVoice
 import app.voice.ui.VoiceMark
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -143,7 +143,7 @@ internal fun UserRosterPanel(
         onClose = onClose,
         actions = { RosterViewSwitcher(compact, onCompactChange) },
     ) {
-        val scroll = rememberScrollState()
+        val scroll = rememberRoomScroll("userInfo")
         ScrollbarHost(scroll, Modifier.weight(1f).fillMaxWidth()) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 if (users.size <= 1) {

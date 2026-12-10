@@ -44,6 +44,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.InputMode
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import app.room.RAIL_FOLD_DELAY
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -297,13 +305,26 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
     val leaving by ui.askLeave.collectAsState()
     LaunchedEffect(expanded, managing, leaving) {
         if (!expanded || managing || leaving) return@LaunchedEffect
-        // Each input in the room starts the six seconds again. The count is collected here, not
-        // read in composition, so an input does not recompose the rail.
-        ui.hudActivity.collectLatest {
-            delay(6_000)
+        // Only input on the rail starts the delay again. Chat or the video does not keep it open.
+        // The count is collected here, not read in composition, so an input does not recompose the rail.
+        ui.railActivity.collectLatest {
+            delay(RAIL_FOLD_DELAY)
             ui.railActionsExpanded.value = false
         }
     }
+    DisposableEffect(ui) { onDispose { ui.railBoundsInWindow = null } }
+    // Each press or key on the rail, and the rail's place for the outside-press fold of the room.
+    val railInput = Modifier
+        .onGloballyPositioned { ui.railBoundsInWindow = it.boundsInWindow() }
+        .pointerInput(ui) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.type == PointerEventType.Press) ui.railActivity.value += 1
+                }
+            }
+        }
+        .onPreviewKeyEvent { ui.railActivity.value += 1; false }
     // Starts at the stored value, so a rail rebuilt after a rotation does not replay the unfold.
     val unfolded = remember { MutableTransitionState(expanded) }
     unfolded.targetState = expanded
@@ -374,7 +395,7 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
     val activeCell = panels.indexOfFirst { it.name == (openCell ?: lastOpenCell) }.coerceAtLeast(0)
 
     if (horizontal) {
-        Row(modifier.chromeSurface(Radius.panelShape), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier.then(railInput).chromeSurface(Radius.panelShape), verticalAlignment = Alignment.CenterVertically) {
             panels.forEachIndexed { index, cell -> RailCell(cell, horizontal = true, focusRequester = railFocus.takeIf { index == activeCell }) }
             VerticalRule(Modifier.size(Space.hair, Space.row))
             AnimatedVisibility(!expanded, enter = expandHorizontally(Motion.move()), exit = shrinkHorizontally(Motion.move())) {
@@ -391,7 +412,7 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
             }
         }
     } else {
-        Column(modifier.chromeSurface(Radius.panelShape), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier.then(railInput).chromeSurface(Radius.panelShape), horizontalAlignment = Alignment.CenterHorizontally) {
             panels.forEachIndexed { index, cell -> RailCell(cell, horizontal = false, focusRequester = railFocus.takeIf { index == activeCell }) }
             Rule(Modifier.size(Space.row, Space.hair))
             AnimatedVisibility(!expanded, enter = expandVertically(Motion.move()), exit = shrinkVertically(Motion.move())) {

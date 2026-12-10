@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import app.LocalRoomViewmodel
 import app.room.ui.bottombar.RoomControlsPage
@@ -159,7 +160,6 @@ import app.utils.timestampFromMillis
 import androidx.compose.ui.text.font.FontFamily
 import app.protocol.network.CertificatePins
 import app.preferences.Preferences
-import app.preferences.set
 import app.preferences.value
 import app.uicomponents.PopupMediaDirs.MediaDirsPopup
 import app.utils.ioDispatcher
@@ -363,21 +363,17 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         if (!isInPipMode) RoomAsks(viewmodel)
 
         val globalViewmodel = LocalGlobalViewmodel.current
-        /* The last room reopens with the panels the user left open (RoomMemory). Any other room
-         * starts fresh and becomes the last room, and its user list opens so a newcomer sees who
-         * is here. The list waits for the roster to have someone in it, not for a fixed delay. A
-         * solo room, or any room while Remember joining info is off, starts fresh and stores
-         * nothing. */
+        /* A rejoin of the last room reopens the card the user left open (RoomMemory). Any other
+         * start is fresh, and the user list opens so a newcomer sees who is here. The list waits
+         * for the roster to have someone in it, not for a fixed delay. A solo room starts fresh. */
         var freshStart by remember { mutableStateOf(false) }
         LaunchedEffect(viewmodel) {
             globalViewmodel.hasEnteredRoomOnce = true
             val join = viewmodel.joinConfig
-            val keep = Preferences.REMEMBER_INFO.value()
-            val start = RoomMemory.start(Preferences.LAST_ROOM.value(), join, remember = keep)
-            start.remember?.let { Preferences.LAST_ROOM.set(RoomMemory.encode(it)) }
-            start.panels?.let(viewmodel.uiState::restore)
-            if (join != null && keep) viewmodel.uiState.rememberPanels(join)
-            freshStart = join != null && start.panels == null
+            val restored = RoomMemory.start(join)
+            restored?.let(viewmodel.uiState::restore)
+            if (join != null) viewmodel.uiState.rememberPanels()
+            freshStart = join != null && restored == null
         }
         val roster by viewmodel.session.userList.collectAsState()
         LaunchedEffect(freshStart, roster.isNotEmpty()) {
@@ -719,6 +715,8 @@ private fun RoomHud(
     val isKeyboardOpen by rememberUpdatedState(WindowInsets.ime.getBottom(density) > 0)
     HudAutoHide(viewmodel, isHUDVisible, isKeyboardOpen, hasVideo, portrait)
 
+    // Where the faded layer sits in the window. Read only by its press handler, never in composition.
+    val layerOrigin = remember { mutableStateOf(Offset.Zero) }
     // The faded layer: the whole screen, or only the stage in portrait.
     val layer = Modifier
         /* Modifier.alpha, not a graphicsLayer block. A graphicsLayer block would defer the state
@@ -741,10 +739,14 @@ private fun RoomHud(
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    if (event.type == PointerEventType.Press) ui.noteHudActivity()
+                    if (event.type == PointerEventType.Press) {
+                        ui.noteHudActivity()
+                        event.changes.firstOrNull()?.let { ui.pressAt(layerOrigin.value + it.position) }
+                    }
                 }
             }
         }
+        .onGloballyPositioned { layerOrigin.value = it.positionInWindow() }
         // The desktop talk key acts before any control can take it.
         .onPreviewKeyEvent { ui.noteHudActivity(); viewmodel.voiceKeyEvent(it) }
     val controls = Modifier.holdsHudWhileHovered(ui)

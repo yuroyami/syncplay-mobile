@@ -1,69 +1,69 @@
 package app.room
 
 import app.home.JoinConfig
+import app.player.PlayerImpl.TrackType
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** The app reopens the last room the way the user left it, and starts every other room fresh. */
+/** A rejoin of the last room reopens its open card. Every other start is fresh. */
 class RoomMemoryTest {
     private val join = JoinConfig(user = "yuroyami", room = "movie-night", ip = "syncplay.pl", port = 8997)
-    private val panels = RoomPanels(sharedPlaylist = true, roomPreferences = true, settingsCategory = "room-chat", settingsPages = listOf("chat_colors"))
-    private val stored = RoomMemory.encode(RememberedRoom("syncplay.pl", 8997, "movie-night", panels))
+    private val panels = RoomPanels(roomPreferences = true, settingsCategory = "room-chat", settingsPages = listOf("chat_colors"), tracksTab = TrackType.SUBTITLE)
 
-    @Test
-    fun theSameRoomRestoresItsPanels() {
-        assertEquals(RoomStart(panels = panels, remember = null), RoomMemory.start(stored, join))
+    @BeforeTest fun clean() = RoomMemory.forget()
+    @AfterTest fun cleanAfter() = RoomMemory.forget()
+
+    private fun leaveWith(open: RoomPanels, depth: Int = 0) {
+        assertNull(RoomMemory.start(join), "the first visit starts fresh")
+        RoomMemory.note(open)
+        RoomMemory.noteScroll("settings/room-chat", depth)
     }
 
     @Test
-    fun theSameServerIgnoresCaseButTheRoomNameDoesNot() {
-        assertEquals(panels, RoomMemory.start(stored, join.copy(ip = " SyncPlay.PL")).panels)
-        assertNull(RoomMemory.start(stored, join.copy(room = "Movie-night")).panels)
+    fun aRejoinWithACardOpenRestoresTheCardAndItsDepth() {
+        leaveWith(panels, depth = 420)
+        assertEquals(panels, RoomMemory.start(join))
+        assertEquals(420, RoomMemory.scroll("settings/room-chat"))
     }
 
     @Test
-    fun anotherRoomStartsFreshAndBecomesTheLastRoom() {
-        for (other in listOf(join.copy(room = "other"), join.copy(port = 8998), join.copy(ip = "example.org"))) {
-            val start = RoomMemory.start(stored, other)
-            assertNull(start.panels, "$other starts fresh")
-            assertEquals(RememberedRoom(other.ip, other.port, other.room), start.remember)
+    fun aRejoinWithNoCardOpenStartsFresh() {
+        leaveWith(RoomPanels(gifPanel = true), depth = 420)
+        assertNull(RoomMemory.start(join), "no card was open, so the user info card slides in")
+        assertEquals(0, RoomMemory.scroll("settings/room-chat"), "a fresh start drops the old depths")
+    }
+
+    @Test
+    fun anotherRoomStartsFresh() {
+        leaveWith(panels, depth = 420)
+        for (other in listOf(join.copy(room = "Movie-night"), join.copy(port = 8998), join.copy(ip = "other.host"))) {
+            assertNull(RoomMemory.start(other), "$other starts fresh")
         }
     }
 
     @Test
-    fun theFirstJoinStartsFreshAndIsRemembered() {
-        assertEquals(RoomStart(panels = null, remember = RememberedRoom("syncplay.pl", 8997, "movie-night")), RoomMemory.start(null, join))
+    fun hostNamesIgnoreCaseAndSpaces() {
+        leaveWith(panels)
+        assertEquals(panels, RoomMemory.start(join.copy(ip = " SyncPlay.PL")))
     }
 
     @Test
-    fun aSoloRoomStartsFreshAndKeepsTheLastRoom() {
-        assertEquals(RoomStart(panels = null, remember = null), RoomMemory.start(stored, join = null))
-        assertEquals(RoomStart(panels = null, remember = null), RoomMemory.start(null, join = null))
-    }
-
-    /** Remember joining info off: every room starts fresh, and the app stores no room. */
-    @Test
-    fun withRememberingOffEveryRoomStartsFreshAndNothingIsStored() {
-        assertEquals(RoomStart(panels = null, remember = null), RoomMemory.start(stored, join, remember = false))
-        assertEquals(RoomStart(panels = null, remember = null), RoomMemory.start(null, join, remember = false))
+    fun aClosedAppStartsFresh() {
+        leaveWith(panels, depth = 420)
+        RoomMemory.forget()
+        assertNull(RoomMemory.start(join))
     }
 
     @Test
-    fun aBrokenValueStartsFresh() {
-        for (broken in listOf("", "{", "not json", "[]", """{"server":8997}""", """{"server":"syncplay.pl","port":"x","room":"movie-night"}""")) {
-            val start = RoomMemory.start(broken, join)
-            assertNull(start.panels, "'$broken' starts fresh")
-            assertEquals(RememberedRoom("syncplay.pl", 8997, "movie-night"), start.remember, "'$broken' is replaced")
-        }
-    }
-
-    /** A value from an older or newer version still reads: missing fields take their defaults. */
-    @Test
-    fun aValueFromAnotherVersionStillRestores() {
-        val older = """{"server":"syncplay.pl","port":8997,"room":"movie-night"}"""
-        assertEquals(RoomPanels(), RoomMemory.start(older, join).panels)
-        val newer = """{"server":"syncplay.pl","port":8997,"room":"movie-night","panels":{"sharedPlaylist":true,"theatre":true},"pinned":1}"""
-        assertEquals(RoomPanels(sharedPlaylist = true), RoomMemory.start(newer, join).panels)
+    fun aSoloRoomNeitherReadsNorWritesTheMemory() {
+        leaveWith(panels, depth = 420)
+        assertNull(RoomMemory.start(join = null), "a solo room starts fresh")
+        RoomMemory.note(RoomPanels(sharedPlaylist = true))
+        RoomMemory.noteScroll("settings/room-chat", 0)
+        assertEquals(panels, RoomMemory.start(join), "the solo room changed nothing")
+        assertEquals(420, RoomMemory.scroll("settings/room-chat"))
     }
 }

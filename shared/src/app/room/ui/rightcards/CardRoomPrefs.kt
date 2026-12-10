@@ -1,5 +1,7 @@
 package app.room.ui.rightcards
 
+import androidx.compose.foundation.rememberScrollState
+import app.room.rememberRoomScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -76,11 +78,17 @@ object CardRoomPrefs {
         val type = LocalType.current
         val compactType = remember(type) { type.compact() }
         val title = pages.lastOrNull()?.title ?: open?.title?.invoke(strings) ?: strings.roomCardTitleInRoomPrefs
+        // Each category and page keeps its own scroll depth. The list that is still loading gets a
+        // throwaway state, so its empty body never clamps a stored depth.
+        val scroll = if (categories == null) rememberScrollState() else rememberRoomScroll(
+            listOf("settings", openKey.orEmpty()).plus(pages.map { it.key }).joinToString("/")
+        )
         PanelFrame(
             title = title,
             modifier = Modifier.fillMaxSize(),
             shape = shape,
             scrollable = pages.lastOrNull()?.scrollable != false,
+            scroll = scroll,
             onClose = pageClose { viewmodel.uiState.toggleRoomPreferences(false) },
             actions = {
                 if (open != null || pages.isNotEmpty()) {

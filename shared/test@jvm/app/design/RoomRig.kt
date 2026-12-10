@@ -33,14 +33,12 @@ import app.player.models.Chapter
 import app.player.models.MediaFile
 import app.player.models.MediaFileLocation
 import app.player.models.Track
-import androidx.datastore.preferences.core.edit
 import app.preferences.Preferences.HUD_AUTO_HIDE_SECONDS
-import app.preferences.Preferences.LAST_ROOM
-import app.preferences.datastore
-import app.preferences.prefKey
 import app.preferences.flow
 import app.preferences.set
 import app.preferences.settings.SettingCategory
+import app.room.RoomMemory
+import app.room.RoomPanels
 import app.room.RoomScreenUI
 import app.room.RoomViewmodel
 import app.room.models.MessagePalette
@@ -122,7 +120,7 @@ internal object RoomRig {
      * @param canHoldLandscape what the platform says about the landscape hold of the full-screen key.
      * @param chapters the chapters of the loaded file. A list that is not empty turns on chapter support.
      * @param picture what the player shows, in place of a video frame.
-     * @param remembered the stored last room (RoomMemory), or null for none.
+     * @param remembered the panels that RoomMemory holds for the rig room, or null for none.
      */
     fun drive(
         solo: Boolean = true,
@@ -140,7 +138,7 @@ internal object RoomRig {
         canHoldLandscape: Boolean = false,
         chapters: List<Chapter> = emptyList(),
         picture: (@Composable (Modifier) -> Unit)? = null,
-        remembered: String? = null,
+        remembered: RoomPanels? = null,
         drive: Room.() -> Unit,
     ) = inRoom(solo, withVideo, pictureInPicture, canHoldLandscape, chapters, picture, remembered, pictureInPictureKey) { viewmodel, destination ->
         DesignHarness.drive(widthDp = widthDp, heightDp = heightDp, television = television, content = {
@@ -228,7 +226,7 @@ internal object RoomRig {
         canHoldLandscape: Boolean,
         chapters: List<Chapter>,
         picture: (@Composable (Modifier) -> Unit)? = null,
-        remembered: String? = null,
+        remembered: RoomPanels? = null,
         pictureInPictureKey: Boolean = pictureInPicture,
         block: (RoomViewmodel, Screen.Room) -> T,
     ): T {
@@ -247,7 +245,7 @@ internal object RoomRig {
         try {
             destroyField.set(null, held)
             platformCallback = inertPlatform(pictureInPicture, canHoldLandscape, pictureInPictureKey = pictureInPictureKey)
-            val joinConfig = if (solo) null else JoinConfig(user = "tester", room = "rig", ip = "localhost", port = 8999)
+            val joinConfig = if (solo) null else RIG_JOIN
             val destination = Screen.Room(joinConfig)
             val backstack = mutableStateListOf<Screen>(Screen.Home, destination)
             val viewmodel = RoomViewmodel(joinConfig = joinConfig, backStack = backstack)
@@ -280,10 +278,14 @@ internal object RoomRig {
         }
     }
 
-    private fun storeLastRoom(value: String?) = runBlocking {
-        if (value == null) datastore.edit { it.remove(LAST_ROOM.prefKey()) } else LAST_ROOM.set(value)
-        withTimeout(2_000) { LAST_ROOM.flow().first { it == value } }
+    private fun storeLastRoom(panels: RoomPanels?) {
+        RoomMemory.forget()
+        if (panels == null) return
+        RoomMemory.start(RIG_JOIN)
+        RoomMemory.note(panels)
     }
+
+    private val RIG_JOIN = JoinConfig(user = "tester", room = "rig", ip = "localhost", port = 8999)
 
     /** Runs [block] with the controls' idle timer set to [seconds], then restores the default. */
     fun withIdleSeconds(seconds: Int, block: () -> Unit) {

@@ -1,5 +1,6 @@
 package app.room.ui.rightcards
 
+import app.room.rememberRoomList
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
@@ -236,7 +236,7 @@ object CardSharedPlaylist {
                     modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gap),
                 )
             }
-            val listState = rememberLazyListState()
+            val listState = rememberRoomList("sharedPlaylist")
             val dragScope = rememberCoroutineScope()
             val drag = remember(listState) { PlaylistDragState(listState, dragScope) }
             val lifted = drag.rows
