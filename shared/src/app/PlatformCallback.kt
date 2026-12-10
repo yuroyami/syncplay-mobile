@@ -135,6 +135,13 @@ interface PlatformCallback {
     fun onListeningAway(viewmodel: app.room.RoomViewmodel, active: Boolean) {}
 
     /**
+     * Voice chat of the room changed to [mode]. While voice is on, the room stays live away from
+     * the screen. Android keeps its room service in the foreground then, with the microphone while
+     * the user may talk.
+     */
+    fun onRoomVoice(viewmodel: app.room.RoomViewmodel, mode: app.voice.protocol.VoiceMode) {}
+
+    /**
      * Enters or leaves Picture-in-Picture mode.
      *
      * @param enable True to enter Picture-in-Picture mode, false to leave it

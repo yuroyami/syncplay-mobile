@@ -1,5 +1,8 @@
 package app
 
+import app.voice.ui.chooseVoiceMode
+import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -85,6 +88,13 @@ internal class AndroidPlatformCallback(
             RoomMediaSessionHolder.onForegroundRefused = {
                 if (viewmodel.uiState.isAway) viewmodel.uiState.hold(app.room.HoldReason.ListeningEnded)
             }
+            // The notification keys. Talk asks for nothing new: it shows only when the service already holds the microphone.
+            RoomMediaSessionHolder.voiceAction = { mode ->
+                viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) { viewmodel.chooseVoiceMode(mode) }
+            }
+            RoomMediaSessionHolder.leave = {
+                viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) { viewmodel.goHome() }
+            }
         }
         // The room starts with an idle player, and Media3 makes the service a foreground service
         // when playback starts. startForegroundService here would start Android's startForeground
@@ -108,7 +118,14 @@ internal class AndroidPlatformCallback(
     }
 
     @OptIn(androidx.media3.common.util.UnstableApi::class)
+    override fun onRoomVoice(viewmodel: app.room.RoomViewmodel, mode: app.voice.protocol.VoiceMode) {
+        RoomMediaSessionHolder.setVoice(mode)
+        app.player.AwayListening.voice(appContext, mode != app.voice.protocol.VoiceMode.Off)
+    }
+
+    @OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun mediaSessionFinalize() {
+        app.player.AwayListening.voice(appContext, false)
         RoomMediaSessionHolder.clear()
         appContext.stopService(Intent(appContext, SyncplayMediaSessionService::class.java))
     }

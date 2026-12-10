@@ -24,6 +24,9 @@ import app.utils.loggy
  *
  * Each of these only ever pauses this phone, through a hold. The room is never told: a call in
  * one pocket must not stop the shared screen. One room listens at a time, so this is one object.
+ *
+ * Voice chat keeps the CPU and Wi-Fi awake too ([voice]), so a locked phone still sends and plays
+ * voices. Voice takes no audio focus and no headphone watch: those belong to the movie sound.
  */
 object AwayListening {
 
@@ -32,6 +35,8 @@ object AwayListening {
     private var wifiLock: WifiManager.WifiLock? = null
     private var focusRequest: AudioFocusRequest? = null
     private var noisyRegistered = false
+    private var listening = false
+    private var voiceOn = false
     private val main = Handler(Looper.getMainLooper())
 
     /** The headphones went away. The sound must not move to the speaker of a phone in a pocket. */
@@ -63,8 +68,15 @@ object AwayListening {
         if (active) start(app, room) else stop(app, room)
     }
 
+    /** Voice chat turned on ([on]) or off. The locks stay while voice or the sound needs them. */
+    fun voice(context: Context, on: Boolean) = main.post {
+        voiceOn = on
+        if (on) acquireLocks(context.applicationContext) else if (!listening) releaseLocks()
+    }
+
     private fun start(context: Context, room: RoomViewmodel) {
         viewmodel = room
+        listening = true
         acquireLocks(context)
         if (!noisyRegistered) {
             ContextCompat.registerReceiver(
@@ -77,7 +89,8 @@ object AwayListening {
 
     private fun stop(context: Context, room: RoomViewmodel) {
         if (viewmodel != null && viewmodel !== room) return
-        releaseLocks()
+        listening = false
+        if (!voiceOn) releaseLocks()
         if (noisyRegistered) {
             val _ = runCatching { context.unregisterReceiver(noisyReceiver) }
             noisyRegistered = false

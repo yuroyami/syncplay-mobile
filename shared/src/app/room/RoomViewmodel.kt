@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import app.utils.platformCallback
 
 /**
  * The category of an OSD notice (a short message over the video). The categorized
@@ -137,6 +138,7 @@ class RoomViewmodel(
             RoomVoice.startMode(Preferences.VOICE_CONSENT.value(), Preferences.VOICE_DEFAULT_MODE.value()),
         )
         voice.followSettings(viewModelScope)
+        viewModelScope.launch { voice.controller.mode.collect { platformCallback.onRoomVoice(this@RoomViewmodel, it) } }
         return voice
     }
 
