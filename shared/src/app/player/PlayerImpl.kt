@@ -25,6 +25,7 @@ import app.protocol.WireMessage
 import app.room.toFileData
 import app.room.OSDCategory
 import app.room.RoomViewmodel
+import app.utils.FileComparison
 import app.utils.LocalNetworkAccess
 import app.utils.LogRedactor
 import app.utils.Platform
@@ -486,6 +487,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
      * file's state after a new injection starts.
      */
     private fun installMedia(media: MediaFile) {
+        val previous = playerManager.media.value?.fileName
         // Turn on position masking (the client reports the room's position, not its own) before
         // attaching the file. The engine stays near 0 until the first sync seek lands. Reporting
         // that 0 would make the server treat this client as the slowest watcher and rewind
@@ -509,6 +511,14 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
         playerManager.timeFullMillis.value = 0L
         playerManager.samplePosition(0L)
         playerManager.timeBufferedMillis.value = -1L
+        // The room's position belongs to the old file, so a new file would open at that time and
+        // could show a later scene. The room starts the new file at 0:00 instead.
+        if (!viewmodel.isSoloMode) {
+            val others = viewmodel.session.userList.value
+                .filter { it.name != viewmodel.session.currentUsername }
+                .mapNotNull { it.file?.fileName }
+            if (newFileRewindsRoom(previous, media.fileName, others)) viewmodel.playlistManager.rewindRoomToStart()
+        }
     }
 
     /**
@@ -756,4 +766,14 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
             playerTrackerJob
         }
     }
+}
+
+/**
+ * Whether loading [next] in place of [previous] starts the room again at 0:00. Only a file that
+ * replaces another file does, and only when no one else in the room has [next] open ([others]).
+ * A person who joins late and opens the room's file keeps the room's position.
+ */
+internal fun newFileRewindsRoom(previous: String?, next: String, others: List<String>): Boolean {
+    if (previous == null || FileComparison.sameFilename(previous, next)) return false
+    return others.none { FileComparison.sameFilename(it, next) }
 }

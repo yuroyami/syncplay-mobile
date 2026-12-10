@@ -512,6 +512,12 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         viewmodel.networkManager.sendAsync(WireMessage.playlistIndex(i))
         // PC pauses the room at 0 with the index change, so everyone starts the new file from
         // the top together instead of landing mid-way at the old position.
+        rewindRoomToStart()
+    }
+
+    /** Pauses the room at 0:00, so that a new file starts from the top for everyone. */
+    fun rewindRoomToStart() {
+        if (viewmodel.isSoloMode) return
         viewmodel.protocol.noteExpectedPlaybackState(paused = true)
         viewmodel.networkManager.sendAsync(
             WireMessage.State(StateData(playstate = PlaystateData(position = 0.0, paused = true)))
