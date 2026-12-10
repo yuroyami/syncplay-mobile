@@ -19,6 +19,7 @@ import coil3.request.ImageResult
 import coil3.request.Options
 import coil3.size.Scale
 import coil3.size.Size
+import io.github.yuroyami.imagekodec.ImageFormat
 import io.github.yuroyami.imagekodec.ImageKodec
 import io.github.yuroyami.imagekodec.KiteAnimation
 import io.github.yuroyami.imagekodec.coil.KiteAnimationImage
@@ -31,7 +32,7 @@ import kotlinx.coroutines.ensureActive
 
 /**
  * The image loader of [AnimatedImage]. Coil fetches the files and keeps them on disk, ImageKodec
- * decodes them, and Coil's memory cache keeps the decoded frames under [AnimatedImageBudget.MEMORY_CACHE_BYTES].
+ * decodes them, and Coil's memory cache keeps the decoded frames under [AnimatedImageBudget.memoryCacheBytes].
  * Every request uses its URL as the memory cache key, so a composable can read a hit at once.
  */
 internal object AnimatedImages {
@@ -61,7 +62,11 @@ internal object AnimatedImages {
             add(KtorNetworkFetcherFactory(httpClient = { httpClient }))
             add(BudgetedDecoder.Factory())
         }
-        .memoryCache { MemoryCache.Builder().maxSizeBytes(AnimatedImageBudget.MEMORY_CACHE_BYTES).build() }
+        .memoryCache {
+            // Coil works out the share from the platform's memory: the memory class on Android.
+            val share = MemoryCache.Builder().maxSizePercent(context, AnimatedImageBudget.MEMORY_CACHE_SHARE).build().maxSize
+            MemoryCache.Builder().maxSizeBytes(AnimatedImageBudget.memoryCacheBytes(share)).build()
+        }
         .fetcherCoroutineContext(ioDispatcher.limitedParallelism(AnimatedImageBudget.DOWNLOADS))
         .decoderCoroutineContext(Dispatchers.Default.limitedParallelism(AnimatedImageBudget.DECODES))
         .build()
@@ -80,14 +85,14 @@ internal class FramesImage(val frames: List<ImageBitmap>, val timeline: FrameTim
 
     companion object {
         /** Converts every frame once, off the main thread, so a cache hit draws without a copy. */
-        suspend fun of(animation: KiteAnimation): FramesImage {
+        suspend fun of(animation: KiteAnimation, loopCount: Long = animation.loopCount): FramesImage {
             val context = currentCoroutineContext()
             val bitmaps = animation.frames.map { frame ->
                 context.ensureActive()
                 frame.bitmap.toImageBitmap().also { it.prepareToDraw() }
             }
             val delays = IntArray(animation.frames.size) { animation.frames[it].delayMillis }
-            return FramesImage(bitmaps, FrameTimeline(delays, animation.loopCount))
+            return FramesImage(bitmaps, FrameTimeline(delays, loopCount))
         }
     }
 }
@@ -114,7 +119,10 @@ internal class BudgetedDecoder(private val source: ImageSource, private val opti
         val decoded = KiteImageDecoder(source, planned, maxCacheableAnimationBytes = Long.MAX_VALUE).decode()
         val image = decoded.image
         // The plan, not the request, sets the size, so a cached image suits every request of its URL.
-        return DecodeResult(if (image is KiteAnimationImage) FramesImage.of(image.animation) else image, isSampled = false)
+        return DecodeResult(
+            if (image is KiteAnimationImage) FramesImage.of(image.animation, chatLoopCount(info.format, image.animation.loopCount)) else image,
+            isSampled = false,
+        )
     }
 
     /** Takes the files that ImageKodec claims. Coil's own decoders get the rest. */
@@ -127,3 +135,11 @@ internal class BudgetedDecoder(private val source: ImageSource, private val opti
 }
 
 internal class ImageOverBudgetException(message: String) : IllegalStateException(message)
+
+/**
+ * The play count in chat (0 plays forever). A GIF without a loop block plays once by the GIF
+ * rules, but chat apps loop every GIF, so such a GIF loops here too. A GIF cannot say "play once"
+ * in any other way, so a count of 1 from a GIF always means a missing block. Other formats keep their count.
+ */
+internal fun chatLoopCount(format: ImageFormat, loopCount: Long): Long =
+    if (format == ImageFormat.GIF && loopCount == 1L) 0L else loopCount

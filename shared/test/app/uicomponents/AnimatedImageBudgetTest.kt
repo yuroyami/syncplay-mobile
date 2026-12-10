@@ -53,4 +53,20 @@ class AnimatedImageBudgetTest {
         assertNull(plan(0, 100, frameCount = 1), "no size")
         assertNull(plan(100, 100, frameCount = 0), "no frame")
     }
+
+    @Test
+    fun theMemoryCacheScalesWithThePhoneUpToItsCap() {
+        val mib = 1024L * 1024
+        // A phone with a memory class of 256 MiB gets an eighth of it.
+        assertEquals(32 * mib, AnimatedImageBudget.memoryCacheBytes(256 * mib / 8))
+        assertEquals(AnimatedImageBudget.MEMORY_CACHE_BYTES, AnimatedImageBudget.memoryCacheBytes(4096 * mib / 8), "a big phone stops at the cap")
+        assertEquals(AnimatedImageBudget.MIN_MEMORY_CACHE_BYTES, AnimatedImageBudget.memoryCacheBytes(0), "a platform that reports nothing still keeps a few images")
+    }
+
+    @Test
+    fun aGifWithoutALoopBlockLoopsLikeInChatApps() {
+        assertEquals(0L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.GIF, 1L))
+        assertEquals(3L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.GIF, 3L), "an explicit count stays")
+        assertEquals(1L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.WEBP, 1L), "other formats keep their count")
+    }
 }

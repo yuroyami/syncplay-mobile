@@ -39,8 +39,17 @@ internal object AnimatedImageBudget {
     /** The downloads that run at the same time. */
     const val DOWNLOADS = 4
 
-    /** The decoded images in memory. A full panel of 24 tiles at [MAX_DECODED_BYTES] each fits. */
+    /** The most bytes of decoded images in memory. A full panel of 24 tiles at [MAX_DECODED_BYTES] each fits. */
     const val MEMORY_CACHE_BYTES: Long = 128L * 1024 * 1024
+
+    /** The share of the app's memory that decoded images may use (on Android, of the memory class). */
+    const val MEMORY_CACHE_SHARE = 0.125
+
+    /** The least bytes of the cache, so a small phone still keeps a few images. */
+    const val MIN_MEMORY_CACHE_BYTES: Long = 16L * 1024 * 1024
+
+    /** The cache size from [shareBytes], the [MEMORY_CACHE_SHARE] of the app's memory that the platform reports. */
+    fun memoryCacheBytes(shareBytes: Long): Long = shareBytes.coerceIn(MIN_MEMORY_CACHE_BYTES, MEMORY_CACHE_BYTES)
 
     /** How to decode one image: the size of each frame and the most frames to decode. */
     data class Plan(val width: Int, val height: Int, val frames: Int)
