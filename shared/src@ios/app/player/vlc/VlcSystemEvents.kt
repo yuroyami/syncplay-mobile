@@ -148,9 +148,8 @@ internal fun VlcKitImpl.registerAudioSessionObservers() {
 
 /**
  * Runs the repaint workaround after PiP closes, on the main thread. It sets the drawable again.
- * A paused player then plays briefly to produce frames, and pauses again if the media and the
- * playback command are still current. A request while a recovery job runs is dropped, because
- * the running job covers it.
+ * A paused player then steps one frame, so the surface shows a picture without any sound or
+ * movement. A request while a recovery job runs is dropped, because the running job covers it.
  */
 internal fun VlcKitImpl.requestDrawableRecovery() {
     if (!isInitialized || recoveryJob?.isActive == true) return
@@ -167,17 +166,9 @@ internal fun VlcKitImpl.requestDrawableRecovery() {
             val wasPlaying = player.isPlaying()
             player.drawable = null
             player.drawable = drawable
-            if (!wasPlaying) {
-                // Hide this temporary Playing state from room sync. Keep the flag until the
-                // Paused event arrives, because VLCKit's pause() queues native work.
-                primingFirstFrame = true
-                player.play()
-                delay(400)
-                if (!isInitialized || vlcPlayer !== player || player.media?.compare(media) != NSOrderedSame ||
-                    vlcDrawable !== drawable || commandRevision != revision
-                ) return@launch
-                player.pause()
-            }
+            // A frame step draws one picture and stays paused. Before, the player played for
+            // 400 ms to draw, which the viewer heard and saw move.
+            if (!wasPlaying) player.gotoNextFrame()
         } finally {
             if (commandRevision == revision) recoveryJob = null
         }

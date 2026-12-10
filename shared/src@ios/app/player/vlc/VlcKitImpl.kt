@@ -57,6 +57,8 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSNotificationCenter
@@ -234,17 +236,28 @@ class VlcKitImpl(viewmodel: RoomViewmodel): PlayerImpl(viewmodel, VlcKitEngine) 
      * Asks VLCKit to enter Picture-in-Picture.
      *
      * VLCKit's PiP controller exists only after VLCKit has set up the AVSampleBufferDisplayLayer
-     * behind the drawable, usually shortly after the first video frame. A PiP request before that
-     * only logs, because `pipController` is still null. The state-change handler set in
-     * [VideoPlayer] passes `isStarted` to [RoomUiStateManager.hasEnteredPipMode].
+     * behind the drawable, usually shortly after the first video frame. A request before that
+     * waits for the controller, up to [PIP_CONTROLLER_WAIT], so the key works right after a file
+     * opens. The state-change handler set in [VideoPlayer] passes `isStarted` to
+     * [RoomUiStateManager.hasEnteredPipMode].
      */
     fun enterPictureInPicture() {
-        val controller = vlcDrawable?.pipController ?: run {
-            loggy("VLC PiP requested but controller not ready yet.")
+        vlcDrawable?.pipController?.let {
+            it.startPictureInPicture()
             return
         }
-        controller.startPictureInPicture()
+        pipWait?.cancel()
+        pipWait = playerScopeMain.launch {
+            val controller = withTimeoutOrNull(PIP_CONTROLLER_WAIT) {
+                while (vlcDrawable?.pipController == null) delay(100)
+                vlcDrawable?.pipController
+            }
+            if (controller == null) loggy("VLC PiP: the controller was not ready in time") else controller.startPictureInPicture()
+        }
     }
+
+    /** A PiP request that waits for VLCKit's controller. */
+    private var pipWait: Job? = null
 
     /**
      * Leaves Picture-in-Picture if it is active. Does nothing when the controller does not exist
@@ -252,6 +265,7 @@ class VlcKitImpl(viewmodel: RoomViewmodel): PlayerImpl(viewmodel, VlcKitEngine) 
      * [RoomUiStateManager.hasEnteredPipMode] back to false when PiP closes.
      */
     fun exitPictureInPicture() {
+        pipWait?.cancel()
         vlcDrawable?.pipController?.stopPictureInPicture()
     }
 
@@ -1102,3 +1116,6 @@ internal fun VLCMediaPlayer.nativeTimeMs(): Long = vlcMillisFromMicros(SyncplayV
 
 /** The native media length in milliseconds: 0 while unknown, -1 without media. See `VlcClock.h`. */
 internal fun VLCMediaPlayer.nativeLengthMs(): Long = vlcMillisFromMicros(SyncplayVlcLengthUs(this))
+
+/** How long a PiP request waits for VLCKit to build its controller after a file opens. */
+private val PIP_CONTROLLER_WAIT = 3.seconds
