@@ -5,7 +5,6 @@ import app.preferences.flow
 import app.preferences.set
 import app.room.RoomViewmodel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,8 +36,8 @@ class FollowerPlayTest {
         assertEquals(readyBefore, alice.session.ready.value)
 
         assertFalse(alice.lines().any { "unpause again" in it }, "${alice.lines()}")
-        assertFalse(runBlocking { room.alice.player.isPlaying() }, "The follower's engine stays paused")
-        assertFalse(runBlocking { room.bob.player.isPlaying() }, "The room stays paused")
+        assertFalse(drive { room.alice.player.isPlaying() }, "The follower's engine stays paused")
+        assertFalse(drive { room.bob.player.isPlaying() }, "The room stays paused")
     }
 
     /** Outside a managed room, a blocked Play still says that a second press unpauses. */
@@ -59,7 +58,7 @@ class FollowerPlayTest {
         }
     }
 
-    private fun setUnpauseAction(value: String) = runBlocking {
+    private fun setUnpauseAction(value: String) = drive {
         UNPAUSE_ACTION.set(value)
         withTimeout(2_000) { UNPAUSE_ACTION.flow().first { it == value } }
     }

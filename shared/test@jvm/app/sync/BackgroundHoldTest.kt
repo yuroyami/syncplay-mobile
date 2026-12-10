@@ -1,6 +1,5 @@
 package app.sync
 
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertFalse
 
@@ -32,7 +31,7 @@ class BackgroundHoldTest {
         room.waitUntil("alice reconnects and hears the room", timeoutMs = 20_000) {
             room.alice.connected && room.alice.viewmodel.protocol.lastStateReceivedAt.let { it != null && before != null && it > before }
         }
-        Thread.sleep(500)
+        pause(500)
         assertFalse(room.alice.player.playing, "A held phone stays paused through a reconnect")
         room.aliceComesBackInStep()
     }
@@ -40,12 +39,11 @@ class BackgroundHoldTest {
     @Test
     fun aNewFileWhileHeldDoesNotStartPlayback() = TwoClientRoom().use { room ->
         room.bothPlayThenAliceLeaves()
-        runBlocking { room.alice.player.injectVideoURL("https://example.com/second.mp4") }
+        drive { room.alice.player.injectVideoURL("https://example.com/second.mp4") }
         room.waitUntil("alice holds the second file") { room.alice.viewmodel.media?.fileName == "second.mp4" }
-        Thread.sleep(1_500)
+        pause(1_500)
         assertFalse(room.alice.player.playing, "A held phone stays paused when a new file opens")
     }
 }
 
 /** Runs [block] on the main thread and waits for it, as the platform calls the lifecycle hooks. */
-internal fun runOnMain(block: () -> Unit) = runBlocking(kotlinx.coroutines.Dispatchers.Main) { block() }

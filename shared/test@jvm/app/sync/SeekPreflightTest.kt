@@ -1,9 +1,7 @@
 package app.sync
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,12 +23,12 @@ class SeekPreflightTest {
         val seeksBefore = room.alice.player.seeks.toList()
 
         room.alice.player.prepare = { null }
-        assertNull(runBlocking { room.alice.viewmodel.dispatcher.seekByMillis(120_000) })
+        assertNull(drive { room.alice.viewmodel.dispatcher.seekByMillis(120_000) })
         assertEquals(seeksBefore, room.alice.player.seeks.toList(), "The engine did not seek")
 
         // A later seek reaches bob. The refused one would have reached him before it.
         room.alice.player.prepare = { it }
-        runBlocking { room.alice.viewmodel.dispatcher.seekByMillis(60_000) }
+        drive { room.alice.viewmodel.dispatcher.seekByMillis(60_000) }
         room.waitUntil("bob follows the later seek") { room.bob.player.seeks.any { it.near(start + 60_000) } }
         assertFalse(room.bob.player.seeks.any { it.near(start + 120_000) }, "bob never heard the refused seek")
     }
@@ -42,7 +40,7 @@ class SeekPreflightTest {
         val start = room.alice.positionMs()
         room.alice.player.prepare = { 30_000L }
 
-        assertEquals(30_000L, runBlocking { room.alice.viewmodel.dispatcher.seekByMillis(90_000) })
+        assertEquals(30_000L, drive { room.alice.viewmodel.dispatcher.seekByMillis(90_000) })
         assertEquals(30_000L, room.alice.player.seeks.last())
         room.waitUntil("bob follows to the prepared target") { room.bob.player.seeks.any { it.near(30_000) } }
         assertFalse(room.bob.player.seeks.any { it.near(start + 90_000) }, "bob never heard the asked target")
@@ -57,8 +55,8 @@ class SeekPreflightTest {
         val gate = CompletableDeferred<Unit>()
         room.alice.player.prepare = { entered.complete(Unit); gate.await(); it }
 
-        runBlocking {
-            val seek = async(Dispatchers.Default) { room.alice.viewmodel.dispatcher.seekByMillis(200_000) }
+        drive {
+            val seek = async { room.alice.viewmodel.dispatcher.seekByMillis(200_000) }
             entered.await()
             val before = room.alice.viewmodel.media
             room.alice.player.injectVideoURL("https://example.com/other.mp4")
@@ -79,8 +77,8 @@ class SeekPreflightTest {
         val gate = CompletableDeferred<Unit>()
         room.alice.player.prepare = { entered.complete(Unit); gate.await(); it }
 
-        runBlocking {
-            val seek = async(Dispatchers.Default) { room.alice.viewmodel.dispatcher.seekByMillis(200_000) }
+        drive {
+            val seek = async { room.alice.viewmodel.dispatcher.seekByMillis(200_000) }
             entered.await()
             room.alice.viewmodel.playerManager.isPlayerReady.value = false
             gate.complete(Unit)
@@ -95,7 +93,7 @@ class SeekPreflightTest {
         room.joinAndLoad()
         val start = room.alice.positionMs()
 
-        assertEquals(start + 250, runBlocking { room.alice.viewmodel.dispatcher.seekByMillis(250) })
+        assertEquals(start + 250, drive { room.alice.viewmodel.dispatcher.seekByMillis(250) })
         assertEquals(start + 250, room.alice.player.seeks.last())
     }
 

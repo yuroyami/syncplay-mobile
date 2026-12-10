@@ -20,7 +20,7 @@ class HeadphonesLostTest {
 
             runOnMain { room.alice.viewmodel.uiState.headphonesLost() }
             room.waitUntil("alice pauses") { !room.alice.player.playing }
-            Thread.sleep(1_000)
+            pause(1_000)
             assertTrue(room.bob.player.playing, "the room keeps playing")
 
             runOnMain { room.alice.viewmodel.dispatcher.controlPlayback(Playback.PLAY, tellServer = true) }

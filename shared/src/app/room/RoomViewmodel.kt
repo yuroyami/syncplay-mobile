@@ -42,6 +42,8 @@ import app.voice.createRoomVoice
 import app.voice.voiceMessage
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -91,6 +93,10 @@ class RoomViewmodel(
     private val engineOverride: PlayerEngine? = null,
     private val transportOverride: ((RoomViewmodel) -> NetworkManager)? = null,
     val sessionTap: SessionTap? = null,
+    /** Where the room's background work runs. A test passes a dispatcher on a virtual clock (#231). */
+    val workDispatcher: CoroutineDispatcher = ioDispatcher,
+    /** Where the room reads the lines that the server sends. A test passes the same virtual dispatcher. */
+    val inboundDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     /************ Managers ***************/
@@ -162,7 +168,7 @@ class RoomViewmodel(
         // started. For a slow join, the log must show whether the wait was the engine, the dial
         // or the server.
         val roomEnteredAt = TimeSource.Monotonic.markNow()
-        viewModelScope.launch(ioDispatcher) {
+        viewModelScope.launch(workDispatcher) {
             val playerInitialization = launch {
                 // The engine of the previous room may still be shutting down (the mpv handle is
                 // global to the process). Never build the next engine over it.

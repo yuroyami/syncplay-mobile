@@ -19,23 +19,32 @@ internal fun withSoloRoom(
     val previous = field.get(null)
     platformCallback = RoomRig.inertPlatform(pictureInPicture = false)
     val store = ViewModelStore()
+    val time = VirtualTime()
     try {
         val viewmodel = RoomViewmodel(
             joinConfig = null,
             backStack = backStack,
             engineOverride = ClockEngine,
+            workDispatcher = time.dispatcher,
+            inboundDispatcher = time.dispatcher,
         )
         store.put("solo", viewmodel)
         waitFor("the engine") { viewmodel.playerManager.isPlayerReady.value }
         test(viewmodel, viewmodel.player as ClockPlayer)
     } finally {
-        store.clear()
-        field.set(null, previous)
+        try {
+            store.clear()
+            time.settle()
+        } finally {
+            time.close()
+            field.set(null, previous)
+        }
     }
 }
 
-/** Polls [condition] until it holds, or fails after six seconds. */
+/** Polls [condition] until it holds, or fails after [timeoutMs] (on the virtual clock when a test runs on one). */
 internal fun waitFor(what: String, timeoutMs: Long = 6_000, condition: () -> Boolean) {
+    VirtualTime.active?.let { return it.waitUntil(what, timeoutMs, condition = condition) }
     val deadline = System.nanoTime() + timeoutMs * 1_000_000
     while (!condition()) {
         check(System.nanoTime() < deadline) { "Timed out waiting for $what" }

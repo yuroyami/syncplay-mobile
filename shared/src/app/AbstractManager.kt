@@ -2,6 +2,7 @@ package app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.room.RoomViewmodel
 import app.utils.ioDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,5 +24,5 @@ abstract class AbstractManager(val vm: ViewModel) {
 
     /** Runs [block] on the IO dispatcher and returns the job, so a caller can cancel it later. */
     inline fun onIOThread(crossinline block: suspend () -> Unit): Job =
-        vm.viewModelScope.launch(ioDispatcher) { block() }
+        vm.viewModelScope.launch((vm as? RoomViewmodel)?.workDispatcher ?: ioDispatcher) { block() }
 }

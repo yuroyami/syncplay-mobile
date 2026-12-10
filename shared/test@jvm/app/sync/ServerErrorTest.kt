@@ -61,7 +61,7 @@ class ServerErrorTest {
         val transport = alice.networkManager as CountingTransport
         room.waitUntil("alice hears that the retries stopped") { Localization.strings.roomDisconnected in lines(alice) }
         // Longer than the first pause of a retry campaign, which is 2 seconds by default.
-        Thread.sleep(FIRST_RETRY_PAUSE_MS)
+        pause(FIRST_RETRY_PAUSE_MS)
         assertEquals(1, transport.dials.get(), "No second attempt starts after the server refused the join")
         assertEquals(ConnectionState.DISCONNECTED, alice.networkManager.state.value)
         assertEquals(1, lines(alice).count { it == "Wrong password supplied" }, "The server's error shows once")
@@ -81,7 +81,7 @@ class ServerErrorTest {
         val alice = room.alice.viewmodel
         val transport = alice.networkManager as CountingTransport
         room.waitUntil("the room asks about the certificate") { alice.networkManager.untrustedCertificate.value != null }
-        Thread.sleep(FIRST_RETRY_PAUSE_MS)
+        pause(FIRST_RETRY_PAUSE_MS)
         assertEquals(1, transport.dials.get(), "No retry runs while the room asks about the certificate")
         assertEquals(ConnectionState.DISCONNECTED, alice.networkManager.state.value)
         assertNotNull(alice.networkManager.untrustedCertificate.value, "The question stays until the person answers")

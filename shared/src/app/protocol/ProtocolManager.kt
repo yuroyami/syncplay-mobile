@@ -25,7 +25,6 @@ import app.protocol.sync.PendingSeekPosition
 import app.protocol.sync.PendingSeekPositions
 import app.protocol.sync.SyncAction
 import app.utils.SyncClock
-import app.utils.ioDispatcher
 import app.utils.loggy
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -393,7 +392,7 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
 
         val network = viewmodel.networkManager
 
-        listProbeJob = viewmodel.viewModelScope.launch(ioDispatcher) {
+        listProbeJob = viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             while (isActive) {
                 delay(LIST_PROBE_INTERVAL_SECONDS.seconds)
                 if (network.state.value == ConnectionState.CONNECTED) {
@@ -405,7 +404,7 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
             }
         }
 
-        watchdogJob = viewmodel.viewModelScope.launch(ioDispatcher) {
+        watchdogJob = viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             while (isActive) {
                 delay(WATCHDOG_INTERVAL_SECONDS.seconds)
                 if (network.state.value != ConnectionState.CONNECTED) continue
@@ -441,7 +440,7 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
         // React to engine-reported pause changes via the StateFlow they all update.
         // Suppress the very first emission (the StateFlow's current value at collection
         // time, not a change) and any emission matching our [expectedPaused] expectation.
-        playbackBroadcastJob = viewmodel.viewModelScope.launch(ioDispatcher) {
+        playbackBroadcastJob = viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             var seenInitial = false
             viewmodel.playerManager.isNowPlaying.collect { isPlaying ->
                 if (!seenInitial) {

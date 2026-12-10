@@ -55,7 +55,7 @@ class RecordSessionsTest {
         val trusted = runBlocking { TRUSTED_DOMAINS.flow().first() }
         setTrusted("$trusted\n$FIXTURE_HOST")
         try {
-            TwoClientRoom(transport, host, roomName = room, names = ALICE to BOB, joinSpacingMs = joinSpacingMs, tap = { recorders[it] }).use { r ->
+            TwoClientRoom(transport, host, roomName = room, names = ALICE to BOB, joinSpacingMs = joinSpacingMs, tap = { recorders[it] }, virtual = false).use { r ->
                 steps(r)
             }
         } finally {

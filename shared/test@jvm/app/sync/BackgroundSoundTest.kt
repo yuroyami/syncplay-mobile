@@ -6,7 +6,6 @@ import app.preferences.flow
 import app.preferences.set
 import app.room.HoldReason
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +32,7 @@ class BackgroundSoundTest {
         }
     }
 
-    private fun setSetting(on: Boolean) = runBlocking {
+    private fun setSetting(on: Boolean) = drive {
         DesignHarness.initDatastore()
         KEEP_SOUND_AWAY.set(on)
         withTimeout(2_000) { KEEP_SOUND_AWAY.flow().first { it == on } }
@@ -58,7 +57,7 @@ class BackgroundSoundTest {
             room.bothPlayThenAliceLeaves()
             assertTrue(room.alice.viewmodel.uiState.isListeningAway)
             assertTrue("onListeningAway(true)" in room.platformCalls, "the platform keeps the phone awake")
-            Thread.sleep(1_000)
+            pause(1_000)
             assertTrue(room.alice.player.playing, "the sound keeps playing away from the screen")
 
             room.bob.pause()
@@ -94,7 +93,7 @@ class BackgroundSoundTest {
             val bobSeeks = room.bob.player.seeks.size
             room.alice.pause()
             room.alice.seek(300_000)
-            Thread.sleep(1_500)
+            pause(1_500)
             assertTrue(room.bob.player.playing, "a command from the pocket never pauses the room")
             assertEquals(bobSeeks, room.bob.player.seeks.size, "a command from the pocket never seeks the room")
             assertTrue(room.alice.player.playing, "the phone itself keeps following the room")
@@ -107,7 +106,7 @@ class BackgroundSoundTest {
             room.bothPlayThenAliceLeaves()
             room.alice.player.stopByItself(marked = false)
             room.waitUntil("alice holds") { room.alice.viewmodel.uiState.holds.has(HoldReason.ListeningEnded) }
-            Thread.sleep(1_000)
+            pause(1_000)
             assertTrue(room.bob.player.playing, "nobody else pauses")
             assertFalse(room.alice.player.playing)
 
@@ -124,7 +123,7 @@ class BackgroundSoundTest {
             room.bob.pause()
             room.waitUntil("listening ends") { room.alice.viewmodel.uiState.holds.has(HoldReason.ListeningEnded) }
             room.bob.play()
-            Thread.sleep(1_000)
+            pause(1_000)
             assertFalse(room.alice.player.playing, "after the grace, the room cannot start the phone again")
 
             room.aliceComesBack()

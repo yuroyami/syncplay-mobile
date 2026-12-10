@@ -13,7 +13,6 @@ import app.uicomponents.DropRefusal
 import app.uicomponents.DroppedMedia
 import app.uicomponents.frames.NoticeSeverity
 import app.utils.platformCallback
-import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,7 +49,7 @@ class DropIntoRoomTest {
 
     /** The home screen's drop: Watch alone, with the dropped media for the new room. */
     @Test
-    fun aDropOnTheHomeScreenOpensARoomToWatchAlone() = runBlocking {
+    fun aDropOnTheHomeScreenOpensARoomToWatchAlone() = drive {
         val backStack = mutableStateListOf<Screen>(Screen.Home)
         val media = DroppedMedia.Link(TwoClientRoom.CLIP)
         HomeViewmodel(backStack).joinRoom(null, startMedia = media)
@@ -93,7 +92,7 @@ class DropIntoRoomTest {
         val deadline = System.nanoTime() + timeoutMs * 1_000_000
         while (!condition()) {
             if (System.nanoTime() > deadline) error("Timed out waiting until $what")
-            Thread.sleep(20)
+            pause(20)
         }
     }
 }

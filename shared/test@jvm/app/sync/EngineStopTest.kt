@@ -26,7 +26,7 @@ class EngineStopTest {
     fun aMarkedEngineStopStaysLocal() = TwoClientRoom().use { room ->
         room.playing()
         room.alice.player.stopByItself(marked = true)
-        Thread.sleep(oneWatchdogTick)
+        pause(oneWatchdogTick)
         assertTrue(room.bob.player.playing, "Bob still plays: the room heard nothing")
     }
 
@@ -43,7 +43,7 @@ class EngineStopTest {
     fun aBufferingStallSendsNothing() = TwoClientRoom().use { room ->
         room.playing()
         room.alice.player.stall(true)
-        Thread.sleep(oneWatchdogTick)
+        pause(oneWatchdogTick)
         assertTrue(room.bob.player.playing, "Bob still plays through alice's stall")
         assertTrue(room.alice.player.playing, "A stall does not stop alice either")
         room.alice.player.stall(false)

@@ -4,7 +4,6 @@ import app.preferences.Preferences.SYNC_FASTFORWARD
 import app.preferences.flow
 import app.preferences.set
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +21,7 @@ class TwoClientSyncTest {
         room.alice.play()
         room.waitUntil("bob plays") { room.bob.player.playing }
         room.waitUntil("the playheads meet") { room.gapMs() < IN_SYNC_MS }
-        Thread.sleep(1_000)
+        pause(1_000)
         assertTrue(room.alice.positionMs() > 900, "The room plays on: ${room.alice.positionMs()} ms")
         assertTrue(room.gapMs() < IN_SYNC_MS, "The playheads stay together: ${room.gapMs()} ms apart")
     }
@@ -42,10 +41,10 @@ class TwoClientSyncTest {
         room.joinAndLoad()
         room.alice.play()
         room.waitUntil("the playheads meet") { room.bob.player.playing && room.gapMs() < IN_SYNC_MS }
-        Thread.sleep(500)
+        pause(500)
         val seeks = room.alice.player.seeks.size to room.bob.player.seeks.size
         val speeds = room.alice.player.speeds.size to room.bob.player.speeds.size
-        Thread.sleep(3_000)
+        pause(3_000)
         assertEquals(seeks, room.alice.player.seeks.size to room.bob.player.seeks.size, "Seeks while in step")
         assertEquals(speeds, room.alice.player.speeds.size to room.bob.player.speeds.size, "Speed changes while in step")
         assertTrue(room.alice.player.playing && room.bob.player.playing, "Both still play")
@@ -87,7 +86,7 @@ class TwoClientSyncTest {
         }
     }
 
-    private fun withoutFastForward(block: () -> Unit) = runBlocking {
+    private fun withoutFastForward(block: () -> Unit) = drive {
         SYNC_FASTFORWARD.set(false)
         withTimeout(2_000) { SYNC_FASTFORWARD.flow().first { !it } }
         try {

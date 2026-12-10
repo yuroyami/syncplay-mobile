@@ -38,7 +38,9 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class SyncplayServer(
     val config: ServerConfig,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    /** Where the server's work runs. A test passes a dispatcher on a virtual clock (#231). */
+    dispatcher: CoroutineDispatcher = ioDispatcher,
 ) {
     /**
      * The single-thread dispatcher for ALL shared server state (rooms, watchers, connections,
@@ -48,7 +50,7 @@ class SyncplayServer(
      * fields are never touched by two threads at once. `limitedParallelism(1)` runs at most one
      * task at a time and gives the happens-before order that visibility needs.
      */
-    val serverDispatcher: CoroutineDispatcher = ioDispatcher.limitedParallelism(1)
+    val serverDispatcher: CoroutineDispatcher = dispatcher.limitedParallelism(1)
 
     /** Runs [block] on [serverDispatcher], so it can safely touch shared state. */
     suspend fun <T> onServerThread(block: suspend () -> T): T =

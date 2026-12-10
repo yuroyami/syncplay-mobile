@@ -15,16 +15,15 @@ import app.protocol.models.TlsState
 import app.protocol.registerLogIdentifiers
 import app.protocol.syncplayJson
 import app.room.RoomViewmodel
-import app.utils.ioDispatcher
 import app.utils.loggy
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlin.concurrent.Volatile
+import app.utils.SyncClock
 import kotlin.time.Duration
 import kotlin.time.TimeSource
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
@@ -35,6 +34,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerializationException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -219,7 +219,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
 
     private fun armHandshakeDeadline() {
         handshakeDeadlineJob?.cancel()
-        handshakeDeadlineJob = viewmodel.viewModelScope.launch(ioDispatcher) {
+        handshakeDeadlineJob = viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             delay(handshakeTimeout)
             if (state.value == ConnectionState.CONNECTING) {
                 loggy("Handshake timed out after ${handshakeTimeout.inWholeMilliseconds}ms")
@@ -328,7 +328,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
          * abortConnection() before the assignment lands. The abort then cancels whatever the
          * field held before, and this assignment stores a campaign that nothing aborted, which
          * goes on retrying a server that has just refused the connection for good. */
-        val campaign = viewmodel.viewModelScope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
+        val campaign = viewmodel.viewModelScope.launch(viewmodel.workDispatcher, start = CoroutineStart.LAZY) {
             // Drop the stale sync anchor so the first State on the new socket re-anchors the
             // player to the authoritative room position (mirrors PC's _performRetryStateReset).
             // Runs once per reconnect campaign (the isActive guard above prevents re-entry).
@@ -363,10 +363,11 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
                 // sets CONNECTED. On failure (sync, async, or the handshake deadline) the state
                 // lands back on DISCONNECTED. Either way, wait for it before trying again, or a
                 // slow handshake gets torn down by its own retry.
-                val startedAt = TimeSource.Monotonic.markNow()
+                // SyncClock, so that a test on a virtual clock drives the backoff too (#231).
+                val startedAt = SyncClock.nowMillis()
                 connect(announceTlsCheck = false)
                 state.first { it != ConnectionState.CONNECTING }
-                lastAttemptTook = startedAt.elapsedNow()
+                lastAttemptTook = (SyncClock.nowMillis() - startedAt).milliseconds
                 attempt++
             }
         }
@@ -448,7 +449,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
     private val inboundBacklog = atomic(0)
 
     init {
-        viewmodel.viewModelScope.launch(Dispatchers.Default) {
+        viewmodel.viewModelScope.launch(viewmodel.inboundDispatcher) {
             for (item in inboundLines) {
                 when (item) {
                     is Inbound.Line -> {
@@ -460,7 +461,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
                 }
             }
         }
-        viewmodel.viewModelScope.launch(ioDispatcher) {
+        viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             for (item in outbound) {
                 try {
                     if (item.generation != generation.value) {

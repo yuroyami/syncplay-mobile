@@ -4,6 +4,7 @@ import app.i18n.Localization
 import app.protocol.models.ConnectionState
 import app.room.RoomViewmodel
 import app.server.SyncplayServer
+import app.utils.SyncClock
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -25,12 +26,12 @@ class HandshakeDeadlineTest {
     fun aHandshakeThatNeverCompletesFailsAtItsDeadline() = TwoClientRoom(::SilentServer).use { room ->
         val alice = room.alice.viewmodel
         room.waitUntil("alice starts connecting") { alice.networkManager.state.value == ConnectionState.CONNECTING }
-        val connectingAt = System.nanoTime()
+        val connectingAt = SyncClock.nowMillis()
         // The notice names the reason: the server did not answer in time.
         room.waitUntil("the failed-connection path runs") {
             alice.session.messageSequence.value.any { it.content == Localization.strings.roomConnectionFailedTimeout }
         }
-        val waitedMs = (System.nanoTime() - connectingAt) / 1_000_000
+        val waitedMs = SyncClock.nowMillis() - connectingAt
         assertTrue(waitedMs >= DEADLINE.inWholeMilliseconds - 100, "It waits for the deadline: ${waitedMs}ms")
         assertTrue(alice.networkManager.state.value != ConnectionState.CONNECTED)
     }

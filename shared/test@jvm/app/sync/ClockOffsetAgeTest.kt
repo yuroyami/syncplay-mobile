@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import app.room.RoomViewmodel
 import app.server.SyncplayServer
 import app.utils.SyncClock
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -35,7 +34,7 @@ class ClockOffsetAgeTest {
         while (link.states < FAST_STATES + DOWNLINK_MS.size + 1) {
             val roomAsAliceSeesIt = room.alice.viewmodel.protocol.extrapolatedGlobalPositionMs().toLong()
             worst += abs(roomAsAliceSeesIt - room.bob.positionMs())
-            Thread.sleep(25)
+            pause(25)
         }
         println("ClockOffsetAgeTest: worst gap ${worst.max()}ms over ${worst.size} samples")
         assertTrue(worst.max() < MAX_ERROR_MS, "Alice's room position strays ${worst.max()}ms from Bob's playhead")
@@ -53,7 +52,7 @@ class ClockOffsetAgeTest {
             private set
 
         init {
-            viewmodel.viewModelScope.launch(Dispatchers.Default) {
+            viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
                 for ((due, line) in lines) {
                     delay(due - SyncClock.nowMillis())
                     handlePacket(line)

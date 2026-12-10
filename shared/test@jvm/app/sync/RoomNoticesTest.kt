@@ -13,9 +13,7 @@ import app.server.SyncplayServer
 import app.server.model.ServerConfig
 import app.utils.SyncClock
 import app.utils.TestClock
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import kotlin.test.Test
@@ -33,7 +31,7 @@ class RoomNoticesTest {
     @Test
     fun aDifferentFileIsReportedInSyncplaysWords() = TwoClientRoom().use { room ->
         room.joinAndLoad()
-        runBlocking { room.bob.player.injectVideoURL("https://example.com/other.mp4") }
+        drive { room.bob.player.injectVideoURL("https://example.com/other.mp4") }
         room.waitUntil("alice hears how her file differs from bob's") {
             "Your file differs in the following way(s): name" in room.alice.viewmodel.lines()
         }
@@ -129,7 +127,7 @@ class RoomNoticesTest {
     @Test
     fun anOperatorPasswordIsShownWhenSent() = TwoClientRoom().use { room ->
         room.waitUntil("alice connects") { room.alice.connected }
-        runBlocking { room.alice.viewmodel.runSlashCommand(parseSlashCommand("/op ab-123-456")) }
+        drive { room.alice.viewmodel.runSlashCommand(parseSlashCommand("/op ab-123-456")) }
         room.waitUntil("the identifying line") {
             "Identifying as room operator with password 'AB-123-456'..." in room.alice.viewmodel.lines()
         }
@@ -143,11 +141,11 @@ class RoomNoticesTest {
         val clock = TestClock().apply { install() }
         try {
             alice.callback.onSomeoneLeft("carol")
-            runBlocking(Dispatchers.Main) { alice.callback.onSomeonePaused("bob") }
+            drive { alice.callback.onSomeonePaused("bob") }
             room.waitUntil("one line for both") { "carol left, bob paused" in alice.lines() }
 
             clock.advanceSeconds(3.5)
-            runBlocking(Dispatchers.Main) { alice.callback.onSomeonePaused("bob") }
+            drive { alice.callback.onSomeonePaused("bob") }
             room.waitUntil("the plain pause line") { alice.lines().any { it.startsWith("bob paused at ") } }
         } finally {
             SyncClock.reset()
@@ -231,13 +229,13 @@ class RoomNoticesTest {
     fun aCommandArgumentIsNamedInTheDisplayLanguage() = TwoClientRoom().use { room ->
         room.waitUntil("alice connects") { room.alice.connected }
         val alice = room.alice.viewmodel
-        runBlocking { alice.runSlashCommand(parseSlashCommand("/room")) }
+        drive { alice.runSlashCommand(parseSlashCommand("/room")) }
         room.waitUntil("the English reply") { "/room needs a room name." in alice.lines() }
 
         val before = Localization.lyricist.languageTag
         Localization.apply("de")
         try {
-            runBlocking { alice.runSlashCommand(parseSlashCommand("/seek")) }
+            drive { alice.runSlashCommand(parseSlashCommand("/seek")) }
             room.waitUntil("the German reply") { "/seek braucht eine Zeit wie 1:23:45 oder +30." in alice.lines() }
         } finally {
             Localization.lyricist.languageTag = before
@@ -282,7 +280,7 @@ class RoomNoticesTest {
 
         alice.switchRoom("other")
         room.waitUntil("alice leaves bob's list") { bob.session.userList.value.none { it.name == "alice" } }
-        runBlocking { room.alice.player.injectVideoURL("https://example.com/other.mp4") }
+        drive { room.alice.player.injectVideoURL("https://example.com/other.mp4") }
         room.waitUntil("bob hears alice's file with her room") {
             bob.lines().any { it.startsWith("alice is playing 'other.mp4'") && it.endsWith(" in room: 'other'") }
         }
@@ -315,7 +313,7 @@ class RoomNoticesTest {
         }
     }
 
-    private fun setTlsRequired(on: Boolean) = runBlocking {
+    private fun setTlsRequired(on: Boolean) = drive {
         TLS_REQUIRED.set(on)
         withTimeout(2_000) { TLS_REQUIRED.flow().first { it == on } }
     }

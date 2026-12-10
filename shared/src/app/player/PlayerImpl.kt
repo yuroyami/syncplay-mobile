@@ -31,7 +31,6 @@ import app.utils.LogRedactor
 import app.utils.Platform
 import app.utils.ccExs
 import app.utils.getFileName
-import app.utils.ioDispatcher
 import app.utils.loggy
 import app.utils.platform
 import app.utils.platformFileAt
@@ -82,7 +81,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
 
     protected val playerSupervisorJob = SupervisorJob()
     val playerScopeMain = CoroutineScope(Dispatchers.Main + playerSupervisorJob)
-    val playerScopeIO = CoroutineScope(ioDispatcher + playerSupervisorJob)
+    val playerScopeIO = CoroutineScope(viewmodel.workDispatcher + playerSupervisorJob)
 
     open val canChangeAspectRatio: Boolean = true
     abstract val supportsChapters: Boolean

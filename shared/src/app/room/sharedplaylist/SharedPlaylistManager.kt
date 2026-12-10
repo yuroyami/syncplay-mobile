@@ -600,7 +600,7 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
     fun savePlaylistLocally(destination: PlatformFile) {
         val snapshot = session.sharedPlaylist.toList()
         if (snapshot.isEmpty()) return
-        viewmodel.viewModelScope.launch(ioDispatcher) {
+        viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             val saved = runCatching { destination.writeTextCompat(snapshot.joinToString("\n")) }.isSuccess
             if (saved) viewmodel.dispatchOSD { Localization.strings.roomSharedPlaylistExported(destination.name) }
             else viewmodel.dispatchWarning { Localization.strings.roomSharedPlaylistExportFailed }
@@ -613,7 +613,7 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
      */
     fun loadPlaylistLocally(source: PlatformFile, alsoShuffle: Boolean) {
         if (playlistsRefused) return
-        viewmodel.viewModelScope.launch(ioDispatcher) {
+        viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             val content = runCatching { source.readString() }.getOrNull() ?: return@launch
             val lines = content.split("\n").map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
             if (lines.isEmpty()) return@launch

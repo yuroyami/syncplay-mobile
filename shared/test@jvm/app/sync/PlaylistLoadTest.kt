@@ -22,7 +22,7 @@ class PlaylistLoadTest {
         room.waitUntil("the entry arrives") { alice.viewmodel.session.sharedPlaylist.toList() == listOf(TwoClientRoom.CLIP) }
         playlist.sendPlaylistSelection(0)
         room.waitUntil("the load that fails") { !alice.player.failNextLoad }
-        Thread.sleep(200)
+        pause(200)
 
         val before = alice.player.loads.size
         playlist.sendPlaylistSelection(0)
@@ -42,10 +42,10 @@ class PlaylistLoadTest {
             }
             viewmodel.session.sharedPlaylist.addAll(listOf(slow.name, fast.name))
             viewmodel.viewModelScope.launch { playlist.changePlaylistSelection(0) }
-            Thread.sleep(100)
+            pause(100)
             viewmodel.viewModelScope.launch { playlist.changePlaylistSelection(1) }
             waitFor("the newer pick") { player.loads.isNotEmpty() }
-            Thread.sleep(1_000)
+            pause(1_000)
             assertEquals(listOf(fast.name), player.loads)
             assertEquals(fast.name, viewmodel.media?.fileName)
         } finally {

@@ -27,6 +27,7 @@ import app.server.ClientConnection
 import app.server.SyncplayServer
 import app.server.model.ServerConfig
 import app.utils.SyncClock
+import app.utils.ioDispatcher
 import app.utils.platformCallback
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.CoroutineScope
@@ -49,7 +50,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * Each room runs its real protocol stack: the network manager, the protocol manager, the sync
  * decision and the event dispatcher. Only two parts are stand-ins. [LoopbackTransport] hands each
  * line straight to a [ClientConnection] of the in-process [SyncplayServer], and [ClockPlayer] is
- * an engine whose playhead is a clock. Time is real, so a test waits in hundreds of milliseconds.
+ * an engine whose playhead is a clock.
+ *
+ * Time is virtual by default ([VirtualTime]): a test that waits seconds takes no real time. The
+ * recorder of real sessions passes `virtual = false`, because a public server runs in real time.
  */
 internal class TwoClientRoom(
     /** The link from each client to the server. A test can pass one that behaves like another server. */
@@ -69,10 +73,23 @@ internal class TwoClientRoom(
     private val serverPassword: String = "",
     /** Whether the platform can keep the room's sound when the room leaves the screen. */
     backgroundSound: Boolean = false,
+    /** Whether the room runs on a virtual clock. */
+    virtual: Boolean = true,
 ) : AutoCloseable {
 
-    private val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val server = SyncplayServer(serverConfig, serverScope)
+    init {
+        DesignHarness.initDatastore()
+        runBlocking {
+            // A play asks nobody's readiness first, so a test can start playback in one step.
+            UNPAUSE_ACTION.set("Always")
+            withTimeout(2_000) { UNPAUSE_ACTION.flow().first { it == "Always" } }
+        }
+    }
+
+    /** The virtual clock, or null in real time. Built after the preference write, which runs on real threads. */
+    val time: VirtualTime? = if (virtual) VirtualTime() else null
+    private val serverScope = CoroutineScope(SupervisorJob() + (time?.dispatcher ?: Dispatchers.Default))
+    val server = time?.let { SyncplayServer(serverConfig, serverScope, it.dispatcher) } ?: SyncplayServer(serverConfig, serverScope)
     private val stores = mutableListOf<ViewModelStore>()
     private val callbackField = Class.forName("app.utils.PlatformUtilsKt")
         .getDeclaredField("platformCallback").apply { isAccessible = true }
@@ -85,17 +102,11 @@ internal class TwoClientRoom(
     val bob: Client
 
     init {
-        DesignHarness.initDatastore()
-        runBlocking {
-            // A play asks nobody's readiness first, so a test can start playback in one step.
-            UNPAUSE_ACTION.set("Always")
-            withTimeout(2_000) { UNPAUSE_ACTION.flow().first { it == "Always" } }
-        }
         platformCallback = RoomRig.inertPlatform(pictureInPicture = false, backgroundSound = backgroundSound, calls = platformCalls)
         alice = join(names.first)
         if (joinSpacingMs > 0) {
             waitUntil("${names.first} connects", timeoutMs = 30_000) { alice.connected }
-            Thread.sleep(joinSpacingMs)
+            pause(joinSpacingMs)
         }
         bob = join(names.second)
     }
@@ -109,6 +120,8 @@ internal class TwoClientRoom(
             engineOverride = ClockEngine,
             transportOverride = { transport(it, server) },
             sessionTap = tap(name),
+            workDispatcher = time?.dispatcher ?: ioDispatcher,
+            inboundDispatcher = time?.dispatcher ?: Dispatchers.Default,
         )
         stores += ViewModelStore().also { it.put("room-$name", viewmodel) }
         return Client(name, viewmodel)
@@ -130,7 +143,7 @@ internal class TwoClientRoom(
     /** Both members connected, both holding the same file, and each seeing the other. */
     fun joinAndLoad() {
         waitUntil("both clients connect") { alice.connected && bob.connected }
-        runBlocking {
+        drive {
             alice.player.injectVideoURL(CLIP)
             bob.player.injectVideoURL(CLIP)
         }
@@ -146,13 +159,14 @@ internal class TwoClientRoom(
         waitUntil("both clients hear from the server") {
             listOf(alice, bob).all { client -> client.viewmodel.protocol.lastStateReceivedAt?.let { it > loadedAt } == true }
         }
-        Thread.sleep(200)
+        pause(200)
     }
 
     fun gapMs(): Long = abs(alice.positionMs() - bob.positionMs())
 
     /** Polls [condition] until it holds, or fails with [what] and both playheads. */
     fun waitUntil(what: String, timeoutMs: Long = 6_000, condition: () -> Boolean) {
+        time?.let { return it.waitUntil(what, timeoutMs, { "alice ${describe(alice)}, bob ${describe(bob)}" }, condition) }
         val deadline = System.nanoTime() + timeoutMs * 1_000_000
         while (!condition()) {
             if (System.nanoTime() > deadline) {
@@ -169,9 +183,10 @@ internal class TwoClientRoom(
     override fun close() {
         try {
             stores.forEach { it.clear() }
-            runBlocking { withTimeout(2_000) { server.shutdown() } }
+            drive { withTimeout(2_000) { server.shutdown() } }
         } finally {
             serverScope.cancel()
+            time?.close()
             callbackField.set(null, previousCallback)
             runBlocking { UNPAUSE_ACTION.set(UNPAUSE_ACTION.default) }
         }
