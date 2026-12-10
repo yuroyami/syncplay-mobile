@@ -138,9 +138,6 @@ part to the server of the page. An invite link never holds the operator password
   passwords in plain text.
 - Your recent rooms: up to five, each with the name, the room, the server and the port. The list
   holds no password. The app keeps it while **Remember joining info** is on.
-- Your last room: the server, the port, the room name and the panels that you left open. The app
-  uses it to reopen those panels when you join the same room again. The app saves it while
-  **Remember joining info** is on.
 - The certificates that you chose to trust: for each server address, the fingerprint of its
   certificate. A different certificate at that address later gets a warning.
 - The certificate of a server that you host with encryption, and its private key.
@@ -166,14 +163,17 @@ None of these permissions sends data anywhere beyond what this policy lists.
 
 - **Notifications** (Android 13 and newer): the app asks when it starts. It uses notifications to
   show what plays in a room, and for a server that you host. The notification has no playback
-  controls, so it cannot pause, play or seek the room.
+  controls, so it cannot pause, play or seek the room. While voice chat is on, it has keys to
+  listen, talk or leave the room.
 - **Vibration** (Android): the app gives short feedback when you touch a control.
 - **Videos** (Android TV only): on a television, the app asks to read the video library, so that
   it can list your videos. Android 12 and older call this permission storage. A phone or a tablet
   never asks, because it uses the system file picker.
   The app declares this permission for every device, so the store listing shows it for phones too.
 - **Microphone**: the app asks the first time that you choose **Talk** in voice chat. The app
-  records only while you talk, and it sends the sound only to the voice users of your room.
+  records only while **Talk** is on, and it sends the sound only to the voice users of your room.
+  **Talk** stays on when you leave the app or lock the phone. On Android, a notification then
+  shows that the room uses the microphone.
 - **Local network** (iOS): the app uses it when you host a server, so that devices on your network
   can join that server, and for voice chat with people on the same network.
 - **Nearby devices** (Android 17 and newer): this is the name that Android gives to access to

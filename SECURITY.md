@@ -32,7 +32,7 @@ The app has no analytics, no crash reporting service and no advertising. See
 
 ## Where the risk is
 
-Three surfaces take input from people who are not you.
+Four surfaces take input from people who are not you.
 
 **The server that you connect to.** It sends the room's state, the user list, chat and other
 people's filenames. A hostile server can send anything.
@@ -57,6 +57,14 @@ people's filenames. A hostile server can send anything.
 - The app keeps the chat messages that it sends within the length limit that the server
   advertises.
 
+**Other voice users.** While your voice chat is on, the other voice users of the room send audio
+straight to your device, not through the server.
+
+- Each voice link uses its own key, made with X25519 from the two members' voice keys. The app
+  encrypts each packet with ChaCha20-Poly1305 and drops a packet that fails the check.
+- The app takes each crypto primitive from the platform: the JDK on desktop, Conscrypt on Android
+  and CryptoKit on iOS.
+
 **Anyone who can reach a room that you host.** The hosted server is a Syncplay server that runs
 inside the app. If you forward a port, anyone on the internet can reach it.
 
@@ -80,6 +88,12 @@ These limits are real and open.
 - **A hosted server cannot remove or block a person.** Anyone who reaches the port can join. A
   server password, when you set one, is the only check, and there is no pairing step. Syncplay for
   PC has no such control either.
+- **Voice keys come through the server.** Each member's voice key reaches the others through the
+  Syncplay server, and the app has no step to compare keys with the other person. A hostile server
+  can swap the keys and listen to voice chat.
+- **Voice chat shows your IP addresses to the room.** While your voice is on, the app sends chat
+  lines with your addresses and ports, and everyone in the room can read them. Syncplay for PC
+  shows them as chat.
 - **Saved passwords are stored as plain text.** When the app remembers your join details, it keeps
   the server password and a controlled room's operator password in ordinary preferences. A
   home-screen shortcut carries the server password as well, and on iOS also the operator password.

@@ -111,6 +111,11 @@ The script also checks each release APK:
   library desugaring, so such a call crashes on older devices.
   [`scripts/apk_api_check.py`](../scripts/apk_api_check.py) does this check with `dexdump` and
   `aapt2` from the Build Tools.
+- Each APK fails the check when R8 renamed or removed a class or a member that native code or a
+  `META-INF/services` file finds by name.
+  [`scripts/check_r8_names.py`](../scripts/check_r8_names.py) does this check with `dexdump`.
+- The AAB fails the check when its own R8 map differs from the map that the release uploads to
+  Google Play.
 
 mpv comes prebuilt from [libmpvKt](https://github.com/yuroyami/libmpvKt), through the Maven
 repository that [`common.module-template.yaml`](../common.module-template.yaml) declares. There is

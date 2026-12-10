@@ -4,22 +4,33 @@ Written for people who use the app. The full engineering history is in the commi
 
 ## 0.28.0
 
-- Voice chat, which is experimental: up to five people in a room can now talk to each other while they watch. Only Synkplay 0.28.0 and later can join voice chat, so Syncplay PC users cannot. On most servers, Syncplay PC users in the room see short setup lines in chat when someone turns on voice.
+- Voice chat, which is experimental: up to five people in a room can now talk to each other while they watch. Only Synkplay 0.28.0 and later can join voice chat, so Syncplay PC users cannot. On most servers, Syncplay PC users in the room see short setup lines in chat when someone turns on voice. While voice chat is on, the room stays connected when you leave the app or lock the phone.
 - Chat messages no longer show their time at the end of the line. Tap a message to see its time, and tap it again to hide it. A long press still copies the message.
 - GIFs in chat now keep their own shape instead of a square. They all have the same height.
+- A GIF without its own loop setting now loops, as in other chat apps. Before, it played once and stopped.
 - Large GIFs no longer show as an empty box in chat. The app now sends a smaller file when a GIF is too large to load, and a GIF that cannot load shows a broken-image mark.
-- When you join the same room again, the room opens with the cards and panels that you left open, such as the shared playlist or the room settings. The app remembers the last room only, and keeps it when the app restarts. Any other room opens with the user info card, as before. This needs "Remember joining info" to be on.
-- The user info card now slides in when you enter a room. Before, it appeared at once with no movement. The same goes for a card that the last room reopens.
+- When you leave a room and join it again before you close the app, the room opens with the card or panel that you left open, such as the room settings, at the same scroll position. After the app closes, or in any other room, the room opens with the user info card.
+- The user info card now slides in when you enter a room. Before, it appeared at once with no movement.
+- While you type a chat message, the message field now grows up to the tabs at the top right, so a long message stays in view. The room status above the chat moves out of the way until you stop typing.
+- The tabs at the top right now fold back 2.5 seconds after you last touch them, or at once when you tap elsewhere. Before, any touch in the room kept them open, sometimes for a long time.
+- A new file in the room now starts at 0:00 for everyone. Before, it started at the time of the previous file, which could show a scene that nobody had reached yet.
+- Lost headphones now pause the video on your phone also while the room is on screen, so the sound never moves to the phone speaker. Before, this worked only in the background. The room keeps playing. Press play to continue on the speaker. Headset buttons still change nothing.
 - The in-room settings now use smaller text and rows, so more settings fit beside the video.
 - Phones and tablets: in the landscape room, the key that turns the room to portrait is now behind the More key.
 - Phones and tablets: a popup with a text field, such as Managed room, no longer opens the keyboard by itself. Tap the field to type.
 - Android: in the landscape room, the chat and the keys at the top now keep the same margin from the screen edge whichever way you turn the phone.
 - Android: picture-in-picture now also opens when you leave the app from a room with a paused video. The picture-in-picture key is removed, because leaving the app opens the window.
+- Android: the picture-in-picture window now takes the shape of the video instead of a fixed wide shape, and it opens out of the picture itself.
+- Picture-in-picture now shows only the newest chat message, so the small window stays clear.
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
 - KitePlayer: the app no longer crashes when a play, pause or seek reaches the player after it has closed.
 - iOS: a GIF or sticker no longer flashes white when the chat hides and shows again.
 - iOS: with AVPlayer, picture-in-picture now opens by itself when you leave the app while the video plays, as it already did with VLCKit.
 - iOS: picture-in-picture with KitePlayer now frees its last picture when it closes.
+- iOS: the 15 second keys of the KitePlayer picture-in-picture window now move the whole room. Before, they moved only your phone.
+- iOS VLC: the picture-in-picture key now works right after a file opens. Before, it did nothing until the first picture showed.
+- iOS VLC: a paused video no longer plays for a moment after picture-in-picture closes.
+- iOS VLC: fixed a rare case where the position ran ahead of the video after several seeks while paused, which could pull the room forward (#233).
 - iOS: YouTube links no longer play. The iOS app plays a file from the device, or a link that points directly at a media file or stream. Android and desktop still play page links.
 - iOS: "Check for updates" is removed from About. The App Store and AltStore bring the updates.
 - Android TV and desktop: the first arrow press of a remote or a keyboard now lands on the main key: Join room on the home screen, and the add key or the play key in a room. The home screen no longer starts with the cursor in Username.
@@ -29,6 +40,8 @@ Written for people who use the app. The full engineering history is in the commi
 - GIFs and stickers are now decoded by ImageKodec 0.4.0 on every platform. Before, each platform had its own decoder.
 - Compose Multiplatform is updated to 1.13.0, Media3 (ExoPlayer) to 1.12.0-rc01, Ktor to 3.6.2, Conscrypt to 2.10.0 and SwiftNIO to 2.105.3.
 - iOS: the YouTubeKit library is removed.
+- Android: the app no longer has a build for 32-bit x86 devices. No such phone can run it, and KitePlayer has no decoder for it. 64-bit x86 stays.
+- The ExoPlayer-only APK now also comes as one smaller file per processor type, for app stores with a size limit (#166).
 - For contributors: tests now check that the iOS app has no media resolver and no update check. The new source folder `src@nonIos` holds code that the iOS app must not carry.
 
 ## 0.27.0

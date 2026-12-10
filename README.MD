@@ -78,7 +78,7 @@ The browser version is still early and cannot join a room.
 <summary><b>Which download should I pick?</b></summary>
 
 - **Google Play** is the easiest way on Android. The APK on GitHub is the same app, with all three video players (mpv, ExoPlayer and KitePlayer).
-- **IzzyOnDroid** has a smaller build with ExoPlayer only. Android treats it as a separate app instead of an update to the full one, which means the two can sit side by side with their own settings.
+- **IzzyOnDroid** has a smaller build with ExoPlayer only. The GitHub release also has it, as one APK for all devices and as one smaller APK per processor type. Android treats it as a separate app instead of an update to the full one, which means the two can sit side by side with their own settings.
 - **On iPhone and iPad**, use the App Store. To sideload instead, [set up AltStore Classic](https://faq.altstore.io/) and tap **Add to AltStore** above.
 
 </details>
@@ -95,9 +95,9 @@ To watch something by yourself, tap the logo on Home and pick **Watch alone**, w
 
 ## What else it does
 
-The room has a chat with emoji and GIFs, along with a shared playlist that plays the next file by itself. You can load subtitle files or search OpenSubtitles from the room, set your own time offset when your copy has a longer intro, or host a room on your own device with **Host mine** on Home.
+The room has a chat with emoji and GIFs, along with a shared playlist that plays the next file by itself. Up to five Synkplay users in a room can also talk in voice chat, which is experimental. The voice goes directly between their devices, encrypted, and never through the server. You can load subtitle files or search OpenSubtitles from the room, set your own time offset when your copy has a longer intro, or host a room on your own device with **Host mine** on Home.
 
-Picture-in-picture works on Android, and on iOS with VLCKit or AVPlayer. On servers that support them you can also use managed rooms (where only the room operators control playback) and encrypted connections. You decide whether the room sees your file name and size as they are, hashed, or not at all. On Android TV the whole app works with the remote.
+Picture-in-picture works on Android and iOS. On servers that support them you can also use managed rooms (where only the room operators control playback) and encrypted connections. You decide whether the room sees your file name and size as they are, hashed, or not at all. On Android TV the whole app works with the remote.
 
 ## Screenshots
 
