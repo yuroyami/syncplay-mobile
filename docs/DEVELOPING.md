@@ -104,8 +104,8 @@ as big. The exoOnly APK and the AAB keep the uncompressed libraries.
 The script also checks each release APK:
 
 - The exoOnly APK fails the check when a player library is inside.
-- The full APK fails the check when it has an ABI without the KitePlayer decoder. The one
-  exception is 32-bit x86, which KitePlayer does not build for.
+- The full APK fails the check when it has an ABI without the KitePlayer decoder.
+- Each APK fails the check when its ABIs differ from `abiFilters` in `androidApp/module.yaml`.
 - Each APK fails the check when its code calls a Java API above min SDK 26 outside a guarded
   call, or when it holds a class of Google Play services or Tink. The toolchain has no core
   library desugaring, so such a call crashes on older devices.
@@ -382,8 +382,8 @@ the engine once. The room settings configure that engine, and they do not switch
 On Android, picture-in-picture belongs to the app window, so it works with every engine. The
 window opens by itself when you leave the app from a room that shows a video, so the Android room
 has no picture-in-picture key. On iOS, VLCKit and AVPlayer open the window by themselves only
-while the video plays, so the iOS room keeps the key. On Android, KitePlayer runs on arm64-v8a,
-armeabi-v7a and x86_64 devices. It has no decoder for 32-bit x86, so it is not offered there.
+while the video plays, so the iOS room keeps the key. On Android, the app ships for
+arm64-v8a, armeabi-v7a and x86_64, and KitePlayer runs on all three.
 
 What plays depends on the file and on the device. When you change an engine adapter, check its
 lifecycle, its subtitle selection and its playback on a real device.
@@ -594,11 +594,16 @@ Gradle. For those releases, follow this section in the docs of their tag.
 
 The build needs:
 
-- git, Python 3 and network access. The `./kotlin` script downloads the toolchain, its JDK and the
-  dependencies, so you do not install a JDK.
+- git, Python 3, unzip, and wget or curl, with network access. The `./kotlin` script downloads the
+  toolchain and the dependencies. No NDK and no C compiler are needed.
+- Two Java runtimes, or none. The build uses `JAVA_HOME` when it points to a JDK 21, and the
+  toolchain's own command line uses `KOTLIN_CLI_JAVA_HOME` when it points to a Java 25 runtime.
+  On Ubuntu 24.04 these are `/usr/lib/jvm/java-21-openjdk-amd64` and
+  `/usr/lib/jvm/java-25-openjdk-amd64` (packages `openjdk-21-jdk-headless` and
+  `openjdk-25-jre-headless`). Each one that is not set is downloaded.
 - An Android SDK with the packages `platforms;android-37.2` and `build-tools;37.0.0`. Set
   `ANDROID_HOME` to it. The script checks the APK with `aapt2`, `apksigner`, `dexdump` and
-  `zipalign` from the Build Tools.
+  `zipalign` from these Build Tools. When a package is missing, the toolchain installs it.
 
 A `yuroyami.keyOpenSubsApi` entry in `local.properties`, or the `SYNKPLAY_OPENSUBTITLES_KEY`
 environment variable, replaces the committed OpenSubtitles key. Your APK then differs from the
@@ -612,8 +617,8 @@ published file. Remove both before you build.
    SYNKPLAY_UNSIGNED_RELEASE=true python3 scripts/android_release.py --exo-only
    ```
 
-3. Find the APK in `AndroidAppOutput/`. Its name ends in `-unsigned.apk`, so nobody can take it for
-   a release. `SYNKPLAY_UNSIGNED_RELEASE=true` skips signing on purpose, even on a machine that
+3. Find the APKs in `AndroidAppOutput/`: the universal APK and one APK per ABI. Their names end in
+   `-unsigned.apk`, so nobody can take one for a release. `SYNKPLAY_UNSIGNED_RELEASE=true` skips signing on purpose, even on a machine that
    holds the keystore.
 4. Copy the signature from the published APK onto your APK with
    [apksigcopier](https://github.com/obfusk/apksigcopier). The published APK has only an APK
@@ -624,7 +629,8 @@ published file. Remove both before you build.
 These parts of the build keep the APK the same on every machine. Keep them when you change the
 build:
 
-- The toolchain pins the JDK, Kotlin, the Android Gradle plugin and R8.
+- The toolchain pins Kotlin, the Android Gradle plugin and R8. The JDK is always version 21. Two
+  vendor builds of JDK 21 (Temurin and Ubuntu's OpenJDK) gave the same APK for release 0.25.0.
 - The `common-ksp` plugin sorts the code that Lyricist generates for the strings. Lyricist writes
   it in the order that the file system lists the string files, and that order differs between
   machines.
@@ -640,3 +646,11 @@ build:
 
 To test a change to the build, build the APK in two clean clones in two different folders, and
 compare the two files.
+
+The `reproduce-exo` job of `.github/workflows/release.yml` runs these steps in a clean
+`ubuntu:noble` container on every release, with the JDKs from apt. The release stops when a
+rebuilt APK differs from the published one, or when the toolchain downloads a JDK.
+
+A `./kotlin` run that fails on a download is tried again, up to three times in all. The
+build-tools folder can hold marker files of the packages that the toolchain installed, so the
+scripts look only at folders whose name is a version.

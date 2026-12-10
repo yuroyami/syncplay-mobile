@@ -6,8 +6,8 @@ than minSdk crashes on older devices with NoSuchMethodError. Android Lint does n
 the libraries, so this check reads the dex code of the whole APK.
 
 It reads every java.* and javax.* call in the APK and looks up its API level in api-versions.xml of
-the newest installed SDK platform. These calls are allowed, because they run only where the API
-exists:
+the compileSdk platform (the newest installed platform when run by hand). These calls are allowed,
+because they run only where the API exists:
 - calls inside the API outlines that R8 and D8 write for guarded calls ($$ExternalSyntheticApiModelOutline),
 - super calls inside an override of the same method,
 - the callers in ALLOWED and ALLOWED_PREFIXES, each with a reason.
@@ -53,11 +53,54 @@ CLASS = re.compile(r"Class descriptor\s*: 'L([^;]+);'")
 METHOD_NAME = re.compile(r"^\s+name\s+: '([^']+)'")
 
 
-def newest(paths: list[str]) -> str:
-    def key(path: str) -> list[int]:
-        return [int(part) for part in re.findall(r"\d+", os.path.basename(path.rstrip("/")))]
+# A build-tools folder name: "37.0.0" or "37.0.0-rc1". The toolchain leaves marker files such as
+# "c795cfd7b8-build-tools_r37_linux.zip.flag" in the same folder, so names are matched in full (#166).
+BUILD_TOOLS_NAME = re.compile(r"(\d+(?:\.\d+)*)(?:-rc(\d+))?")
+PLATFORM_NAME = re.compile(r"android-(\d+(?:\.\d+)*)")
+BUILD_TOOLS_NEEDED = ("aapt2", "dexdump")
 
-    return sorted(paths, key=key)[-1]
+
+def _version_key(numbers: str, rc: str | None) -> tuple:
+    # A release ranks above its release candidates.
+    return tuple(int(part) for part in numbers.split(".")), rc is None, int(rc or 0)
+
+
+def build_tools_dir(sdk: str, preferred: str | None = None) -> str:
+    """The build-tools folder to use: [preferred] if installed, else the newest real one.
+
+    A folder counts only when its whole name is a version and it holds aapt2 and dexdump.
+    """
+    root = os.path.join(sdk, "build-tools")
+    entries = sorted(os.listdir(root)) if os.path.isdir(root) else []
+    usable = {}
+    for name in entries:
+        match = BUILD_TOOLS_NAME.fullmatch(name)
+        path = os.path.join(root, name)
+        tools = [os.path.join(path, tool + (".exe" if os.name == "nt" else "")) for tool in BUILD_TOOLS_NEEDED]
+        if match and os.path.isdir(path) and all(os.path.isfile(tool) for tool in tools):
+            usable[name] = _version_key(match.group(1), match.group(2))
+    if not usable:
+        raise SystemExit(f"apk_api_check: no build-tools folder with {' and '.join(BUILD_TOOLS_NEEDED)} "
+                         f"under {root}. Found: {', '.join(entries) or 'nothing'}.")
+    if preferred in usable:
+        return os.path.join(root, preferred)
+    return os.path.join(root, max(usable, key=usable.get))
+
+
+def platform_dir(sdk: str, preferred: str | None = None) -> str:
+    """The platform folder with api-versions.xml: [preferred] (for example "android-37.2") if installed, else the newest."""
+    root = os.path.join(sdk, "platforms")
+    entries = sorted(os.listdir(root)) if os.path.isdir(root) else []
+    usable = {}
+    for name in entries:
+        match = PLATFORM_NAME.fullmatch(name)
+        if match and os.path.isfile(os.path.join(root, name, "data", "api-versions.xml")):
+            usable[name] = _version_key(match.group(1), None)
+    if not usable:
+        raise SystemExit(f"apk_api_check: no api-versions.xml under {root}. Found: {', '.join(entries) or 'nothing'}.")
+    if preferred in usable:
+        return os.path.join(root, preferred)
+    return os.path.join(root, max(usable, key=usable.get))
 
 
 def sdk_dir() -> str:
@@ -116,18 +159,15 @@ def forbidden_classes(names: dict) -> list[str]:
     return sorted(original for original in names.values() if original.startswith(FORBIDDEN_PACKAGES))
 
 
-def check(apk: str, mapping: str | None = None, min_sdk: int | None = None) -> list[str]:
-    """Returns the findings for [apk]. An empty list means the APK passes."""
+def check(apk: str, mapping: str | None = None, min_sdk: int | None = None,
+          build_tools: str | None = None, platform: str | None = None) -> list[str]:
+    """Returns the findings for [apk]. An empty list means the APK passes.
+
+    [build_tools] and [platform] name the preferred SDK folders, for example "37.0.0" and "android-37.2".
+    """
     sdk = sdk_dir()
-    tools = newest([os.path.join(sdk, "build-tools", d) for d in os.listdir(os.path.join(sdk, "build-tools"))])
-    platforms = [
-        os.path.join(sdk, "platforms", d)
-        for d in os.listdir(os.path.join(sdk, "platforms"))
-        if os.path.isfile(os.path.join(sdk, "platforms", d, "data", "api-versions.xml"))
-    ]
-    if not platforms:
-        raise SystemExit(f"apk_api_check: no api-versions.xml under {sdk}/platforms.")
-    api_xml = os.path.join(newest(platforms), "data", "api-versions.xml")
+    tools = build_tools_dir(sdk, build_tools)
+    api_xml = os.path.join(platform_dir(sdk, platform), "data", "api-versions.xml")
 
     if min_sdk is None:
         badging = subprocess.run(

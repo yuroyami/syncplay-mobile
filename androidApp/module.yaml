@@ -24,6 +24,9 @@ settings:
     targetSdk: 37
     # Pinned for reproducible builds (issue #105).
     buildToolsVersion: 37.0.0
+    # 32-bit x86 is dropped: KitePlayer ships no x86 decoder, and no x86 phone runs this app.
+    # scripts/android_release.py checks that every APK holds exactly these ABIs.
+    abiFilters: [ arm64-v8a, armeabi-v7a, x86_64 ]
     # Written by `./kotlin do syncAppVersion` from the app version in shared/module.yaml.
     versionName: "0.28.0"
     versionCode: 1000028001

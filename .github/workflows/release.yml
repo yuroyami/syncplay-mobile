@@ -65,6 +65,10 @@ jobs:
       - name: Check the app version, the store metadata and the default strings
         run: ./kotlin check appVersion storeMetadata defaultStrings
 
+      # The release scripts have their own tests (SDK folder choice, retries, per-ABI APKs).
+      - name: Test the release scripts
+        run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
+
   # ───────────────────────────────────────────────────────────────────────────
   # The test suites. Every build waits on them too, so a failing test stops the release before
   # anything is built or uploaded. This job runs on a Mac, because the render harness in the
@@ -233,11 +237,12 @@ jobs:
             AndroidAppOutput/symbols/native-debug-symbols.zip
 
   # ───────────────────────────────────────────────────────────────────────────
-  # Android exoOnly build → 1 universal APK
+  # Android exoOnly build → 1 universal APK and 1 APK per ABI. The runner is pinned to the
+  # Ubuntu release of IzzyOnDroid's build container (ubuntu:noble).
   # ───────────────────────────────────────────────────────────────────────────
   build-android-exo:
     needs: [verify, tests]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -291,6 +296,73 @@ jobs:
           name: android-exo-apk
           if-no-files-found: error
           path: AndroidAppOutput/*.apk
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # The IzzyOnDroid rebuild: the exoOnly APKs built again from source in a clean ubuntu:noble
+  # container, with the recipe that docs/DEVELOPING.md gives ("Reproducing a published APK").
+  # The JDKs come from apt, so the job fails if the toolchain downloads one. Each rebuilt APK
+  # plus the signature of the published APK must give the published bytes.
+  # ───────────────────────────────────────────────────────────────────────────
+  reproduce-exo:
+    needs: build-android-exo
+    runs-on: ubuntu-24.04
+    container: ubuntu:noble
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the packages of the recipe
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git wget unzip python3 openjdk-21-jdk-headless openjdk-25-jre-headless apksigcopier
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # IzzyOnDroid installs these two packages with sdkmanager before the build.
+      - name: Install the Android SDK packages
+        run: |
+          sdk="$HOME/android-sdk"
+          mkdir -p "$sdk/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -O /tmp/cmdline-tools.zip
+          echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  /tmp/cmdline-tools.zip" | sha256sum -c -
+          unzip -q /tmp/cmdline-tools.zip -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses > /dev/null
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" "build-tools;37.0.0" "platforms;android-37.2"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+
+      - name: Rebuild the exoOnly APKs
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
+          KOTLIN_CLI_JAVA_HOME: /usr/lib/jvm/java-25-openjdk-amd64
+          SYNKPLAY_UNSIGNED_RELEASE: "true"
+        run: |
+          set -o pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 scripts/android_release.py --exo-only 2>&1 | tee rebuild.log
+          if grep -E "github\.com/adoptium|cdn\.azul\.com|api\.foojay\.io" rebuild.log; then
+            echo "The toolchain downloaded a JDK, but the recipe gives it one."
+            exit 1
+          fi
+
+      - name: Download the published exoOnly APKs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-exo-apk
+          path: published
+
+      - name: Compare each rebuilt APK with the published one
+        run: |
+          shopt -s nullglob
+          signed_files=(published/syncplay-*-exo-only*.apk)
+          if [ "${#signed_files[@]}" -eq 0 ]; then echo "No published exoOnly APK."; exit 1; fi
+          for signed in "${signed_files[@]}"; do
+            name="$(basename "$signed" .apk)"
+            apksigcopier copy "$signed" "AndroidAppOutput/${name}-unsigned.apk" "/tmp/${name}.apk"
+            cmp "/tmp/${name}.apk" "$signed"
+            echo "${name}.apk: the rebuild gives the published bytes."
+          done
 
   # ───────────────────────────────────────────────────────────────────────────
   # Desktop → one installer per host OS. jpackage can only build for the OS it
@@ -609,11 +681,12 @@ jobs:
   # the builds only. A skipped desktop build is fine, and it ignores the store uploads.
   # ───────────────────────────────────────────────────────────────────────────
   release:
-    needs: [build-android-full, build-android-exo, build-ios, build-desktop]
+    needs: [build-android-full, build-android-exo, reproduce-exo, build-ios, build-desktop]
     if: >-
       ${{ !cancelled()
           && needs.build-android-full.result == 'success'
           && needs.build-android-exo.result == 'success'
+          && needs.reproduce-exo.result == 'success'
           && needs.build-ios.result == 'success'
           && (needs.build-desktop.result == 'success' || needs.build-desktop.result == 'skipped') }}
     runs-on: ubuntu-latest

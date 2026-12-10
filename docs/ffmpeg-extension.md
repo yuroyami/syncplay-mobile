@@ -13,7 +13,8 @@ source of that build is at <https://github.com/jellyfin/jellyfin-androidx-media>
 
 - `shared/module.yaml` depends on it under `dependencies@android` (`$libs.m3.decoder.ffmpeg`).
 - The AAR carries the Java classes, the native decoder `libffmpegJNI.so` for arm64-v8a,
-  armeabi-v7a, x86 and x86_64, and the R8 rules of the extension.
+  armeabi-v7a, x86 and x86_64, and the R8 rules of the extension. The app packages only the ABIs of
+  `abiFilters` in `androidApp/module.yaml`, so its x86 copy is left out.
 - `ExoImpl` turns on the extension renderers of ExoPlayer when `FfmpegLibrary.isAvailable()` is
   true. Media3 then loads the renderers of the extension by reflection.
 

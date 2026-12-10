@@ -5,11 +5,18 @@ The files are:
   synkplay-<version>-full-universal.apk   the full app with every video engine
   synkplay-<version>-full.aab             the same app for Google Play
   syncplay-<version>-exo-only.apk         the exoOnly app: ExoPlayer only, no native player library
+  syncplay-<version>-exo-only-<abi>.apk   the exoOnly app with the native libraries of one ABI only
   symbols/mapping.txt                     the R8 mapping of the full app
   symbols/native-debug-symbols.zip        the native debug symbols of the full app, for Google Play
 
 The exoOnly APK keeps "syncplay" in its name on purpose. IzzyOnDroid's updater fetches the release
-asset by that name.
+asset by that name. The per-ABI exoOnly APKs are the universal exoOnly APK without the libraries of
+the other ABIs, with the same versionCode. IzzyOnDroid takes one of them, so the file stays small.
+
+Every APK holds exactly the ABIs of abiFilters in androidApp/module.yaml. The SDK tools come from
+the build-tools version and the compileSdk platform pinned there.
+
+A `./kotlin` run that fails on a download is tried again, up to three times in all.
 
 The full universal APK gets compressed native libraries (see compress_libraries). The exoOnly APK
 and the AAB keep the uncompressed libraries of the toolchain build.
@@ -37,7 +44,11 @@ Without --allow-unverified, the script fails unless apksigner accepts each signe
 release certificate and each APK carries the version of shared/module.yaml. It also fails when an
 APK calls a Java API above minSdk, or holds a class of Google Play services or Tink
 (scripts/apk_api_check.py). The build has no core library desugaring, so such a call would crash on
-older devices.
+older devices. With SYNKPLAY_UNSIGNED_RELEASE=true, the API check only warns: a rebuild of a
+published APK must not stop on a check that the published APK already passed.
+
+JDKs: the toolchain uses JAVA_HOME when it points to a JDK 21, and its own command line uses
+KOTLIN_CLI_JAVA_HOME when it points to a Java 25 runtime. Each one that is not set is downloaded.
 """
 
 import argparse
@@ -48,6 +59,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 import zlib
 from pathlib import Path
@@ -79,10 +91,8 @@ EXO_ONLY_DROPPED = [
 ]
 EXO_ONLY_FORBIDDEN_PREFIXES = ["libmpv", "libmpvkt_jni", "libav", "libsw", "libkitecodec", "libkiteplayer", "libc++_shared"]
 
-# KitePlayer's decoder, and the ABIs that KitePlayer does not build for. mpv and ExoPlayer still
-# run there, and KitePlayer reports itself unavailable.
+# KitePlayer's decoder. Every ABI of the app must have it.
 KITE_DECODER = "libkitecodec_jni.so"
-ABIS_WITHOUT_KITE = {"x86"}
 
 UNSIGNED = os.environ.get("SYNKPLAY_UNSIGNED_RELEASE", "").lower() == "true"
 
@@ -116,18 +126,88 @@ ENTRY_ALIGNMENT = 4
 DROP = object()
 
 
+# Output of a `./kotlin` run that failed on the network, not on the code. Such a run is tried again.
+NETWORK_FAILURE = re.compile(
+    r"Unable to (?:download|reach URL|resolve dependencies)|Unexpected response code|timed out|"
+    r"Connection reset|UnknownHostException|SocketException|SocketTimeoutException|Could not GET",
+    re.IGNORECASE,
+)
+KOTLIN_ATTEMPTS = 3
+KOTLIN_RETRY_PAUSES = (15, 45)
+
+
 def kotlin(*args: str, env: dict | None = None) -> str:
-    """Runs the ./kotlin wrapper in the project root and returns its output."""
+    """Runs the ./kotlin wrapper in the project root and returns its output.
+
+    A run that fails on a download is tried again, up to KOTLIN_ATTEMPTS runs in all (#166).
+    """
     command = [str(ROOT / ("kotlin.bat" if os.name == "nt" else "kotlin")), *args]
-    print("> " + " ".join(command[1:]), flush=True)
-    process = subprocess.run(
-        command, cwd=ROOT, env={**os.environ, "KOTLIN_CLI_NO_WELCOME_BANNER": "1", **(env or {})},
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-    )
-    print(process.stdout, end="", flush=True)
-    if process.returncode != 0:
-        sys.exit(f"android_release: `./kotlin {' '.join(args)}` failed with exit code {process.returncode}")
-    return process.stdout
+    for attempt in range(1, KOTLIN_ATTEMPTS + 1):
+        print("> " + " ".join(command[1:]), flush=True)
+        process = subprocess.run(
+            command, cwd=ROOT, env={**os.environ, "KOTLIN_CLI_NO_WELCOME_BANNER": "1", **(env or {})},
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        print(process.stdout, end="", flush=True)
+        if process.returncode == 0:
+            return process.stdout
+        if attempt < KOTLIN_ATTEMPTS and NETWORK_FAILURE.search(process.stdout or ""):
+            pause = KOTLIN_RETRY_PAUSES[min(attempt - 1, len(KOTLIN_RETRY_PAUSES) - 1)]
+            print(f"android_release: the run failed on a download. Run {attempt + 1} of {KOTLIN_ATTEMPTS} starts in {pause} s.", flush=True)
+            time.sleep(pause)
+            continue
+        break
+    sys.exit(f"android_release: `./kotlin {' '.join(args)}` failed with exit code {process.returncode}")
+
+
+def app_setting(pattern: str) -> str:
+    """The first group of [pattern] in androidApp/module.yaml."""
+    found = re.search(pattern, APP_MODULE.read_text(encoding="utf-8"), re.MULTILINE)
+    if not found:
+        sys.exit(f"android_release: androidApp/module.yaml has no match for {pattern}")
+    return found.group(1)
+
+
+def pinned_build_tools() -> str:
+    """buildToolsVersion of androidApp/module.yaml, for example "37.0.0"."""
+    return app_setting(r"^\s*buildToolsVersion:\s*([0-9.]+(?:-rc\d+)?)\s*$")
+
+
+def pinned_platform() -> str:
+    """The compileSdk platform folder of androidApp/module.yaml, for example "android-37.2"."""
+    text = APP_MODULE.read_text(encoding="utf-8")
+    level = re.search(r"compileSdk:\s*\n\s*apiLevel:\s*(\d+)(?:\s*\n\s*minorApiLevel:\s*(\d+))?", text)
+    if not level:
+        sys.exit("android_release: androidApp/module.yaml has no compileSdk apiLevel")
+    return f"android-{level.group(1)}" + (f".{level.group(2)}" if level.group(2) else "")
+
+
+def release_abis() -> list[str]:
+    """abiFilters of androidApp/module.yaml: the ABIs that every APK must hold, no more and no less."""
+    return [abi.strip() for abi in app_setting(r"^\s*abiFilters:\s*\[([^\]]*)\]").split(",") if abi.strip()]
+
+
+def check_abis(apk: Path) -> None:
+    found = sorted({name.split("/")[1] for name in native_libraries(apk)})
+    wanted = sorted(release_abis())
+    if found != wanted:
+        sys.exit(f"android_release: {apk.name} has the ABIs {', '.join(found)}, but abiFilters is {', '.join(wanted)}")
+    print(f"{apk.name}: ABIs {', '.join(found)}.")
+
+
+def java_hint() -> None:
+    """Says which JDK the build downloads because no local one is set."""
+    if not os.environ.get("JAVA_HOME"):
+        print("android_release: JAVA_HOME is not set, so the toolchain downloads a JDK 21. Point it to a local JDK 21 to avoid that.")
+    if not os.environ.get("KOTLIN_CLI_JAVA_HOME"):
+        print("android_release: KOTLIN_CLI_JAVA_HOME is not set, so the toolchain downloads a Java 25 runtime for itself.")
+
+
+def remove_stale(pattern: str) -> None:
+    """Deletes the files of an earlier build that match [pattern], so only_file never picks one."""
+    for stale in ROOT.glob(pattern):
+        if stale.is_file():
+            stale.unlink()
 
 
 def release_identity() -> dict:
@@ -141,17 +221,17 @@ def release_identity() -> dict:
 
 
 def build_tool(name: str) -> Path | None:
-    """The newest Android SDK build-tools copy of [name], or None."""
+    """[name] from the build-tools folder that apk_api_check picks (the pinned version first), or None."""
     sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if not sdk or not (Path(sdk) / "build-tools").is_dir():
         return None
-    def version(path: Path):
-        return [int(p) if p.isdigit() else 0 for p in re.split(r"[.-]", path.name)]
-    for folder in sorted((Path(sdk) / "build-tools").iterdir(), key=version, reverse=True):
-        tool = folder / (name + (".bat" if os.name == "nt" and name == "apksigner" else ""))
-        if tool.exists():
-            return tool
-    return None
+    try:
+        folder = Path(apk_api_check.build_tools_dir(sdk, pinned_build_tools()))
+    except SystemExit:
+        return None
+    suffix = ".bat" if os.name == "nt" and name == "apksigner" else (".exe" if os.name == "nt" else "")
+    tool = folder / (name + suffix)
+    return tool if tool.exists() else None
 
 
 def ndk_tool(name: str) -> Path | None:
@@ -185,10 +265,10 @@ def native_libraries(apk: Path) -> set[str]:
 def check_full_decoders(apk: Path) -> None:
     libs = native_libraries(apk)
     abis = sorted({name.split("/")[1] for name in libs})
-    gaps = [abi for abi in abis if abi not in ABIS_WITHOUT_KITE and f"lib/{abi}/{KITE_DECODER}" not in libs]
+    gaps = [abi for abi in abis if f"lib/{abi}/{KITE_DECODER}" not in libs]
     if gaps:
         sys.exit(f"android_release: KitePlayer cannot start on these ABIs of {apk.name}: {', '.join(gaps)}")
-    print(f"{apk.name}: KitePlayer's decoder is in every ABI that it supports.")
+    print(f"{apk.name}: KitePlayer's decoder is in every ABI.")
 
 
 def check_exo_only(apk: Path) -> None:
@@ -315,12 +395,12 @@ def merged_libraries() -> dict[str, bytes]:
     return found
 
 
-def strip_libraries(source: Path, target: Path) -> None:
+def strip_libraries(source: Path, target: Path, abi: str | None = None) -> None:
     """Writes [target] from [source] without the exoOnly libraries and without the old signature.
 
     The other native libraries go in as their dependencies ship them. The Android Gradle plugin
     strips them only when its default NDK is installed, so a stripped copy would make the APK
-    depend on the NDK of the machine.
+    depend on the NDK of the machine. With [abi], the libraries of every other ABI are left out.
     """
     revision = revision_record()
     originals = merged_libraries()
@@ -332,6 +412,8 @@ def strip_libraries(source: Path, target: Path) -> None:
             return revision, zipfile.ZIP_STORED
         if name.startswith("lib/") and name.endswith(".so"):
             if name.rsplit("/", 1)[-1] in EXO_ONLY_DROPPED:
+                return DROP
+            if abi is not None and name.split("/")[1] != abi:
                 return DROP
             if name not in originals:
                 sys.exit(f"android_release: the release build has no merged copy of {name}")
@@ -484,15 +566,22 @@ def verify(apk: Path, version: str, application_id: str, allow_unverified: bool)
 
 
 def check_api_level(apk: Path, mapping: Path, allow_unverified: bool) -> None:
-    """Fails on a Java API call above minSdk and on a Play services or Tink class (apk_api_check.py)."""
+    """Fails on a Java API call above minSdk and on a Play services or Tink class (apk_api_check.py).
+
+    An unsigned build only warns: it rebuilds a published APK, which passed this check already.
+    """
     if build_tool("dexdump") is None or build_tool("aapt2") is None:
-        if allow_unverified:
+        if allow_unverified or UNSIGNED:
             print(f"WARNING: the API levels of {apk.name} are NOT checked: dexdump or aapt2 is missing.")
             return
         sys.exit("android_release: dexdump or aapt2 was not found. Set ANDROID_HOME, or pass --allow-unverified.")
-    findings = apk_api_check.check(str(apk), str(mapping))
+    findings = apk_api_check.check(str(apk), str(mapping), build_tools=pinned_build_tools(), platform=pinned_platform())
     if findings:
-        sys.exit(f"android_release: {apk.name} fails the API level check:\n" + "\n".join(f"  {f}" for f in findings))
+        message = f"{apk.name} fails the API level check:\n" + "\n".join(f"  {f}" for f in findings)
+        if UNSIGNED:
+            print(f"WARNING: {message}")
+            return
+        sys.exit(f"android_release: {message}")
     print(f"{apk.name}: no Java API call above minSdk outside guarded code, and no forbidden library.")
 
 
@@ -525,10 +614,12 @@ def write_symbols(target: Path) -> list[Path]:
 
 
 def build_full(version: str, args) -> list[Path]:
+    remove_stale(f"{RELEASE_BUILD}/*.apk")
     kotlin("build", "-m", "androidApp", "-p", "android", "-v", "release")
     apk = only_file(f"{RELEASE_BUILD}/*.apk")
     # Read the symbols now: the exoOnly build writes into the same folders.
     symbols = write_symbols(OUTPUT / "symbols")
+    remove_stale("build/tasks/_androidApp_*/**/*.aab")
     kotlin("package", "-m", "androidApp", "-p", "android", "-v", "release", "-f", "aab")
     aab = only_file("build/tasks/_androidApp_*/**/*.aab")
     suffix = "-unsigned" if UNSIGNED else ""
@@ -537,6 +628,7 @@ def build_full(version: str, args) -> list[Path]:
     rewrite_apk(apk, out_apk, compress_libraries)
     shutil.copyfile(aab, out_aab)
     check_compressed_libraries(out_apk)
+    check_abis(out_apk)
     check_full_decoders(out_apk)
     check_api_level(out_apk, OUTPUT / "symbols" / "mapping.txt", args.allow_unverified)
     verify(out_apk, version, FULL_APPLICATION_ID, args.allow_unverified)
@@ -555,6 +647,7 @@ def build_exo_only(version: str, args) -> list[Path]:
         # Others rebuild this APK and compare it with the published file. Readable names show
         # which class differs (#166).
         R8_RULES.write_text(original_rules + "\n-dontobfuscate\n", encoding="utf-8")
+        remove_stale(f"{RELEASE_BUILD}/*.apk")
         kotlin("build", "-m", "androidApp", "-p", "android", "-v", "release", env={"SYNKPLAY_EXO_ONLY": "true"})
         apk = only_file(f"{RELEASE_BUILD}/*.apk")
         mapping = only_file(f"{RELEASE_BUILD}/**/outputs/mapping/release/mapping.txt")
@@ -563,13 +656,26 @@ def build_exo_only(version: str, args) -> list[Path]:
         # The exoOnly APK keeps its few native libraries uncompressed. Compression would depend on
         # the zlib of the machine, and others rebuild this APK byte for byte.
         rewrite_apk(apk, out_apk, strip_libraries)
+        # One APK per ABI, from the same build. Each depends only on the bytes of the build output.
+        per_abi = []
+        for abi in release_abis():
+            abi_apk = OUTPUT / f"syncplay-{version}-exo-only-{abi}{suffix}.apk"
+            rewrite_apk(apk, abi_apk, lambda source, target, abi=abi: strip_libraries(source, target, abi))
+            per_abi.append((abi, abi_apk))
     finally:
         APP_MODULE.write_text(original, encoding="utf-8")
         R8_RULES.write_text(original_rules, encoding="utf-8")
     check_exo_only(out_apk)
+    check_abis(out_apk)
     check_api_level(out_apk, mapping, args.allow_unverified)
     verify(out_apk, version, EXO_APPLICATION_ID, args.allow_unverified)
-    return [out_apk]
+    for abi, abi_apk in per_abi:
+        check_exo_only(abi_apk)
+        found = sorted({name.split("/")[1] for name in native_libraries(abi_apk)})
+        if found not in ([abi], []):
+            sys.exit(f"android_release: {abi_apk.name} has the ABIs {', '.join(found)}, not only {abi}")
+        verify(abi_apk, version, EXO_APPLICATION_ID, args.allow_unverified)
+    return [out_apk, *(abi_apk for _, abi_apk in per_abi)]
 
 
 def main() -> None:
@@ -587,6 +693,7 @@ def main() -> None:
     if not UNSIGNED and not KEYSTORE_PROPERTIES.is_file():
         sys.exit("android_release: keystore.properties is missing at the project root. "
                  "Create it, or set SYNKPLAY_UNSIGNED_RELEASE=true for unsigned files.")
+    java_hint()
     version = release_identity()["VERSION"]
     # Start from an empty folder, so no file of an older version gets uploaded.
     shutil.rmtree(OUTPUT, ignore_errors=True)

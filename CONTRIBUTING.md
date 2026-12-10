@@ -827,6 +827,10 @@ string through them.
 - The ExoPlayer-only APK keeps the name `syncplay-<version>-exo-only.apk`, because the
   IzzyOnDroid updater finds the file by that name. An unsigned release adds `-unsigned` before
   `.apk`.
+- The ExoPlayer-only build also ships one APK per ABI, `syncplay-<version>-exo-only-<abi>.apk`,
+  with the same versionCode. IzzyOnDroid takes one of them, because its limit is 30 MB per APK.
+- Every APK holds exactly the ABIs of `abiFilters` in `androidApp/module.yaml`: arm64-v8a,
+  armeabi-v7a and x86_64. 32-bit x86 is not shipped, because KitePlayer has no x86 decoder.
 - The ExoPlayer-only APK has its own application id, `com.reddnek.syncplay`.
   `scripts/android_release.py` puts it into `androidApp/module.yaml` for that build only, and puts
   the full id back afterwards.
@@ -966,8 +970,9 @@ should change, open an issue and say why. Do not just do it.
 10. **The engine picker is not a popup.** It is part of the home form.
 11. **The roster header keeps its small icon switch** between the compact and the expanded list,
     and it does not repeat the user count.
-12. **Each Android flavour ships one universal APK**, with no ABI splits. Google Play still gets the
-    bundle and serves each phone only its own libraries.
+12. **The full Android build ships one universal APK**, with no ABI splits. Google Play still gets
+    the bundle and serves each phone only its own libraries. The ExoPlayer-only build adds one APK
+    per ABI next to its universal APK, for the 30 MB limit of IzzyOnDroid.
 13. **There is no QR code and no local network discovery for joining.** The people in a room are
     usually in different places, and the invite link covers sharing.
 14. **Mute hides one person's chat for the rest of the session and nothing more.** A stronger block

@@ -97,6 +97,13 @@ for abi in arm64-v8a armeabi-v7a x86 x86_64; do
   ABIS="${ABIS}${ABIS:+ · }<a href=\"${BASE}/${f}\">${abi}</a> $(size_mb "$FILES/$f")"
 done
 EXO=$(asset "*-exo-only.apk")
+# Since 0.28.0 the exoOnly build also ships one APK per CPU type.
+EXO_ABIS=""
+for abi in arm64-v8a armeabi-v7a x86_64; do
+  f=$(asset "*-exo-only-${abi}.apk")
+  [ -n "$f" ] || continue
+  EXO_ABIS="${EXO_ABIS}${EXO_ABIS:+ · }<a href=\"${BASE}/${f}\">${abi}</a> $(size_mb "$FILES/$f")"
+done
 IPA=$(asset "*-ios.ipa")
 DMG=$(asset "*.dmg")
 MSI=$(asset "*.msi")
@@ -161,6 +168,7 @@ WEBLATE="https://hosted.weblate.org/engage/syncplay-mobile/"
         printf '<td align="center"><a href="%s/%s"><b>%s</b></a><br><sub>%s</sub>' \
           "$BASE" "$f" "$f" "$(size_mb "$FILES/$f")"
         [ "$f" = "$FULL" ] && [ -n "$ABIS" ] && printf '<br><sub>One CPU only: %s</sub>' "$ABIS"
+        [ "$f" = "$EXO" ] && [ -n "$EXO_ABIS" ] && printf '<br><sub>One CPU only: %s</sub>' "$EXO_ABIS"
         printf '</td>'
       else
         printf '<td align="center">Not in this release</td>'
