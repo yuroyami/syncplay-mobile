@@ -22,6 +22,7 @@ Written for people who use the app. The full engineering history is in the commi
 - Android: picture-in-picture now also opens when you leave the app from a room with a paused video. The picture-in-picture key is removed, because leaving the app opens the window.
 - Android: the picture-in-picture window now takes the shape of the video instead of a fixed wide shape, and it opens out of the picture itself.
 - Picture-in-picture now shows only the newest chat message, so the small window stays clear.
+- Android, ExoPlayer: a video link now keeps about five minutes around the playhead on the device, so a seek back in that time needs no new download. This works with servers that send parts of a file on request, which most servers do. Nothing is downloaded ahead on a metered network, such as mobile data. The app deletes these copies when you leave the room. (#179, contributed by @mukulhase)
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
 - KitePlayer: the app no longer crashes when a play, pause or seek reaches the player after it has closed.
 - iOS: a GIF or sticker no longer flashes white when the chat hides and shows again.

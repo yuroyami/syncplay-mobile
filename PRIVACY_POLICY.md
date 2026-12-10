@@ -133,6 +133,9 @@ part to the server of the page. An invite link never holds the operator password
 - Your settings, your custom themes and your saved GIF favorites.
 - Copies of the GIFs and stickers that the app showed, in an image cache of at most 250 MB. The
   system can clear the cache at any time.
+- On Android with ExoPlayer, parts of a streamed video: about five minutes around the playhead,
+  at most 2 GB. The app deletes them when you leave the room, and the system can clear them at
+  any time.
 - Your last join details: name, room, server, port, server password and operator password. The
   app saves them while **Remember joining info** is on, which is the default. The app saves the
   passwords in plain text.

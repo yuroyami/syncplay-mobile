@@ -397,6 +397,13 @@ protocol) mark a play state change that the other side has not confirmed yet.
   its last events (an end of file, a shutdown) never reach the next file.
 - ExoPlayer's audio focus handling stays off. With it on, an audio focus loss pauses ExoPlayer, and
   the app sends that pause to the whole room.
+- ExoPlayer's playback reads the video cache but never writes to it, and only `ExoBufferAhead`
+  writes. A playback that writes keeps every byte that it plays, and the cache grows past its
+  window. Each load also gets its own cache key, so a link whose file the server replaced never
+  plays old bytes.
+- `SeekMapReportingExtractors` must pass every setting of `ExtractorsFactory` on to the real
+  factory. A setting that it drops (subtitle transcoding is one) stops the subtitles inside a
+  file from showing.
 - The base `seekTo` writes the target into the position sample at once, so the next state
   acknowledgement reports the target. Every other engine calls it before it seeks. VLCKit calls it
   only when it submits a held seek to the native player.

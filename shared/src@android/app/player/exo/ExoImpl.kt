@@ -16,6 +16,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PriorityTaskManager
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
@@ -24,6 +25,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import android.media.audiofx.LoudnessEnhancer
+import android.net.ConnectivityManager
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
@@ -49,7 +51,9 @@ import app.utils.loggy
 import app.utils.playableUri
 import app.utils.uri
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Collections
@@ -62,6 +66,19 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
 
     var exoplayer: ExoPlayer? = null
     private lateinit var exoView: PlayerView
+
+    /** The player loads at a higher priority than the cache fill, so the fill waits while it loads. */
+    private val loadPriority = PriorityTaskManager()
+    private var rollingCacheJob: Job? = null
+
+    @Volatile private var rollingCache: ExoRollingCache? = null
+
+    private fun cancelRollingCache() {
+        rollingCache?.cancel()
+        rollingCache = null
+        rollingCacheJob?.cancel()
+        rollingCacheJob = null
+    }
 
     override val supportsVideoTrackSelection = true
 
@@ -95,7 +112,10 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
                 maxBufferMs,
                 bufferForPlaybackMs,
                 bufferForPlaybackAfterRebufferMs
-            ).build()
+            )
+            // Keep 15 s behind the playhead in memory, so a short seek back needs no new download.
+            .setBackBuffer(15_000, true)
+            .build()
 
         val trackSelector = DefaultTrackSelector(context)
         val params = trackSelector.buildUponParameters()
@@ -111,6 +131,7 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
 
         exoplayer = ExoPlayer.Builder(context)
             .setLoadControl(loadControl)
+            .setPriorityTaskManager(loadPriority)
             .setTrackSelector(trackSelector)
             .setRenderersFactory(
                 DefaultRenderersFactory(context).setExtensionRendererMode(
@@ -201,6 +222,7 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                cancelRollingCache()
                 loggy("Player error: ${error.errorCodeName} ${error.message ?: ""}")
                 val reason = error.errorCodeName
                 viewmodel.dispatchOSD(OSDCategory.WARNING) { Localization.strings.roomPlaybackError(reason) }
@@ -222,6 +244,8 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
         // Exo polls a nullable instance, so it does not crash like mpv's global handle. But a live
         // tracker keeps polling a released player and keeps the captured RoomViewmodel in memory.
         isInitialized = false
+        cancelRollingCache()
+        ExoMediaCache.clearLater()
         playerSupervisorJob.cancel()
 
         withContext(Dispatchers.Main.immediate) {
@@ -455,7 +479,7 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
         val current = player.currentMediaItem ?: return
         val mediaId = viewmodel.media?.location?.commonUri ?: return
         val playWhenReady = player.playWhenReady
-        player.setMediaItem(current.buildUpon().withExternalSub(mediaId).build(), player.currentPosition)
+        setMediaItem(current.buildUpon().withExternalSub(mediaId).build(), player.currentPosition, sameLoad = true)
         player.playWhenReady = playWhenReady
         player.prepare()
     }
@@ -490,7 +514,7 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
             .withExternalSub(location.commonUri)
             .build()
 
-        exoplayer?.setMediaItem(vid)
+        setMediaItem(vid)
     }
 
     override suspend fun injectVideoURLImpl(location: MediaFileLocation.Remote) {
@@ -500,7 +524,51 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
             .withExternalSub(location.commonUri)
             .build()
 
-        exoplayer?.setMediaItem(vid)
+        setMediaItem(vid)
+    }
+
+    /**
+     * Sets [item], through the disk cache for a streamed progressive file (#179). With [sameLoad],
+     * for example when a subtitle file is added, the link keeps its cache. A new load starts an
+     * empty one, because the server may have replaced the file.
+     */
+    private fun setMediaItem(item: MediaItem, positionMs: Long? = null, sameLoad: Boolean = false) {
+        val player = exoplayer ?: return
+        val context = contextObtainer()
+        val uri = item.localConfiguration?.uri
+        val cache = if (uri != null && ExoMediaCache.supports(uri)) ExoMediaCache.cache(context) else null
+        if (uri == null || cache == null) {
+            cancelRollingCache()
+            if (positionMs == null) player.setMediaItem(item) else player.setMediaItem(item, positionMs)
+            return
+        }
+        val kept = rollingCache?.takeIf { sameLoad && it.uri == uri && rollingCacheJob?.isActive == true }
+        val session = kept ?: ExoRollingCache(cache, loadPriority, uri)
+        val source = ExoMediaCache.mediaSourceFactory(context, cache, session::onSeekMap)
+            .createMediaSource(item.buildUpon().setCustomCacheKey(session.cacheKey).build())
+        if (positionMs == null) player.setMediaSource(source) else player.setMediaSource(source, positionMs)
+        if (kept != null) return
+        cancelRollingCache()
+        rollingCache = session
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        rollingCacheJob = playerScopeIO.launch {
+            try {
+                session.run(
+                    positionMs = {
+                        withContext(Dispatchers.Main.immediate) {
+                            if (rollingCache === session) exoplayer?.currentPosition else null
+                        }
+                    },
+                    metered = { connectivity?.isActiveNetworkMetered != false },
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                loggy("Video cache: stopped: ${error.message}")
+            } finally {
+                session.cancel()
+            }
+        }
     }
 
     override suspend fun parseMedia(media: MediaFile) {
