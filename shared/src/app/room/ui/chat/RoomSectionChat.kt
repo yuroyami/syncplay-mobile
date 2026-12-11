@@ -452,12 +452,15 @@ private fun ComposerBar(
     }
 }
 
+/** The blocked GIF key sits a little below the disabled colour, so it reads as off next to the dim keys around it. */
+private const val BLOCKED_GIF_KEY_DIM = 0.75f
+
 /** The GIF key keeps its place while nobody else can see GIFs, in the disabled colour, so a tap can still say why. */
 @Composable
 private fun gifKeyTint(gifsOff: Boolean, gifPanelVisible: Boolean): Color {
     val p = palette
     return when {
-        gifsOff -> p.disabled
+        gifsOff -> p.disabled.copy(alpha = p.disabled.alpha * BLOCKED_GIF_KEY_DIM)
         gifPanelVisible -> p.accent
         else -> p.inkDim
     }
