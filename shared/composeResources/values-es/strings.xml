@@ -508,6 +508,7 @@
     <string name="room_gif_action_unfavorite">Quitar de favoritos</string>
     <string name="room_gif_failed">No se pudo cargar. Revisa la conexión.</string>
     <string name="room_gif_open">GIF y pegatinas</string>
+    <string name="room_gif_nobody_can_see">Nadie más en esta sala puede ver GIF.</string>
     <string name="room_gif_retry">Reintentar</string>
     <string name="room_gif_search_gifs">Buscar GIF</string>
     <string name="room_gif_search_stickers">Buscar stickers</string>
@@ -837,6 +838,7 @@
     <string name="voice_unavailable_full">El chat de voz está lleno en esta sala.</string>
     <string name="voice_unavailable_blocked">Esta red bloquea el chat de voz.</string>
     <string name="voice_unavailable_numbers">El chat de voz necesita una nueva conexión. Sal de la sala y vuelve a entrar.</string>
+    <string name="voice_unavailable_members">El chat de voz espera. Sin chat de voz en su aplicación: %1$s.</string>
     <string name="voice_port_warning">Esta red cambia el puerto de voz para cada miembro, así que algunos miembros quizá no puedan conectarse.</string>
     <string name="voice_link_connecting">Conectando la voz</string>
     <string name="voice_link_connected">Voz conectada</string>

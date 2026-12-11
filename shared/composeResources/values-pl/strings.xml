@@ -517,6 +517,7 @@
     <string name="room_gif_action_unfavorite">Usuń z ulubionych</string>
     <string name="room_gif_failed">Nie udało się wczytać. Sprawdź połączenie.</string>
     <string name="room_gif_open">GIF-y i naklejki</string>
+    <string name="room_gif_nobody_can_see">Nikt inny w tym pokoju nie widzi GIF-ów.</string>
     <string name="room_gif_retry">Ponów</string>
     <string name="room_gif_search_gifs">Szukaj GIF-ów</string>
     <string name="room_gif_search_stickers">Szukaj naklejek</string>
@@ -846,6 +847,7 @@
     <string name="voice_unavailable_full">Czat głosowy w tym pokoju jest pełny.</string>
     <string name="voice_unavailable_blocked">Ta sieć blokuje czat głosowy.</string>
     <string name="voice_unavailable_numbers">Czat głosowy potrzebuje nowego połączenia. Opuść pokój i dołącz ponownie.</string>
+    <string name="voice_unavailable_members">Czat głosowy czeka. Bez czatu głosowego w aplikacji: %1$s.</string>
     <string name="voice_port_warning">Ta sieć zmienia port głosu dla każdego członka, więc niektórzy członkowie mogą się nie połączyć.</string>
     <string name="voice_link_connecting">Łączenie głosu</string>
     <string name="voice_link_connected">Głos połączony</string>

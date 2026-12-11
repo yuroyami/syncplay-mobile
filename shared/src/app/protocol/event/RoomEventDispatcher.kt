@@ -312,8 +312,9 @@ class RoomEventDispatcher(val viewmodel: RoomViewmodel) : AbstractManager(viewmo
     companion object {
         /**
          * Static feature manifest the client advertises in its `Hello`. The persistentRooms claim
-         * tells a Syncplay server that this client shows the persistent rooms notice itself.
+         * tells a Syncplay server that this client shows the persistent rooms notice itself. The
+         * gifs claim tells the other members that this client shows GIFs. It never sends `uiMode`.
          */
-        val clientFeatures = RoomFeatures(persistentRooms = true)
+        val clientFeatures = RoomFeatures(persistentRooms = true, gifs = true)
     }
 }

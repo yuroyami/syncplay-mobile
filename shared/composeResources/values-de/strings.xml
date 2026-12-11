@@ -504,6 +504,7 @@
     <string name="room_gif_action_unfavorite">Favorit entfernen</string>
     <string name="room_gif_failed">Konnte nicht laden. Verbindung prüfen.</string>
     <string name="room_gif_open">GIFs und Sticker</string>
+    <string name="room_gif_nobody_can_see">Niemand sonst in diesem Raum kann GIFs sehen.</string>
     <string name="room_gif_retry">Erneut versuchen</string>
     <string name="room_gif_search_gifs">GIFs suchen</string>
     <string name="room_gif_search_stickers">Sticker suchen</string>
@@ -833,6 +834,7 @@
     <string name="voice_unavailable_full">Der Sprachchat ist in diesem Raum voll.</string>
     <string name="voice_unavailable_blocked">Dieses Netzwerk blockiert den Sprachchat.</string>
     <string name="voice_unavailable_numbers">Der Sprachchat braucht eine neue Verbindung. Verlasse den Raum und tritt erneut bei.</string>
+    <string name="voice_unavailable_members">Der Sprachchat wartet. Ohne Sprachchat in der App: %1$s.</string>
     <string name="voice_port_warning">Dieses Netzwerk ändert den Sprachport für jedes Mitglied, daher können sich manche Mitglieder vielleicht nicht verbinden.</string>
     <string name="voice_link_connecting">Sprachchat verbindet</string>
     <string name="voice_link_connected">Sprachchat verbunden</string>

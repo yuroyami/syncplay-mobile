@@ -365,6 +365,30 @@ class ServerProtocolFlowTest {
     }
 
     @Test
+    fun `the gifs claim and the uiMode of a member reach the others`(): Unit = runBlocking {
+        val srv = server()
+        val synkplay = TestClient(srv)
+        val pc = TestClient(srv)
+        synkplay.receive(helloFor("sam", "lobby").let { it.copy(data = it.data.copy(features = RoomFeatures(gifs = true))) })
+        synkplay.clearSent()
+        // The features object of Syncplay PC, as its client.py sends it.
+        pc.receiveRaw(
+            """{"Hello":{"username":"pat","room":{"name":"lobby"},"version":"1.2.255","realversion":"1.7.3",""" +
+                """"features":{"sharedPlaylists":true,"chat":true,"uiMode":"GUI","featureList":true,"readiness":true,"managedRooms":true,"persistentRooms":true,"setOthersReadiness":true}}}""",
+        )
+
+        val joined = synkplay.allOf<WireMessage.Set>().firstNotNullOfOrNull { it.data.user?.get("pat")?.event?.features }
+        assertEquals("GUI", joined?.uiMode, "the join event carries uiMode")
+        pc.clearSent()
+        pc.receive(WireMessage.listRequest())
+        val users = assertNotNull(pc.lastOf<WireMessage.ListResponse>()?.rooms?.get("lobby"))
+        assertEquals(true, users["sam"]?.features?.gifs)
+        assertEquals(null, users["sam"]?.features?.uiMode)
+        assertEquals("GUI", users["pat"]?.features?.uiMode)
+        assertEquals(null, users["pat"]?.features?.gifs)
+    }
+
+    @Test
     fun `the server offers the voice relay`(): Unit = runBlocking {
         val srv = server()
         val alice = TestClient(srv)

@@ -5,6 +5,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
@@ -50,7 +51,27 @@ data class RoomFeatures(
      * room, so voice needs no chat lines there.
      */
     val voiceRelay: Boolean = false,
+    /** A client claim: the client shows a GIF or a sticker that a chat line links to. See [canShowGifs]. */
+    val gifs: Boolean? = null,
+    /**
+     * The interface mode of a Syncplay PC client, such as `GUI`. This client never sends it, so it
+     * keeps the value of a PC client only for [canShowGifs] and for the relay of the built-in server.
+     */
+    val uiMode: String? = null,
 )
+
+/**
+ * Whether a member with these [features] shows a GIF that a chat line links to.
+ *
+ * - A client that sends `"gifs": true` shows GIFs.
+ * - Syncplay PC always sends `uiMode` (`getFeatures` in client.py). The official server also adds
+ *   `uiMode` for a PC client that sent no features (`getFeatures` in protocols.py). PC shows a
+ *   GIF link as text.
+ * - No Synkplay release ever sent `uiMode`, and Synkplay shows GIFs since 0.17.0. So a member
+ *   without `uiMode` counts as Synkplay.
+ * - A member without a features object cannot show GIFs.
+ */
+fun canShowGifs(features: RoomFeatures?): Boolean = features != null && (features.gifs == true || features.uiMode == null)
 
 /**
  * Tolerant decoder for inbound `features` values.
@@ -70,8 +91,8 @@ data class RoomFeatures(
  * Encode: always writes the normal object form through the generated serializer, so the
  * outbound wire bytes stay the same as the Python protocol's.
  *
- * Apply it only to fields that decode untrusted inbound JSON ([app.protocol.wire.ListUserData],
- * [app.protocol.wire.SetData], [app.protocol.wire.HelloData], [app.protocol.wire.UserEvent]).
+ * Apply it only to fields that decode untrusted inbound JSON ([app.protocol.wire.SetData] and
+ * [app.protocol.wire.HelloData]). The member rows use [MemberFeaturesSerializer].
  * The class itself stays a plain `@Serializable`, so `RoomFeatures.serializer()` keeps
  * returning the generated serializer that this one delegates to (no recursion).
  */
@@ -94,5 +115,27 @@ internal object LenientRoomFeaturesSerializer : KSerializer<RoomFeatures> {
 
     override fun serialize(encoder: Encoder, value: RoomFeatures) {
         encoder.encodeSerializableValue(RoomFeatures.serializer(), value)
+    }
+}
+
+/**
+ * The tolerant decoder for the `features` of a member in a `List` reply or a join event. It
+ * decodes like [LenientRoomFeaturesSerializer], except that a value that is not an object
+ * decodes to null. So a member without a features object never reads as a member with default
+ * features ([canShowGifs]).
+ */
+internal object MemberFeaturesSerializer : KSerializer<RoomFeatures?> {
+    override val descriptor: SerialDescriptor = RoomFeatures.serializer().nullable.descriptor
+
+    override fun deserialize(decoder: Decoder): RoomFeatures? {
+        if (decoder !is JsonDecoder) {
+            throw SerializationException("MemberFeaturesSerializer requires a JSON decoder")
+        }
+        val element = decoder.decodeJsonElement()
+        return if (element is JsonObject) decoder.json.decodeFromJsonElement(RoomFeatures.serializer(), element) else null
+    }
+
+    override fun serialize(encoder: Encoder, value: RoomFeatures?) {
+        if (value == null) encoder.encodeNull() else encoder.encodeSerializableValue(RoomFeatures.serializer(), value)
     }
 }

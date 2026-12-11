@@ -19,6 +19,7 @@ import app.protocol.sync.withIgnoringOnTheFly
 import app.protocol.Session
 import app.protocol.WireMessage
 import app.protocol.WireMessageHandler
+import app.protocol.models.RoomFeatures
 import app.protocol.models.TlsState
 import app.protocol.models.User
 import app.protocol.wire.ControllerAuthData
@@ -75,6 +76,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
             session.currentUsername,
             chat = data.features.supportsChat || relay,
             maxChatLength = if (relay) RELAY_LINE_LIMIT else data.features.maxChatMessageLength,
+            relay = relay,
         )
 
         /* Before the connect line, in Syncplay PC's order (`handleHello`). This client claims
@@ -330,6 +332,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
                 },
                 isController = userData.controller,
                 position = userData.position,
+                features = userData.features,
             )
             newList.add(user)
         }
@@ -437,7 +440,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
                     }
                 }
                 event.joined != null && inOurRoom -> {
-                    if (updated.none { it.name == userName } && updated.addNewUser(userName)) {
+                    if (updated.none { it.name == userName } && updated.addNewUser(userName, event.features)) {
                         changed = true
                     }
                     callback.onSomeoneJoined(userName)
@@ -457,10 +460,12 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
                 updated.removeAt(idx)
                 changed = true
                 callback.onSomeoneSwitchedAway(userName, eventRoom)
-            } else if (inOurRoom && idx < 0 && updated.addNewUser(userName)) {
-                // The user moved into the current room.
+            } else if (inOurRoom && idx < 0 && updated.addNewUser(userName, features = null)) {
+                // The user moved into the current room. A room switch carries no features, so the
+                // List reply brings them.
                 changed = true
                 callback.onSomeoneJoined(userName)
+                network.sendAsync(WireMessage.listRequest())
             } else if (!inOurRoom && idx < 0 && userData.file == null) {
                 // A move between two rooms that are not ours. A file change in another room also
                 // names the room, but it carries the file, so it does not count as a move.
@@ -490,7 +495,12 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
             }
         }
 
-        if (changed) session.userList.emit(updated)
+        if (changed) {
+            session.userList.emit(updated)
+            // Voice learns a join or a leave at once, so its rule for members without voice holds
+            // before the next List reply.
+            viewmodel.voice?.controller?.onMembers(updated.associate { it.name to it.features?.voice })
+        }
     }
 
     /**
@@ -577,7 +587,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
      * A hostile server that streams joins must not grow the roster without end. Both paths that
      * add a user (a join event and a room switch) go through this cap.
      */
-    private fun MutableList<User>.addNewUser(name: String): Boolean {
+    private fun MutableList<User>.addNewUser(name: String, features: RoomFeatures?): Boolean {
         if (size >= Session.MAX_USERS) return false
         add(
             User(
@@ -586,6 +596,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
                 readiness = false,
                 file = null,
                 isController = false,
+                features = features,
             )
         )
         return true

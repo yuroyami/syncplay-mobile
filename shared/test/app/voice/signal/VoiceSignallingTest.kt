@@ -69,11 +69,144 @@ class VoiceSignallingTest {
     @Test
     fun voiceOnSendsARequestOnlyWhenAnotherMemberCanDoVoice() {
         val s = signalling()
-        s.ready("bob" to null)
+        s.ready()
         s.voiceOn(listOf(v4))
         assertEquals(emptyList(), out.lines)
-        s.ready("bob" to null, "carol" to entry(3))
+        s.ready("carol" to entry(3))
         assertEquals(listOf(line(true, 1, 1, false, v4)), out.lines)
+    }
+
+    // ---- A member without voice stops every control line on a server without relay ----
+
+    @Test
+    fun aMemberWithoutVoiceStopsTheRequest() {
+        val s = signalling()
+        s.ready("bob" to entry(2), "pat" to null)
+        s.voiceOn(listOf(v4))
+        assertEquals(emptyList(), out.lines)
+        assertEquals(listOf("pat"), s.waitingFor)
+    }
+
+    @Test
+    fun aMemberWithoutVoiceStopsTheAnswerButTheRequestIsStillStored() {
+        val s = signalling()
+        s.ready("bob" to entry(2), "pat" to null)
+        s.voiceOn(listOf(v4))
+        assertTrue(s.onChat("bob", line(true, 1, 1, false, v6)), "the line is still hidden")
+        assertEquals(listOf(v6), out.peers["bob"]?.candidates)
+        assertEquals(emptyList(), out.lines)
+    }
+
+    @Test
+    fun aMemberWithoutVoiceStopsTheRetries() {
+        val s = signalling()
+        s.ready("bob" to entry(2))
+        s.voiceOn(listOf(v4))
+        assertEquals(1, out.lines.size)
+        s.onMembers(mapOf("me" to s.ownEntry, "bob" to entry(2), "pat" to null))
+        now = 3_000; s.tick()
+        now = 6_000; s.tick()
+        now = 9_000; s.tick()
+        assertEquals(1, out.lines.size)
+        assertNull(s.problem, "a held back retry is not a lost line")
+        assertEquals(listOf("pat"), s.waitingFor)
+    }
+
+    @Test
+    fun aMemberWithoutVoiceStopsTheFollowUpAndANewDescriptor() {
+        val s = signalling()
+        s.ready("bob" to entry(2))
+        s.chatLimit = 45
+        s.voiceOn(listOf(v4, v6))
+        s.onChat("me", out.lines.last())
+        s.onMembers(mapOf("me" to s.ownEntry, "bob" to entry(2), "pat" to null))
+        s.noPathYet()
+        s.updateCandidates(listOf(v4.copy(port = 1234)))
+        assertEquals(1, out.lines.size)
+    }
+
+    @Test
+    fun aMemberWithoutVoiceStopsTheGroupAnswer() {
+        val s = signalling(name = "bob", maxUsers = 5)
+        s.ready("anna" to entry(2), "carol" to entry(3))
+        s.voiceOn(listOf(v4))
+        s.onChat("bob", out.lines.last())
+        s.onChat("anna", line(false, 1, 1, false, v6))
+        s.onChat("carol", line(false, 1, 1, false, v6))
+        s.ready("anna" to entry(2), "carol" to entry(3), "dave" to entry(4), "pat" to null)
+        s.onChat("dave", line(true, 1, 1, false, v6))
+        now = 5_000; s.tick()
+        assertEquals(1, out.lines.size, "bob's answer to dave waits")
+        s.ready("anna" to entry(2), "carol" to entry(3), "dave" to entry(4))
+        assertEquals(line(true, 1, 2, false, v4), out.lines.last(), "the descriptor goes once pat leaves")
+    }
+
+    @Test
+    fun aMemberWithoutVoiceStopsTheFullAnswer() {
+        val s = signalling(name = "anna")
+        s.ready("bob" to entry(2), "carol" to entry(3))
+        s.voiceOn(listOf(v4))
+        s.onChat("anna", out.lines.last())
+        s.onChat("bob", line(true, 1, 1, false, v6))
+        val before = out.lines.size
+        s.onMembers(mapOf("anna" to s.ownEntry, "bob" to entry(2), "carol" to entry(3), "pat" to null))
+        s.onChat("carol", line(true, 1, 1, false, v6))
+        assertEquals(before, out.lines.size)
+        assertEquals(emptyList(), s.waitingFor, "a full answer is not a line that the own voice needs")
+    }
+
+    @Test
+    fun aLinkThatIsUpStaysUpWhenAMemberWithoutVoiceJoins() {
+        val s = signalling()
+        s.ready("bob" to entry(2))
+        s.voiceOn(listOf(v4))
+        s.onChat("me", out.lines.last())
+        s.onChat("bob", line(false, 1, 1, false, v6))
+        s.onMembers(mapOf("me" to s.ownEntry, "bob" to entry(2), "pat" to null))
+        now = 60_000; s.tick()
+        assertEquals(listOf(v6), out.peers["bob"]?.candidates)
+        assertEquals(emptyList(), out.gone)
+        assertEquals(emptyList(), s.waitingFor, "nothing waits while the link works")
+    }
+
+    @Test
+    fun theDescriptorGoesWhenTheLastMemberWithoutVoiceLeaves() {
+        val s = signalling()
+        s.ready("bob" to entry(2), "pat" to null, "quinn" to null)
+        s.voiceOn(listOf(v4))
+        s.onChat("bob", line(true, 1, 1, false, v6))
+        s.ready("bob" to entry(2), "quinn" to null)
+        assertEquals(emptyList(), out.lines)
+        assertEquals(listOf("quinn"), s.waitingFor)
+        s.onMembers(mapOf("me" to s.ownEntry, "bob" to entry(2)))
+        assertEquals(listOf(line(true, 1, 2, false, v4)), out.lines, "a request with the next sequence number")
+        assertEquals(emptyList(), s.waitingFor)
+        assertTrue(s.onChat("me", out.lines.last()))
+        now = 10_000; s.tick()
+        assertEquals(1, out.lines.size, "the echo ends the retries as before")
+    }
+
+    @Test
+    fun aloneWithAMemberWithoutVoiceNothingWaits() {
+        val s = signalling()
+        s.ready("pat" to null)
+        s.voiceOn(listOf(v4))
+        assertEquals(emptyList(), out.lines)
+        assertEquals(emptyList(), s.waitingFor)
+        s.ready()
+        assertEquals(emptyList(), out.lines, "still alone, so nothing to send")
+        s.ready("bob" to entry(2))
+        assertEquals(listOf(line(true, 1, 1, false, v4)), out.lines)
+    }
+
+    @Test
+    fun aRelayServerHasNoLimit() {
+        val s = signalling()
+        s.relay = true
+        s.ready("bob" to entry(2), "pat" to null)
+        s.voiceOn(listOf(v4))
+        assertEquals(listOf(line(true, 1, 1, false, v4)), out.lines)
+        assertEquals(emptyList(), s.waitingFor)
     }
 
     @Test

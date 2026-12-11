@@ -496,6 +496,7 @@
     <string name="room_gif_action_unfavorite">取消收藏</string>
     <string name="room_gif_failed">加载失败，请检查网络。</string>
     <string name="room_gif_open">GIF 和贴纸</string>
+    <string name="room_gif_nobody_can_see">此房间里没有其他人能看到 GIF。</string>
     <string name="room_gif_retry">重试</string>
     <string name="room_gif_search_gifs">搜索 GIF</string>
     <string name="room_gif_search_stickers">搜索贴纸</string>
@@ -825,6 +826,7 @@
     <string name="voice_unavailable_full">本房间的语音聊天已满。</string>
     <string name="voice_unavailable_blocked">此网络阻止了语音聊天。</string>
     <string name="voice_unavailable_numbers">语音聊天需要新的连接。请离开房间后重新加入。</string>
+    <string name="voice_unavailable_members">语音聊天正在等待。以下成员的应用没有语音聊天：%1$s。</string>
     <string name="voice_port_warning">此网络会为每个成员更换语音端口，因此部分成员可能无法连接。</string>
     <string name="voice_link_connecting">语音连接中</string>
     <string name="voice_link_connected">语音已连接</string>

@@ -62,6 +62,9 @@ enum class VoiceUnavailable {
     Full,
     NetworkBlocked,
     NumbersUsedUp,
+
+    /** A member without voice holds back a needed control line. [VoiceController.waitingFor] names the members. */
+    MembersWithoutVoice,
 }
 
 /** One voice link, for the voice details. [lostPercent] is what the member last reported about the own sound. */
@@ -99,6 +102,11 @@ class VoiceController(
 
     private val unavailableNow = MutableStateFlow<VoiceUnavailable?>(null)
     val unavailable: StateFlow<VoiceUnavailable?> = unavailableNow
+
+    private val waitingForNow = MutableStateFlow<List<String>>(emptyList())
+
+    /** The members without voice behind [VoiceUnavailable.MembersWithoutVoice]. Empty otherwise. */
+    val waitingFor: StateFlow<List<String>> = waitingForNow
 
     private val membersNow = MutableStateFlow<Map<String, MemberVoice>>(emptyMap())
     val members: StateFlow<Map<String, MemberVoice>> = membersNow
@@ -157,8 +165,11 @@ class VoiceController(
         return VoiceEntry(pair.publicKey).encode()
     }
 
-    /** The server's answer to `Hello`: its own user name, whether chat is on, and the chat limit. */
-    fun onLoggedIn(userName: String, chat: Boolean, maxChatLength: Int) {
+    /**
+     * The server's answer to `Hello`: its own user name, whether chat is on, the chat limit, and
+     * whether the server relays voice apart from the chat.
+     */
+    fun onLoggedIn(userName: String, chat: Boolean, maxChatLength: Int, relay: Boolean = false) {
         val pair = keys ?: return
         ownName = userName
         chatOn = chat
@@ -166,6 +177,7 @@ class VoiceController(
         synchronized(signalLock) {
             signalling = VoiceSignalling(userName, VoiceEntry(pair.publicKey).encode(), signallingOutput, clock, MAX_VOICE_USERS).also {
                 it.chatLimit = maxChatLength
+                it.relay = relay
             }
         }
         if (modeNow.value != VoiceMode.Off) startVoice()
@@ -176,6 +188,12 @@ class VoiceController(
         synchronized(signalLock) { signalling?.onList(rows) } ?: return
         refreshUnavailable()
         publishMembers()
+    }
+
+    /** A join or a leave between two `List` replies: each member of the room and its voice entry. */
+    fun onMembers(rows: Map<String, String?>) {
+        synchronized(signalLock) { signalling?.onMembers(rows) } ?: return
+        refreshUnavailable()
     }
 
     /** True when [text] is a control line, which the chat hides. */
@@ -506,10 +524,13 @@ class VoiceController(
 
     private fun refreshUnavailable() {
         val s = signalling
+        val waiting = if (modeNow.value == VoiceMode.Off) emptyList() else s?.waitingFor.orEmpty()
+        waitingForNow.value = waiting
         unavailableNow.value = when {
             modeNow.value == VoiceMode.Off -> null
             !chatOn -> VoiceUnavailable.ChatOff
             s?.entryStatus == EntryStatus.Dropped -> VoiceUnavailable.HostTooOld
+            waiting.isNotEmpty() -> VoiceUnavailable.MembersWithoutVoice
             s?.problem == VoiceProblem.ControlLineLost -> VoiceUnavailable.ControlLineLost
             s?.problem == VoiceProblem.Full -> VoiceUnavailable.Full
             s?.problem == VoiceProblem.NoCandidates -> VoiceUnavailable.NetworkBlocked

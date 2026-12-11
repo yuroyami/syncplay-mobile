@@ -510,6 +510,16 @@ the playlist) and `List` (the user list).
   resolves against the new list.
 - The roster (the list of people in the room) models only the current room. Joins to other rooms
   become notices.
+- Never send `uiMode` in the features of `Hello`. Syncplay PC always sends it, and the official
+  server adds it for a PC client that sent no features. `canShowGifs` reads a member with `uiMode`
+  and without `gifs` as Syncplay PC, which cannot show GIFs.
+- A new feature that writes something into chat for other clients needs a claim in the features
+  of `Hello` and a check of the other members before it writes. Syncplay PC shows every chat line
+  as text. `gifs` and the voice entry are the two such claims today.
+- On a server without the voice relay, a client writes a control line only when every other member
+  of its room has a voice entry (`VoiceSignalling`). A link that is up stays up. Keep the join and
+  leave path (`VoiceController.onMembers`) as well as the `List` reply, or a member without voice
+  can see a line before the next `List` reply.
 
 ### Interface
 
@@ -727,10 +737,15 @@ Chat:
 - A GIF in a chat line has the height of a GIF tile, and its width follows its own aspect ratio
   (`ChatMedia`). Until its size is known, the box is 4:3. A very thin GIF stays at least half as
   wide as it is tall. A refused or failed image shows a broken-image glyph, never an empty box.
-- Chat sends the hd file of a Klipy GIF, else the md file, else the sm file: the first one under
-  `AnimatedImageBudget.MAX_FILE_BYTES` (`KlipyUtils.chatFile`). Every receiver refuses a larger
-  file. A favourite matches by its link and by its Klipy id (`isSameAs`), because an older
-  favourite keeps the link that it had then.
+- Chat sends the link that the GIF tile shows: the sm file of a Klipy GIF, else the md file, else
+  the hd file (`KlipyUtils.panelFile`). Chat draws a GIF at the height of a tile, so a larger file
+  only costs data. The image cache key is the link, so the sent line reuses the image of the tile.
+  Keep the limits of `AnimatedImageBudget`, because older versions and other senders still send
+  large files.
+- A favourite matches by its link and by its Klipy id (`isSameAs`). A favourite saved by an older
+  version also holds the larger file in `KlipyMedia.fullUrl`, so keep that field readable.
+- The GIF key is off only when the room has other members and none of them can show GIFs
+  (`gifsBlocked`). Guard the send path as well as the key.
 - Keep `expectSuccess = true` on the animated image client, and leave `coerceInputValues` off. Then
   a refused request never decodes as an empty result.
 

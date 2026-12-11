@@ -4,11 +4,13 @@ Written for people who use the app. The full engineering history is in the commi
 
 ## 0.28.0
 
-- Voice chat, which is experimental: up to five people in a room can now talk to each other while they watch. Only Synkplay 0.28.0 and later can join voice chat, so Syncplay PC users cannot. On most servers, Syncplay PC users in the room see short setup lines in chat when someone turns on voice. While voice chat is on, the room stays connected when you leave the app or lock the phone.
+- Voice chat, which is experimental: up to five people in a room can now talk to each other while they watch. Only Synkplay 0.28.0 and later can join voice chat, so Syncplay PC users cannot. Voice chat needs every person in the room on Synkplay 0.28.0 or later, except on a server that a Synkplay user hosts with Host mine. While voice chat is on, the room stays connected when you leave the app or lock the phone.
 - Chat messages no longer show their time at the end of the line. Tap a message to see its time, and tap it again to hide it. A long press still copies the message.
 - GIFs in chat now keep their own shape instead of a square. They all have the same height.
 - A GIF without its own loop setting now loops, as in other chat apps. Before, it played once and stopped.
-- Large GIFs no longer show as an empty box in chat. The app now sends a smaller file when a GIF is too large to load, and a GIF that cannot load shows a broken-image mark.
+- The GIFs that you send are now the small files that the GIF panel shows. They load faster, use less data, and your own GIF appears in chat at once.
+- A GIF that cannot load, such as a very large one, now shows a broken-image mark. Before, it showed as an empty box.
+- The GIF key is now off when everyone else in the room uses Syncplay PC, which cannot show GIFs. A tap on the key tells you why.
 - When you leave a room and join it again before you close the app, the room opens with the card or panel that you left open, such as the room settings, at the same scroll position. After the app closes, or in any other room, the room opens with the user info card.
 - The user info card now slides in when you enter a room. Before, it appeared at once with no movement.
 - While you type a chat message, the message field now grows up to the tabs at the top right, so a long message stays in view. The room status above the chat moves out of the way until you stop typing.

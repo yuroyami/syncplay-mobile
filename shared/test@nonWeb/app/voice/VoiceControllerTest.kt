@@ -155,6 +155,50 @@ class VoiceControllerTest {
         assertFalse(bobLine(), "voice off ends the session, so a line still in the queue must not go out")
     }
 
+    /** A join or a leave that every client learns at once, before the next `List` reply. */
+    private fun Room.joinOrLeave() = members.values.forEach { it.onMembers(entries.toMap()) }
+
+    @Test
+    fun aMemberWithoutVoiceStopsEveryLineUntilItLeaves() = runTest {
+        val alice = client("alice", 1)
+        val bob = client("bob", 2)
+        room.entries["pat"] = null
+        room.list()
+        alice.setMode(VoiceMode.Hear)
+        bob.setMode(VoiceMode.Hear)
+        advanceTimeBy(15_000); runCurrent()
+        assertEquals(emptyList(), room.chat, "no control line reaches the chat of pat")
+        assertEquals(VoiceUnavailable.MembersWithoutVoice, alice.unavailable.value)
+        assertEquals(listOf("pat"), alice.waitingFor.value)
+
+        room.entries.remove("pat")
+        room.joinOrLeave()
+        advanceTimeBy(2_000); runCurrent()
+        assertEquals(LinkState.Connected, alice.members.value["bob"]?.link)
+        assertEquals(LinkState.Connected, bob.members.value["alice"]?.link)
+        assertNull(alice.unavailable.value)
+        assertEquals(emptyList(), alice.waitingFor.value)
+    }
+
+    @Test
+    fun aLinkThatIsUpStaysUpWhenAMemberWithoutVoiceJoins() = runTest {
+        val alice = client("alice", 1)
+        val bob = client("bob", 2)
+        room.list()
+        alice.setMode(VoiceMode.Hear)
+        bob.setMode(VoiceMode.Hear)
+        advanceTimeBy(2_000); runCurrent()
+        val lines = room.chat.size
+
+        room.entries["pat"] = null
+        room.joinOrLeave()
+        room.list()
+        advanceTimeBy(30_000); runCurrent()
+        assertEquals(LinkState.Connected, alice.members.value["bob"]?.link)
+        assertEquals(lines, room.chat.size, "no new line while pat is in the room")
+        assertNull(alice.unavailable.value, "voice works fully, so nothing waits")
+    }
+
     @Test
     fun aLostControlLineIsSentAgain() = runTest {
         val alice = client("alice", 1)

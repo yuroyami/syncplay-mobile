@@ -523,6 +523,7 @@
     <string name="room_gif_action_unfavorite">Retirer des favoris</string>
     <string name="room_gif_failed">Chargement impossible. Vérifiez la connexion.</string>
     <string name="room_gif_open">GIF et stickers</string>
+    <string name="room_gif_nobody_can_see">Personne d'autre dans cette salle ne peut voir les GIF.</string>
     <string name="room_gif_retry">Réessayer</string>
     <string name="room_gif_search_gifs">Rechercher des GIF</string>
     <string name="room_gif_search_stickers">Rechercher des autocollants</string>
@@ -852,6 +853,7 @@
     <string name="voice_unavailable_full">Le chat vocal est complet dans cette salle.</string>
     <string name="voice_unavailable_blocked">Ce réseau bloque le chat vocal.</string>
     <string name="voice_unavailable_numbers">Le chat vocal a besoin d'une nouvelle connexion. Quittez la salle, puis rejoignez-la de nouveau.</string>
+    <string name="voice_unavailable_members">Le chat vocal attend. Sans chat vocal dans leur application : %1$s.</string>
     <string name="voice_port_warning">Ce réseau change le port vocal pour chaque membre, donc certains membres risquent de ne pas se connecter.</string>
     <string name="voice_link_connecting">Connexion vocale en cours</string>
     <string name="voice_link_connected">Vocal connecté</string>

@@ -1,6 +1,6 @@
 package app.protocol.wire
 
-import app.protocol.models.LenientRoomFeaturesSerializer
+import app.protocol.models.MemberFeaturesSerializer
 import app.protocol.models.RoomFeatures
 import kotlinx.serialization.Serializable
 
@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * @property isReady Whether the user is marked as ready (null if readiness is disabled).
  * @property file File metadata if the user has a file loaded.
  * @property controller Whether the user has controller privileges in a managed room.
- * @property features Feature flags reported by that user.
+ * @property features Feature flags reported by that user. Null when the server sends no features object.
  */
 @Serializable
 data class ListUserData(
@@ -21,6 +21,6 @@ data class ListUserData(
     val isReady: Boolean? = null,
     val file: FileData? = null,
     val controller: Boolean = false,
-    @Serializable(with = LenientRoomFeaturesSerializer::class)
+    @Serializable(with = MemberFeaturesSerializer::class)
     val features: RoomFeatures? = null
 )

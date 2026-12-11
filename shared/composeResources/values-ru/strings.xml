@@ -508,6 +508,7 @@
     <string name="room_gif_action_unfavorite">Убрать из избранного</string>
     <string name="room_gif_failed">Не удалось загрузить. Проверьте соединение.</string>
     <string name="room_gif_open">GIF и стикеры</string>
+    <string name="room_gif_nobody_can_see">Никто другой в этой комнате не видит GIF.</string>
     <string name="room_gif_retry">Повторить</string>
     <string name="room_gif_search_gifs">Поиск GIF</string>
     <string name="room_gif_search_stickers">Поиск стикеров</string>
@@ -837,6 +838,7 @@
     <string name="voice_unavailable_full">Голосовой чат в этой комнате заполнен.</string>
     <string name="voice_unavailable_blocked">Эта сеть блокирует голосовой чат.</string>
     <string name="voice_unavailable_numbers">Голосовому чату нужно новое подключение. Выйдите из комнаты и войдите снова.</string>
+    <string name="voice_unavailable_members">Голосовой чат ждёт. Без голосового чата в приложении: %1$s.</string>
     <string name="voice_port_warning">Эта сеть меняет голосовой порт для каждого участника, поэтому некоторые участники могут не подключиться.</string>
     <string name="voice_link_connecting">Голос подключается</string>
     <string name="voice_link_connected">Голос подключён</string>

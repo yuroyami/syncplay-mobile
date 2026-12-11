@@ -1,5 +1,6 @@
 package app.protocol
 
+import app.protocol.event.RoomEventDispatcher
 import app.protocol.models.RoomFeatures
 import app.protocol.wire.FileData
 import app.protocol.wire.HelloData
@@ -14,10 +15,13 @@ import app.protocol.wire.UserSetData
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -59,6 +63,14 @@ class WireMessageTest {
         assertContainsKey(json, "Hello")
         assertContainsKey(json, "username")
         assertContainsKey(json, "room")
+    }
+
+    @Test
+    fun `the client Hello claims gifs and never sends uiMode`() {
+        val msg = WireMessage.Hello(HelloData(username = "alice", room = Room(name = "lobby"), features = RoomEventDispatcher.clientFeatures))
+        val features = syncplayJson.parseToJsonElement(msg.toJson()).jsonObject.getValue("Hello").jsonObject.getValue("features").jsonObject
+        assertEquals(JsonPrimitive(true), features["gifs"])
+        assertFalse("uiMode" in features, "a Synkplay client never sends uiMode: $features")
     }
 
     @Test
@@ -448,18 +460,17 @@ class WireMessageTest {
 
     /**
      * Some servers send a user's `features` as an empty array `[]` instead of an object
-     * (issue #152). The line, including a bare-number `size`, must still decode, and
-     * `features` falls back to defaults instead of aborting the whole List decode.
+     * (issue #152). The line, including a bare-number `size`, must still decode. A member row
+     * then has no features object, so `features` is null instead of aborting the whole List decode.
      */
     @Test
-    fun `List user with features as empty array decodes to defaults`() {
+    fun `List user with features as empty array decodes without features`() {
         val json = """{"List":{"myroom":{"alice":{"position":0,"file":{"name":"x.mkv","duration":1420.024064,"size":401358678},"controller":false,"isReady":false,"features":[]}}}}"""
         val decoded = syncplayJson.decodeFromString(WireMessageDeserializer, json)
         assertTrue(decoded is WireMessage.ListResponse, "Got ${decoded::class.simpleName}")
         val user = decoded.rooms["myroom"]?.get("alice")
         assertNotNull(user, "alice should be present despite features:[]")
-        assertNotNull(user.features, "features:[] should fall back to defaults, not null")
-        assertEquals(true, user.features.supportsChat)
+        assertNull(user.features, "features:[] is no features object")
         // A bare-number `size` becomes its string form (FileSizeSerializer).
         assertEquals("401358678", user.file?.size)
     }
@@ -488,15 +499,16 @@ class WireMessageTest {
 
         val arrayShape = """{"Set":{"user":{"frank":{"event":{"joined":true,"features":[]}}}}}"""
         val tolerant = syncplayJson.decodeFromString(WireMessageDeserializer, arrayShape) as WireMessage.Set
-        assertNotNull(tolerant.data.user?.get("frank")?.event?.features)
+        val frank = assertNotNull(tolerant.data.user?.get("frank")?.event, "the join survives features:[]")
+        assertNull(frank.features, "features:[] is no features object")
     }
 
     @Test
     fun `List user with unknown future feature keys is tolerated`() {
-        // PC clients send uiMode and setOthersReadiness, which the model does not declare.
-        val json = """{"List":{"r":{"carol":{"position":0,"features":{"chat":true,"uiMode":"GUI","setOthersReadiness":true}}}}}"""
+        // PC clients send uiMode and setOthersReadiness. A future key must not break the line.
+        val json = """{"List":{"r":{"carol":{"position":0,"features":{"chat":true,"uiMode":"GUI","setOthersReadiness":true,"later":1}}}}}"""
         val decoded = syncplayJson.decodeFromString(WireMessageDeserializer, json) as WireMessage.ListResponse
-        assertNotNull(decoded.rooms["r"]?.get("carol")?.features)
+        assertEquals("GUI", decoded.rooms["r"]?.get("carol")?.features?.uiMode, "uiMode of a PC client survives the decode")
     }
 
     @Test

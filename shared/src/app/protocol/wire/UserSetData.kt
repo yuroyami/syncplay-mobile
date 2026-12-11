@@ -1,6 +1,6 @@
 package app.protocol.wire
 
-import app.protocol.models.LenientRoomFeaturesSerializer
+import app.protocol.models.MemberFeaturesSerializer
 import app.protocol.models.RoomFeatures
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -29,6 +29,6 @@ data class UserEvent(
     val joined: JsonElement? = null,
     val left: JsonElement? = null,
     val version: String? = null,
-    @Serializable(with = LenientRoomFeaturesSerializer::class)
+    @Serializable(with = MemberFeaturesSerializer::class)
     val features: RoomFeatures? = null
 )

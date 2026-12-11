@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -82,6 +83,7 @@ import app.preferences.Preferences.MSG_OUTLINE_THICKNESS
 import app.preferences.Preferences.MSG_SHADOW_ACTIVATE
 import app.preferences.watchPref
 import app.room.RoomViewmodel
+import app.protocol.models.gifsBlocked
 import app.theme.Radius
 import app.room.SlashCommand
 import app.room.parseSlashCommand
@@ -254,9 +256,27 @@ fun RoomChatInput(modifier: Modifier) {
 
 /** Sends a GIF or a sticker from the drawer, then empties the search and closes the drawer. */
 private fun RoomViewmodel.sendChatMedia(url: String) {
+    if (gifsBlockedNow) {
+        gifKey()
+        return
+    }
     dispatcher.sendMessage(url)
     uiState.msg.value = ""
     uiState.gifPanelVisible.value = false
+}
+
+/** True when nobody else in the room can see GIFs. Solo mode has no room, so it never blocks. */
+private val RoomViewmodel.gifsBlockedNow: Boolean
+    get() = !isSoloMode && gifsBlocked(session.userList.value, session.currentUsername)
+
+/** The GIF key: it opens or closes the GIF drawer. While nobody else can see GIFs, it closes the drawer and says why. */
+private fun RoomViewmodel.gifKey() {
+    if (gifsBlockedNow) {
+        uiState.toggleGifPanel(false)
+        dispatchWarning { Localization.strings.roomGifNobodyCanSee }
+        return
+    }
+    uiState.toggleGifPanel()
 }
 
 /**
@@ -279,6 +299,13 @@ fun ChatComposer(
     val canSendWithKeyboard by MSG_BOX_ACTION.watchPref()
     val hasText = msg.isNotBlank()
     val keyboardSends = canSendWithKeyboard && !gifPanelVisible
+    val users by viewmodel.session.userList.collectAsState()
+    val gifsOff = !viewmodel.isSoloMode && gifsBlocked(users, viewmodel.session.currentUsername)
+
+    // The drawer closes when the last member who can see GIFs leaves.
+    LaunchedEffect(gifsOff, gifPanelVisible) {
+        if (gifsOff && gifPanelVisible) viewmodel.uiState.toggleGifPanel(false)
+    }
 
     // The input must not stay focused behind an invisible overlay with the keyboard up.
     LaunchedEffect(isHUDVisible) {
@@ -312,7 +339,7 @@ fun ChatComposer(
     }
 
     if (bar) {
-        ComposerBar(viewmodel, modifier, gifPanelVisible, keyboardSends, onSend = ::send)
+        ComposerBar(viewmodel, modifier, gifPanelVisible, gifsOff, keyboardSends, onSend = ::send)
         return
     }
 
@@ -322,8 +349,8 @@ fun ChatComposer(
         GlyphButton(
             icon = Icons.Outlined.GifBox,
             name = strings.roomGifOpen,
-            tint = if (gifPanelVisible) p.accent else p.inkDim,
-        ) { viewmodel.uiState.toggleGifPanel() }
+            tint = gifKeyTint(gifsOff, gifPanelVisible),
+        ) { viewmodel.gifKey() }
         Field(
             value = msg,
             onValueChange = { viewmodel.uiState.msg.value = it },
@@ -363,6 +390,7 @@ private fun ComposerBar(
     viewmodel: RoomViewmodel,
     modifier: Modifier,
     gifPanelVisible: Boolean,
+    gifsOff: Boolean,
     keyboardSends: Boolean,
     onSend: () -> Unit,
 ) {
@@ -386,8 +414,8 @@ private fun ComposerBar(
         GlyphButton(
             icon = Icons.Outlined.GifBox,
             name = strings.roomGifOpen,
-            tint = if (gifPanelVisible) p.accent else p.inkDim,
-        ) { ui.toggleGifPanel() }
+            tint = gifKeyTint(gifsOff, gifPanelVisible),
+        ) { viewmodel.gifKey() }
         val search = if (gifType == KlipyMediaType.STICKER.name) strings.roomGifSearchStickers else strings.roomGifSearchGifs
         Field(
             value = msg,
@@ -421,6 +449,17 @@ private fun ComposerBar(
             focusManager.clearFocus()
             onSend()
         }
+    }
+}
+
+/** The GIF key keeps its place while nobody else can see GIFs, in the disabled colour, so a tap can still say why. */
+@Composable
+private fun gifKeyTint(gifsOff: Boolean, gifPanelVisible: Boolean): Color {
+    val p = palette
+    return when {
+        gifsOff -> p.disabled
+        gifPanelVisible -> p.accent
+        else -> p.inkDim
     }
 }
 

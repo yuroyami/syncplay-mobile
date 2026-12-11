@@ -92,8 +92,10 @@ These limits are real and open.
   Syncplay server, and the app has no step to compare keys with the other person. A hostile server
   can swap the keys and listen to voice chat.
 - **Voice chat shows your IP addresses to the room.** While your voice is on, the app sends chat
-  lines with your addresses and ports, and everyone in the room can read them. Syncplay for PC
-  shows them as chat.
+  lines with your addresses and ports. The server and every member of the room receive them. The
+  app sends them only while every other member's app says that it has voice chat, so Syncplay for
+  PC users do not get them. The claim of an app is not checked, and a member who joins at the moment
+  a line goes out can still get that line.
 - **Saved passwords are stored as plain text.** When the app remembers your join details, it keeps
   the server password and a controlled room's operator password in ordinary preferences. A
   home-screen shortcut carries the server password as well, and on iOS also the operator password.

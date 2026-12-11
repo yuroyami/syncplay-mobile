@@ -506,6 +506,7 @@
     <string name="room_gif_action_unfavorite">أزل من المفضلة</string>
     <string name="room_gif_failed">تعذّر التحميل. تحقق من الاتصال.</string>
     <string name="room_gif_open">صور GIF وملصقات</string>
+    <string name="room_gif_nobody_can_see">لا أحد غيرك في هذه الغرفة يمكنه رؤية صور GIF.</string>
     <string name="room_gif_retry">أعد المحاولة</string>
     <string name="room_gif_search_gifs">ابحث عن صور GIF</string>
     <string name="room_gif_search_stickers">ابحث عن ملصقات</string>
@@ -835,6 +836,7 @@
     <string name="voice_unavailable_full">الدردشة الصوتية ممتلئة في هذه الغرفة.</string>
     <string name="voice_unavailable_blocked">تحظر هذه الشبكة الدردشة الصوتية.</string>
     <string name="voice_unavailable_numbers">تحتاج الدردشة الصوتية إلى اتصال جديد. غادر الغرفة ثم انضم مرة أخرى.</string>
+    <string name="voice_unavailable_members">الدردشة الصوتية تنتظر. لا توجد دردشة صوتية في تطبيق: %1$s.</string>
     <string name="voice_port_warning">تغيّر هذه الشبكة منفذ الصوت لكل عضو، لذا قد لا يتمكن بعض الأعضاء من الاتصال.</string>
     <string name="voice_link_connecting">جارٍ الاتصال الصوتي</string>
     <string name="voice_link_connected">الاتصال الصوتي قائم</string>

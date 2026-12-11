@@ -58,6 +58,9 @@ interface SignallingOutput {
  * answers, winners and room switches. It holds no socket and no timer of its own. The owner calls
  * [tick] about every 250 ms and feeds it every `List` reply and every chat line.
  *
+ * On a server without [relay], a member without a voice entry stops every control line. A link
+ * that is up stays up. When the last such member leaves, the client sends its descriptor again.
+ *
  * [maxVoiceUsers] is 2 for a pair and up to 5 for a group.
  */
 class VoiceSignalling(
@@ -75,6 +78,12 @@ class VoiceSignalling(
 
     /** The chat limit of the server (`maxChatMessageLength`). */
     var chatLimit = 150
+
+    /** The server relays control lines to the voice members only, so a member without voice never sees one. */
+    var relay = false
+
+    /** The members without a voice entry that hold back an own control line, in name order. Empty when nothing waits. */
+    val waitingFor: List<String> get() = if (blocked && owed && sessionActive) withoutVoice.sorted() else emptyList()
 
     val isVoiceOn get() = voiceOn
     val session get() = sessionNumber
@@ -105,6 +114,15 @@ class VoiceSignalling(
     private val order = mutableListOf<String>()
     private val waitingForList = mutableListOf<Pair<String, String>>()
 
+    /** The other members of the own room without a voice entry. */
+    private val withoutVoice = mutableSetOf<String>()
+
+    /** An own control line was held back by [blocked]. The client sends its descriptor once nothing blocks. */
+    private var owed = false
+
+    /** Control lines would reach a member that shows them as chat. */
+    private val blocked get() = !relay && withoutVoice.isNotEmpty()
+
     private var inFlight: String? = null
     private var inFlightSentAt = 0L
     private var tries = 0
@@ -129,6 +147,15 @@ class VoiceSignalling(
         }
         if (voiceOn && roomConfirmed && entryStatus == EntryStatus.Ok && !sessionActive) startSession()
         maybeSendRequest()
+        catchUp()
+    }
+
+    /** A join or a leave between two `List` replies: the members of the own room and their voice entries. */
+    fun onMembers(rows: Map<String, String?>) {
+        if (!roomConfirmed) return
+        updateMembers(rows - ownName)
+        maybeSendRequest()
+        catchUp()
     }
 
     /** A chat line of the room. True when it is a control line, which the chat must hide. */
@@ -215,6 +242,7 @@ class VoiceSignalling(
     fun tick() {
         val now = clock()
         while (sentAt.isNotEmpty() && sentAt.first() <= now - RATE_WINDOW_MS) sentAt.removeFirst()
+        if (blocked) holdBack()
         waiting?.let { (text, own) ->
             if (sentAt.size < RATE_LIMIT) {
                 waiting = null
@@ -228,6 +256,12 @@ class VoiceSignalling(
         }
         val line = inFlight ?: return
         if (now - inFlightSentAt < ECHO_WAIT_MS) return
+        if (blocked) {
+            // The retry waits: the descriptor goes again once nothing blocks.
+            inFlight = null
+            owed = true
+            return
+        }
         if (tries >= MAX_TRIES) {
             inFlight = null
             problem = VoiceProblem.ControlLineLost
@@ -266,6 +300,8 @@ class VoiceSignalling(
     }
 
     private fun updateMembers(rows: Map<String, String?>) {
+        withoutVoice.clear()
+        rows.filterValues { it == null }.keys.forEach { withoutVoice += it }
         val decoded = rows.mapNotNull { (name, text) -> text?.let(VoiceEntry::decode)?.let { name to it } }.toMap()
         for (name in entries.keys + stored.keys) {
             val now = decoded[name]
@@ -308,6 +344,30 @@ class VoiceSignalling(
         waiting = null
         current = null
         pendingAnswers.clear()
+        owed = false
+    }
+
+    /** While blocked, a line that waits for the rate limit is dropped. It is owed if it was the own descriptor. */
+    private fun holdBack() {
+        if (waiting?.second == true) owed = true
+        waiting = null
+    }
+
+    /**
+     * After a member change: hold back while blocked, else send the own descriptor once if a line
+     * was held back. It goes as a request with the next sequence number, so the missing links form
+     * from both sides and a request that was held back gets its answer.
+     */
+    private fun catchUp() {
+        if (blocked) {
+            holdBack()
+            return
+        }
+        // With no other voice member, nobody waits for the own descriptor. A newcomer asks for it.
+        if (entries.keys.none { it !in refused }) owed = false
+        if (!owed || !sessionActive) return
+        owed = false
+        sendDescriptor(request = true, if (followUpSent) current?.candidates ?: candidates else candidates)
     }
 
     private fun maybeSendRequest() {
@@ -389,6 +449,14 @@ class VoiceSignalling(
     private fun inSet(name: String) = name in voiceSet()
 
     private fun queue(text: String, own: Boolean, retry: Boolean = false) {
+        if (blocked) {
+            // Nothing is kept as text. Only the own descriptor is owed, never a full answer.
+            if (own) {
+                owed = true
+                inFlight = null
+            }
+            return
+        }
         val now = clock()
         while (sentAt.isNotEmpty() && sentAt.first() <= now - RATE_WINDOW_MS) sentAt.removeFirst()
         if (sentAt.size < RATE_LIMIT && waiting == null) {

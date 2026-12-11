@@ -53,8 +53,9 @@ not in the web app.
 - **The Syncplay server and the people in your room.** Each connection to a server sends a voice
   entry with your username. The voice entry holds a protocol version and a public key, and no
   address. It is new for each connection. While your voice is on, the app sends short chat lines
-  that hold your IP addresses and ports. Everyone in the room can read them, Syncplay PC users
-  included. The app hides these lines in its own chat.
+  that hold your IP addresses and ports. The app sends them only while every other person in the
+  room uses an app with voice chat, so Syncplay PC users do not get them. The server and every
+  person in the room can read them. The app hides these lines in its own chat.
 - **Address lookup servers.** While your voice is on, the app asks two STUN servers
   (stun.l.google.com and stun.cloudflare.com by default) for the public address of your device.
   You can change the list in the voice settings.

@@ -52,6 +52,7 @@ import app.preferences.settings.SettingsDensity
 import app.preferences.value
 import app.preferences.watchPref
 import app.room.RoomViewmodel
+import app.room.models.isolated
 import app.theme.Radius
 import app.theme.Space
 import app.theme.Type
@@ -276,6 +277,7 @@ fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
     if (!open) return
     val mode by voice.controller.mode.collectAsState()
     val unavailable by voice.controller.unavailable.collectAsState()
+    val waitingFor by voice.controller.waitingFor.collectAsState()
     val portWarning by voice.controller.portWarning.collectAsState()
     val scope = rememberCoroutineScope()
     val modes = listOf(VoiceMode.Off, VoiceMode.Hear, VoiceMode.Speak)
@@ -298,7 +300,7 @@ fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(Space.gutter),
         )
         if (mode != VoiceMode.Off) VoiceVolumeRow()
-        unavailable?.let { Text(unavailableText(strings, it), color = palette.warn, modifier = Modifier.padding(horizontal = Space.gutter)) }
+        unavailable?.let { Text(unavailableText(strings, it, waitingFor), color = palette.warn, modifier = Modifier.padding(horizontal = Space.gutter)) }
         if (portWarning && mode != VoiceMode.Off) {
             Text(strings.voicePortWarning, color = palette.inkDim, modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight))
         }
@@ -432,13 +434,15 @@ private fun modeName(s: AppStrings, mode: VoiceMode): String = when (mode) {
     VoiceMode.Speak -> s.voiceModeSpeak
 }
 
-private fun unavailableText(s: AppStrings, reason: VoiceUnavailable): String = when (reason) {
+/** The reason text. [members] names the members without voice behind [VoiceUnavailable.MembersWithoutVoice]. */
+private fun unavailableText(s: AppStrings, reason: VoiceUnavailable, members: List<String>): String = when (reason) {
     VoiceUnavailable.ChatOff -> s.voiceUnavailableChatOff
     VoiceUnavailable.HostTooOld -> s.voiceUnavailableHostTooOld
     VoiceUnavailable.ControlLineLost -> s.voiceUnavailableLineLost
     VoiceUnavailable.Full -> s.voiceUnavailableFull
     VoiceUnavailable.NetworkBlocked -> s.voiceUnavailableBlocked
     VoiceUnavailable.NumbersUsedUp -> s.voiceUnavailableNumbers
+    VoiceUnavailable.MembersWithoutVoice -> s.voiceUnavailableMembers(members.joinToString(", ") { it.isolated() })
 }
 
 /** The key of the Voice category in the settings (see VOICE_SETTINGS). */

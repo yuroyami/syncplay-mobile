@@ -106,7 +106,9 @@ If candidates were left out and no path works after the first 10 seconds of prob
 - The server sends each chat line back to its sender. A client that does not see its own control line within 3 seconds sends it again. After 3 tries, the client shows that the control line did not get through.
 - A client sends at most 6 control lines per minute. A newer line replaces a waiting older line.
 - A client never queues a control line for a reconnect.
-- A client sends control lines only when another member of its room has a voice entry.
+- A client sends control lines only when its room has other members and every one of them has a voice entry. A member without a voice entry, such as a Syncplay PC user, sees each control line as chat text. While such a member is in the room, the client sends no control line of any kind and keeps none for later. A server with the relay has no such limit (see "Server relay").
+- When the last member without a voice entry leaves, the client sends its current descriptor with the request bit and the next sequence number, if it held back a line of its own. So the missing links form, and a request that came in meanwhile gets its answer.
+- The client learns the members from each `List` reply and from each join, leave and room switch event.
 
 ### Server relay
 
@@ -116,6 +118,7 @@ A server can carry the descriptors apart from the chat. Such a server says `"voi
 - The server sends `{"Voice": {"username": "<sender>", "token": "<token>"}}` to each member of the sender's room that has a voice entry, the sender included. Other members and other rooms get nothing.
 - The server drops a token longer than 200 characters, and a `Voice` message from a client without a voice entry. It limits each client to a burst of 8 messages, then one every 5 seconds.
 - The client reads a relayed token as a control line from that user. All the rules of this document stay the same. The chat limit of the server does not apply.
+- No member sees a relayed token, so a member without a voice entry does not hold back the control lines on such a server.
 
 ## 3. Rules
 
@@ -126,8 +129,9 @@ A server can carry the descriptors apart from the chat. Such a server says `"voi
 5. **Room switch.** The voice session ends at the moment of the switch. The client cancels its waiting lookups, timers and control lines, and drops a control line of the ended session at the moment of sending. It ignores incoming control lines until a `List` reply shows it in the new room.
 6. **Unknown sender.** A control line from a member whose voice entry the client does not know waits. The client asks for one new `List`, then handles the line.
 7. When a member leaves the user list, the client closes that link and drops that descriptor.
-8. **Voice is full.** The first 5 members with voice on form the voice set, in the order of their first control lines in the room's chat. The member of the set whose user name sorts first answers a later request with the full bit and no candidates. A full answer names nobody. So a client takes it as its own only while no member has answered its request yet.
-9. **Groups.** In a set of more than two members, the answers follow section 7.
+8. **Member without voice.** On a server without the relay, a member without a voice entry holds back every control line of the client, see "Sending". The client still stores and hides the control lines that it receives. A link that is up stays up.
+9. **Voice is full.** The first 5 members with voice on form the voice set, in the order of their first control lines in the room's chat. The member of the set whose user name sorts first answers a later request with the full bit and no candidates. A full answer names nobody. So a client takes it as its own only while no member has answered its request yet.
+10. **Groups.** In a set of more than two members, the answers follow section 7.
 
 ## 4. Keys
 
