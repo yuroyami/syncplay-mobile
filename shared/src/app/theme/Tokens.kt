@@ -336,3 +336,6 @@ val palette: Palette @Composable @ReadOnlyComposable get() = LocalPalette.curren
 
 /** Which kind of surface something is. The treatment per tier is in GlassSurface.kt. */
 enum class Tier { Flat, Panel, Chrome, Scrim }
+
+/** A room key that cannot work now (the GIF key or the voice key): a little below [Palette.disabled], so it reads as off next to the dim keys around it. */
+val Palette.blockedKey: Color get() = disabled.copy(alpha = disabled.alpha * 0.75f)

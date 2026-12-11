@@ -54,6 +54,7 @@ import app.preferences.watchPref
 import app.room.RoomViewmodel
 import app.room.models.isolated
 import app.theme.Radius
+import app.theme.blockedKey
 import app.theme.Space
 import app.theme.Type
 import app.theme.palette
@@ -209,7 +210,8 @@ fun RoomViewmodel.voiceKeyEvent(event: KeyEvent): Boolean {
  * opens the voice menu with the three modes and the settings.
  *
  * The key always shows a microphone: grey while voice is off, with a small ear in hear mode, and
- * with a green light in its corner in speak mode.
+ * with a green light in its corner in speak mode. While voice cannot work, the key is dimmed and
+ * its menu says why.
  */
 @Composable
 fun VoiceKey(size: Dp = Space.glyphLarge) {
@@ -221,7 +223,7 @@ fun VoiceKey(size: Dp = Space.glyphLarge) {
     val scope = rememberCoroutineScope()
     val p = palette
     val tint = when {
-        unavailable != null -> p.warn
+        unavailable != null -> p.blockedKey
         mode == VoiceMode.Off -> p.inkDim
         else -> p.accent
     }
