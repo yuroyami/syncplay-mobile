@@ -283,7 +283,7 @@ fun GifPanel(
     }
 
     fun send(media: KlipyMedia) {
-        onGifSelected(media.fullUrl)
+        onGifSelected(media.previewUrl)
         // Not awaited: the share only feeds the recents tab. A favorite saved from chat has no slug.
         if (media.slug.isNotBlank()) scope.launch { KlipyUtils.trackShare(media.slug, media.type) }
     }

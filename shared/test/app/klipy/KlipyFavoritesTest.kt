@@ -1,6 +1,7 @@
 package app.klipy
 
 import app.klipy.KlipyFavorites.isSameAs
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,12 +29,34 @@ class KlipyFavoritesTest {
     }
 
     @Test
-    fun theLinkIsBothPreviewAndFullSize() {
+    fun theChatLinkIsTheLinkThatTheFavouriteSends() {
         val link = "https://static.klipy.com/a/b.gif"
         val media = KlipyFavorites.fromChatLink(link)
-        assertEquals(link, media.fullUrl)
         assertEquals(link, media.previewUrl)
+        assertEquals("", media.fullUrl)
         assertEquals("", media.slug)
+    }
+
+    @Test
+    fun anOlderSavedFavouriteStillDecodesAndSendsTheSmallLink() {
+        // An older version saved the larger file that chat sent then in fullUrl.
+        val saved = Json.decodeFromString<KlipyMedia>(
+            """{"id":42,"slug":"cat","previewUrl":"https://static.klipy.com/sm.gif","fullUrl":"https://static.klipy.com/hd.gif","type":"GIF"}""",
+        )
+        assertEquals("https://static.klipy.com/sm.gif", saved.previewUrl)
+        val fromPanel = KlipyMedia(id = 42, slug = "cat", previewUrl = "https://static.klipy.com/sm.gif")
+        assertTrue(saved.isSameAs(fromPanel))
+        // A chat line of an older sender still holds the larger file.
+        assertTrue(KlipyFavorites.holds(listOf(saved), KlipyFavorites.fromChatLink("https://static.klipy.com/hd.gif")))
+        assertTrue(KlipyFavorites.holds(listOf(saved), KlipyFavorites.fromChatLink("https://static.klipy.com/sm.gif")))
+    }
+
+    @Test
+    fun anOlderFavouriteFromAChatLinkStillMatchesThatLink() {
+        val link = "https://static.klipy.com/a/b.gif"
+        val saved = Json.decodeFromString<KlipyMedia>("""{"id":-5,"previewUrl":"$link","fullUrl":"$link","type":"GIF"}""")
+        assertEquals(link, saved.previewUrl)
+        assertTrue(KlipyFavorites.holds(listOf(saved), KlipyFavorites.fromChatLink(link)))
     }
 
     @Test
@@ -57,10 +80,10 @@ class KlipyFavoritesTest {
     }
 
     @Test
-    fun aSavedGifStillMatchesWhenChatPicksAnotherFileForIt() {
-        // A favourite saved before the chat file changed keeps its old link, but the same Klipy id.
-        val saved = KlipyMedia(id = 42, previewUrl = "https://static.klipy.com/sm.gif", fullUrl = "https://static.klipy.com/hd.gif")
-        val picked = saved.copy(fullUrl = "https://static.klipy.com/md.gif")
+    fun aSavedGifStillMatchesWhenThePanelLinkChanges() {
+        // The same Klipy id is the same GIF, whatever link each copy holds.
+        val saved = KlipyMedia(id = 42, previewUrl = "https://static.klipy.com/sm.gif")
+        val picked = saved.copy(previewUrl = "https://static.klipy.com/md.gif")
         assertTrue(saved.isSameAs(picked))
         assertTrue(KlipyFavorites.holds(listOf(saved), picked))
     }

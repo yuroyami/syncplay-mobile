@@ -5,7 +5,6 @@ import app.klipy.KlipyUtils.trending
 import app.preferences.Preferences.GIF_REMEMBER_RECENTS
 import app.preferences.Preferences.USER_ID
 import app.preferences.value
-import app.uicomponents.AnimatedImageBudget
 import app.utils.httpClient
 import app.utils.loggy
 import de.jensklingenberg.ktorfit.Ktorfit
@@ -132,7 +131,7 @@ object KlipyUtils {
     }
 
     /** Maps an API response to a [KlipyPagedResult]: WebP files for stickers, GIF files for GIFs. */
-    private fun KlipySearchResponse.toPagedResult(type: KlipyMediaType): KlipyPagedResult {
+    internal fun KlipySearchResponse.toPagedResult(type: KlipyMediaType): KlipyPagedResult {
         val items = data.data.map { item ->
             val isSticker = type == KlipyMediaType.STICKER
             val format: KlipyResolution.() -> KlipyFormat = if (isSticker) ({ webp }) else ({ gif })
@@ -140,8 +139,7 @@ object KlipyUtils {
                 id = item.id,
                 slug = item.slug,
                 title = item.title,
-                previewUrl = item.file.sm.format().url,
-                fullUrl = chatFile(item.file.hd.format(), item.file.md.format(), item.file.sm.format()).url,
+                previewUrl = panelFile(item.file.sm.format(), item.file.md.format(), item.file.hd.format()).url,
                 type = type
             )
         }
@@ -149,17 +147,12 @@ object KlipyUtils {
     }
 
     /**
-     * The file that chat sends: the hd file, else the md file, else the sm file, whichever comes
-     * first under the size that every receiver decodes ([AnimatedImageBudget.MAX_FILE_BYTES]). The
-     * hd GIF is often the upload as it came, and some pass 10 MB. A receiver refuses such a file,
-     * and its chat line shows no picture. The md file keeps every frame but is often larger in
-     * pixels, so a long animation plays fewer frames from it. A file of unknown size counts as
-     * too large.
+     * The file that the panel shows and chat sends: the sm file, else the md file, else the hd
+     * file. Chat draws a GIF at the size of a panel tile, so a larger file only costs data. One link
+     * for both also lets the sender's chat line reuse the image that the panel already loaded.
      */
-    internal fun chatFile(hd: KlipyFormat, md: KlipyFormat, sm: KlipyFormat): KlipyFormat =
-        listOf(hd, md, sm).firstOrNull { it.url.isNotBlank() && it.size.toLong() in 1..AnimatedImageBudget.MAX_FILE_BYTES }
-            ?: listOf(sm, md, hd).firstOrNull { it.url.isNotBlank() }
-            ?: hd
+    internal fun panelFile(sm: KlipyFormat, md: KlipyFormat, hd: KlipyFormat): KlipyFormat =
+        listOf(sm, md, hd).firstOrNull { it.url.isNotBlank() } ?: sm
 
     private val additionalHttpConfig: (HttpClientConfig<*>.() -> Unit)
         get() = {
@@ -205,8 +198,10 @@ data class KlipyMedia(
     val slug: String = "",
     /** The provider's caption, which the screen reader reads for the tile. */
     val title: String = "",
+    /** The link that the panel shows and chat sends ([KlipyUtils.panelFile]). */
     val previewUrl: String,
-    val fullUrl: String,
+    /** The larger file that chat sent before. Only a favourite saved by an older version holds it, else it is empty. */
+    val fullUrl: String = "",
     val type: KlipyMediaType = KlipyMediaType.GIF
 )
 
