@@ -417,8 +417,11 @@ class SyncplayActivity : ComponentActivity() {
 
     /**
      * True from the moment the app opens a screen of its own (a file picker, a browser, a
-     * permission question) until it comes back. The system reports such a move as the user
-     * leaving, and PiP must not start then.
+     * permission question) until it comes back. PiP must not start then.
+     *
+     * Android 12 and later enter PiP by themselves when the user leaves, and a screen that the app
+     * opens counts as leaving. So each such screen also starts with [Intent.FLAG_ACTIVITY_NO_USER_ACTION].
+     * Without it, the file picker shrinks the room into PiP behind the picker.
      */
     private var openedOwnScreen = false
 
@@ -429,6 +432,7 @@ class SyncplayActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         openedOwnScreen = true
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
         try {
             super.startActivityForResult(intent, requestCode, options)
         } catch (e: RuntimeException) {
@@ -439,6 +443,7 @@ class SyncplayActivity : ComponentActivity() {
 
     override fun startActivity(intent: Intent, options: Bundle?) {
         openedOwnScreen = true
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
         try {
             super.startActivity(intent, options)
         } catch (e: RuntimeException) {

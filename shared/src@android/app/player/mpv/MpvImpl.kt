@@ -61,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -92,6 +93,9 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
     /** Collects [core]'s events and properties. Cancelled before that core closes. */
     @Volatile
     private var coreJob: Job? = null
+
+    /** The pending [redrawPausedFrame] run. Only the UI thread reads or sets it. */
+    private var pausedRedraw: Job? = null
 
     /** The last `time-pos` mpv reported, in ms. */
     @Volatile
@@ -159,6 +163,9 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
                     mpvView.destroy()
                 }
                 mpvView = MpvView(context)
+                mpvView.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                    if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) redrawPausedFrame()
+                }
                 initialize()
                 onPlayerReady()
                 mpvView
@@ -633,6 +640,33 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         playerScopeIO.launch(coreCalls) { withCore(block) }
     }
 
+    /**
+     * Makes mpv draw a paused frame again after the view changed size, for example when
+     * picture-in-picture opens or closes.
+     *
+     * mpv draws the paused frame once at the new size. On some GPUs that draw lands in a buffer of
+     * the old size, and nothing draws again until playback goes on, so the view shows a stretched
+     * corner of the frame. An OSD option change makes mpv draw the frame again. The second wait is
+     * for a device that took longer than the first one to draw.
+     */
+    @UiThread
+    private fun redrawPausedFrame() {
+        pausedRedraw?.cancel()
+        pausedRedraw = playerScopeIO.launch {
+            for (wait in PAUSED_REDRAW_WAITS) {
+                delay(wait)
+                withContext(coreCalls) {
+                    withCore { mpv ->
+                        if (mpv[MpvProperties.Pause].getOrNull() != true) return@withCore
+                        val size = mpv[MpvProperties.OsdFontSize].getOrNull() ?: return@withCore
+                        mpv[MpvProperties.OsdFontSize] = if (size < OSD_FONT_SIZE_MAX) size + 1 else size - 1
+                        mpv[MpvProperties.OsdFontSize] = size
+                    }
+                }
+            }
+        }
+    }
+
     /* mpv's volume property covers the whole scale: 0 to 100 is normal output, and 100 to 200 is
      * amplification, because startCore raises volume-max. */
     override fun getEngineVolume(): Int = mpvVolume.coerceIn(0, 100)
@@ -657,5 +691,11 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         val vidsyncEntries = VideoSyncMode.entries.map { it.mpvName }
 
         val profileEntries = listOf("fast", "high-quality", "gpu-hq", "low-latency", "sw-fast")
+
+        /** The waits of [redrawPausedFrame], each counted from the end of the one before. */
+        val PAUSED_REDRAW_WAITS = listOf(300.milliseconds, 700.milliseconds)
+
+        /** The highest `osd-font-size` mpv accepts. */
+        const val OSD_FONT_SIZE_MAX = 9000.0
     }
 }
