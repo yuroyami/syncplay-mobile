@@ -281,7 +281,7 @@ private fun RoomViewmodel.gifKey() {
 }
 
 /**
- * The composer: the voice key, a GIF button, the hairline text field, and a send button that turns
+ * The composer: the GIF key, the voice key, the hairline text field, and a send button that turns
  * to the accent color once there is text. The keyboard's send action follows its setting, and it
  * is off while the GIF drawer is open, because the text is then a search query. A blank send
  * changes nothing. With [bar], it is the composer of the portrait room: see [ComposerBar].
@@ -346,12 +346,7 @@ fun ChatComposer(
 
     DisposableEffect(viewmodel) { onDispose { viewmodel.uiState.composerFocused.value = false } }
     Row(modifier.heightIn(min = Space.row), verticalAlignment = Alignment.CenterVertically) {
-        VoiceKey(size = Space.glyph)
-        GlyphButton(
-            icon = Icons.Outlined.GifBox,
-            name = strings.roomGifOpen,
-            tint = gifKeyTint(gifsOff, gifPanelVisible),
-        ) { viewmodel.gifKey() }
+        ComposerKeys(viewmodel, gifsOff, gifPanelVisible)
         Field(
             value = msg,
             onValueChange = { viewmodel.uiState.msg.value = it },
@@ -382,7 +377,7 @@ fun ChatComposer(
 
 /**
  * The composer of the portrait room: a 54dp bar on the bar colour of the portrait room
- * ([app.theme.Palette.roomBar]), with a hairline on its top edge. It holds the voice key, the GIF
+ * ([app.theme.Palette.roomBar]), with a hairline on its top edge. It holds the GIF key, the voice
  * key, the field drawn as a well, and a send key that fills with the brand ramp once there is
  * text. While the GIF drawer is open, the field is its search.
  */
@@ -411,12 +406,7 @@ private fun ComposerBar(
             .padding(horizontal = Space.gapTight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VoiceKey(size = Space.glyph)
-        GlyphButton(
-            icon = Icons.Outlined.GifBox,
-            name = strings.roomGifOpen,
-            tint = gifKeyTint(gifsOff, gifPanelVisible),
-        ) { viewmodel.gifKey() }
+        ComposerKeys(viewmodel, gifsOff, gifPanelVisible)
         val search = if (gifType == KlipyMediaType.STICKER.name) strings.roomGifSearchStickers else strings.roomGifSearchGifs
         Field(
             value = msg,
@@ -452,6 +442,24 @@ private fun ComposerBar(
         }
     }
 }
+
+/**
+ * The GIF key, then the voice key, in front of the field. The two keys are [COMPOSER_KEY_WIDTH]
+ * wide, so their glyphs sit close together. They keep the full height of a touch target.
+ */
+@Composable
+private fun ComposerKeys(viewmodel: RoomViewmodel, gifsOff: Boolean, gifPanelVisible: Boolean) {
+    GlyphButton(
+        icon = Icons.Outlined.GifBox,
+        name = strings.roomGifOpen,
+        tint = gifKeyTint(gifsOff, gifPanelVisible),
+        modifier = Modifier.width(COMPOSER_KEY_WIDTH),
+    ) { viewmodel.gifKey() }
+    VoiceKey(size = Space.glyph, modifier = Modifier.width(COMPOSER_KEY_WIDTH))
+}
+
+/** The width of the GIF key and the voice key in the composer. */
+private val COMPOSER_KEY_WIDTH = 36.dp
 
 /** The GIF key keeps its place while nobody else can see GIFs, in the disabled colour, so a tap can still say why. */
 @Composable

@@ -66,14 +66,31 @@ class ChatTimeAndVoiceKeyTest {
     private val shapes = listOf(960 to 540, 400 to 860)
 
     @Test
-    fun theVoiceKeySitsBeforeTheGifKeyInBothComposers() {
+    fun theGifKeySitsBeforeTheVoiceKeyInBothComposers() {
         for ((width, height) in shapes) {
             RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = width, heightDp = height) {
                 driver.frames(20)
                 val voice = boundsOf(assertNotNull(described(EnAppStrings.voiceKey), "The composer shows the voice key ($width x $height)"))
                 val gif = boundsOf(assertNotNull(described(EnAppStrings.roomGifOpen), "The composer shows the GIF key ($width x $height)"))
-                assertTrue(voice.right <= gif.left + 1f, "The voice key sits before the GIF key ($width x $height)")
+                assertTrue(gif.right <= voice.left + 1f, "The GIF key sits before the voice key ($width x $height)")
                 assertEquals(voice.center.y, gif.center.y, 2f, "The two keys share one line ($width x $height)")
+                // Two 48dp keys put the glyphs 48dp apart. The narrow keys put them 36dp apart (2 px a dp here).
+                assertEquals(36f * 2, voice.center.x - gif.center.x, 2f, "The two glyphs sit close together ($width x $height)")
+            }
+        }
+    }
+
+    @Test
+    fun theMessageFieldKeepsItsHeightWhenTheClearKeyAppears() {
+        for ((width, height) in shapes) {
+            RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = width, heightDp = height) {
+                driver.frames(20)
+                val empty = boundsOf(assertNotNull(described(EnAppStrings.roomChatInput), "The composer shows the field ($width x $height)"))
+                viewmodel.uiState.msg.value = "hello"
+                driver.frames(20)
+                assertTrue(driver.describes(EnAppStrings.actionClear), "The clear key shows once there is text ($width x $height)")
+                val typed = boundsOf(assertNotNull(described(EnAppStrings.roomChatInput)))
+                assertEquals(empty.height, typed.height, 0.5f, "The field keeps its height ($width x $height)")
             }
         }
     }

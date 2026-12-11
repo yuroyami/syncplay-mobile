@@ -214,7 +214,7 @@ fun RoomViewmodel.voiceKeyEvent(event: KeyEvent): Boolean {
  * its menu says why.
  */
 @Composable
-fun VoiceKey(size: Dp = Space.glyphLarge) {
+fun VoiceKey(size: Dp = Space.glyphLarge, modifier: Modifier = Modifier) {
     val viewmodel = LocalRoomViewmodel.current
     val voice = viewmodel.voice ?: return
     val mode by voice.controller.mode.collectAsState()
@@ -233,7 +233,7 @@ fun VoiceKey(size: Dp = Space.glyphLarge) {
             name = strings.voiceKey,
             size = size,
             tint = tint,
-            modifier = Modifier.semantics { stateDescription = modeName(Localization.strings, mode) },
+            modifier = modifier.semantics { stateDescription = modeName(Localization.strings, mode) },
             longClickName = strings.voiceSettings,
             onLongClick = { menu = true },
             onClick = {

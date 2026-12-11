@@ -205,8 +205,11 @@ fun Field(
                         onClick = { onValueChange("") },
                         tint = p.inkDim,
                         target = if (well) Space.well else Space.touchMin,
-                        // Never a focus stop: keyboard traversal goes from field to field.
-                        modifier = Modifier.focusProperties { canFocus = false },
+                        // Never a focus stop: keyboard traversal goes from field to field. An
+                        // underline field is one row tall, so the key keeps that height and the field
+                        // does not grow when the key appears.
+                        modifier = Modifier.focusProperties { canFocus = false }
+                            .then(if (well) Modifier else Modifier.height(Space.row)),
                     )
                 }
             }

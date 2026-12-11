@@ -20,6 +20,7 @@ Written for people who use the app. The full engineering history is in the commi
 - The in-room settings now use smaller text and rows, so more settings fit beside the video.
 - Phones and tablets: in the landscape room, the key that turns the room to portrait is now behind the More key.
 - Phones and tablets: a popup with a text field, such as Managed room, no longer opens the keyboard by itself. Tap the field to type.
+- A text field no longer grows a little taller when its clear key appears.
 - Android: in the landscape room, the chat and the keys at the top now keep the same margin from the screen edge whichever way you turn the phone.
 - Android: picture-in-picture now also opens when you leave the app from a room with a paused video. The picture-in-picture key is removed, because leaving the app opens the window.
 - Android: the picture-in-picture window now takes the shape of the video instead of a fixed wide shape, and it opens out of the picture itself.
