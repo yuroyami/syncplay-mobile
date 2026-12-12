@@ -33,6 +33,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -89,12 +90,6 @@ import kotlinx.coroutines.launch
  * the place of the voice key wait for rendered mockups.
  */
 
-/**
- * True when speak must drop to hear. Only the room leaving the screen counts. Picture-in-picture
- * keeps the room on screen ([app.room.RoomUiStateManager.onScreen]), so the microphone stays open.
- */
-internal fun voiceLeavesScreen(onScreen: Boolean): Boolean = !onScreen
-
 /** Hosts the voice parts that are not tied to a panel: the consent card and the screen rules. */
 @Composable
 fun VoiceHost() {
@@ -103,12 +98,12 @@ fun VoiceHost() {
     val consent by Preferences.VOICE_CONSENT.watchPref()
     val scope = rememberCoroutineScope()
 
-    // Leaving the screen closes the microphone and drops speak to hear. Picture-in-picture keeps it.
+    // Voice keeps its mode away from the screen. The room service keeps the microphone while Talk is on.
     val pictureInPicture = viewmodel.uiState.collectPipFillsWindow()
-    val onScreen by viewmodel.uiState.onScreen.collectAsState()
-    LaunchedEffect(onScreen) {
-        if (voiceLeavesScreen(onScreen)) voice.controller.leaveScreen()
-    }
+
+    // A window without focus never gets the key release of hold to talk.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) { voice.controller.windowFocusChanged(windowFocused) }
 
     // A "no" in the settings turns voice off in the open room too.
     LaunchedEffect(consent) {
@@ -253,20 +248,45 @@ fun VoiceKey(size: Dp = Space.glyphLarge, modifier: Modifier = Modifier) {
     VoiceMenu(open = menu, onDismiss = { menu = false })
 }
 
-/**
- * Turns voice to [next]. Without consent it shows the consent card instead. Speak asks for the
- * microphone first. After a no, the mode stays hear and a note says where to allow it.
- */
+/** Turns voice to [next] in this room. See [pickVoiceMode]. */
 suspend fun RoomViewmodel.chooseVoiceMode(next: VoiceMode) {
     val voice = voice ?: return
-    if (next != VoiceMode.Off && Preferences.VOICE_CONSENT.value() != RoomVoice.CONSENT_YES) {
-        uiState.voiceConsent.value = true
+    pickVoiceMode(
+        voice = voice,
+        next = next,
+        consented = { Preferences.VOICE_CONSENT.value() == RoomVoice.CONSENT_YES },
+        onScreen = { uiState.visible },
+        askConsent = { uiState.voiceConsent.value = true },
+        refused = { dispatchWarning { Localization.strings.voiceMicrophoneRefused } },
+    )
+}
+
+/**
+ * Turns voice to [next]. Without consent it asks for consent instead. Speak asks for the microphone
+ * first. The answer can come late: when the mode, the consent or the screen changed meanwhile, the
+ * answer changes nothing. After a no, the mode stays hear and [refused] says where to allow it.
+ */
+internal suspend fun pickVoiceMode(
+    voice: RoomVoice,
+    next: VoiceMode,
+    consented: suspend () -> Boolean,
+    onScreen: () -> Boolean,
+    askConsent: () -> Unit,
+    refused: () -> Unit,
+) {
+    if (next != VoiceMode.Off && !consented()) {
+        askConsent()
         return
     }
-    if (next == VoiceMode.Speak && !voice.requestMicrophone()) {
-        voice.controller.setMode(VoiceMode.Hear)
-        dispatchWarning { Localization.strings.voiceMicrophoneRefused }
-        return
+    if (next == VoiceMode.Speak) {
+        val before = voice.controller.mode.value
+        val allowed = voice.requestMicrophone()
+        if (voice.controller.mode.value != before || !consented() || !onScreen()) return
+        if (!allowed) {
+            voice.controller.setMode(VoiceMode.Hear)
+            refused()
+            return
+        }
     }
     voice.controller.setMode(next)
 }

@@ -524,6 +524,7 @@
     <string name="room_gif_failed">Chargement impossible. Vérifiez la connexion.</string>
     <string name="room_gif_open">GIF et stickers</string>
     <string name="room_gif_nobody_can_see">Personne d'autre dans cette salle ne peut voir les GIF.</string>
+    <string name="room_gif_too_long">Ce serveur autorise %1$d caractères dans un message de chat, et le lien du GIF en a %2$d. Il ne peut donc pas être envoyé.</string>
     <string name="room_gif_retry">Réessayer</string>
     <string name="room_gif_search_gifs">Rechercher des GIF</string>
     <string name="room_gif_search_stickers">Rechercher des autocollants</string>
@@ -677,6 +678,7 @@
     <string name="server_log_joined">%1$s a rejoint la salle %2$s</string>
     <string name="server_log_shutting_down">Arrêt du serveur</string>
     <string name="server_log_start_failed">Démarrage impossible : %1$s</string>
+    <string name="server_log_listener_failed">N’accepte plus de connexions : %1$s</string>
     <string name="server_log_started">Serveur démarré sur le port %1$d</string>
     <string name="server_log_stop_failed">Arrêt impossible : %1$s</string>
     <string name="server_log_stopped">Serveur arrêté</string>
@@ -847,6 +849,8 @@
     <string name="voice_talking">%1$s parle</string>
     <string name="voice_settings">Réglages du chat vocal</string>
     <string name="voice_microphone_refused">Synkplay ne peut pas utiliser le micro. Autorisez le micro pour Synkplay dans les paramètres système, puis choisissez de nouveau Parler.</string>
+    <string name="voice_microphone_failed">Le micro n’a pas démarré, le chat vocal repasse donc sur Écouter.</string>
+    <string name="voice_speaker_failed">La sortie son du chat vocal n’a pas démarré. Le chat vocal réessaie quand vous changez de mode.</string>
     <string name="voice_unavailable_chat_off">Ce serveur a désactivé le chat. Le chat vocal a besoin du chat textuel pour se connecter.</string>
     <string name="voice_unavailable_host_too_old">Ce serveur ne prend pas en charge le chat vocal.</string>
     <string name="voice_unavailable_line_lost">Le message de configuration du chat vocal n'est pas passé par le chat. Nouvel essai en cours.</string>

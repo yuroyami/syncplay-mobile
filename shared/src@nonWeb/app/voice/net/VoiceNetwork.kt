@@ -8,6 +8,7 @@ import io.ktor.network.sockets.BoundDatagramSocket
 import io.ktor.network.sockets.Datagram
 import io.ktor.network.sockets.InetSocketAddress
 import io.ktor.network.sockets.aSocket
+import io.ktor.network.sockets.isClosed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -25,6 +27,27 @@ import kotlinx.io.readByteArray
 import kotlin.concurrent.Volatile
 import kotlin.random.Random
 import kotlin.time.TimeSource
+
+/**
+ * Receives until the socket closes. A failed receive on an open socket waits a moment and goes on,
+ * so one bad datagram or a passing network error does not end voice.
+ */
+internal suspend fun <T> receiveUntilClosed(receive: suspend () -> T, isClosed: () -> Boolean, deliver: (T) -> Unit) {
+    while (currentCoroutineContext().isActive) {
+        val item = try {
+            receive()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            if (isClosed()) return
+            delay(RECEIVE_RETRY_MS)
+            continue
+        }
+        deliver(item)
+    }
+}
+
+private const val RECEIVE_RETRY_MS = 100L
 
 /** The global IPv6 addresses of the device (2000::/3), 16 bytes each. */
 expect fun globalIpv6Addresses(): List<ByteArray>
@@ -74,16 +97,9 @@ class VoiceNetwork {
                 }
             }
             scope.launch {
-                while (isActive) {
-                    val datagram = try {
-                        socket.receive()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        break
-                    }
-                    val from = datagram.address as? InetSocketAddress ?: continue
-                    val ip = from.resolveAddress() ?: continue
+                receiveUntilClosed(receive = { socket.receive() }, isClosed = { closed || socket.isClosed }) { datagram ->
+                    val from = datagram.address as? InetSocketAddress ?: return@receiveUntilClosed
+                    val ip = from.resolveAddress() ?: return@receiveUntilClosed
                     val bytes = datagram.packet.readByteArray()
                     deliver(UdpAddress(ip, from.port), bytes)
                 }

@@ -39,6 +39,15 @@ interface VoiceDecoder {
     fun conceal(out: FloatArray)
 }
 
+/** A part of the device that did not start. */
+enum class AudioFailure {
+    /** The microphone did not start, so speak dropped to hear. */
+    Microphone,
+
+    /** The sound output did not start, so the voices cannot play. It is tried again at the next mode change. */
+    Speaker,
+}
+
 /** Where the own sound goes: to every linked member. */
 interface SoundOut {
     fun sendSound(timestamp: Long, opus: ByteArray, length: Int)
@@ -62,14 +71,27 @@ class VoiceSoundCore(
     private val microphoneOpen: (Boolean) -> Unit,
     private val nowMicros: () -> Long,
     private val out: SoundOut,
-    /** The core dropped from speak to hear by itself (screen lock, the app left the screen). */
+    /** The core dropped from speak to hear by itself, because the microphone did not start. */
     private val onModeDropped: (VoiceMode) -> Unit,
 ) {
+    /** Called on the caller's thread of the setters when the microphone or the sound output does not start. */
+    var onAudioFailure: (AudioFailure) -> Unit = {}
+
+    /** The platform's echo canceller and noise suppressor, or the raw microphone. An open microphone opens again with the new source. */
+    var micSource = MicSource.Voice
+        set(value) {
+            if (field == value) return
+            field = value
+            if (synchronized(sendLock) { micOpen }) {
+                closeMic()
+                reconcile()
+            }
+        }
+
     @Volatile var mode = VoiceMode.Off
         private set
     @Volatile private var route = OutputRoute.Unknown
     @Volatile private var forced: SpeakStyle? = null
-    var micSource = MicSource.Voice
 
     /** Lower the movie to [DUCK_PERCENT] percent while a member talks. */
     var lowerMovieWhileOthersTalk = false
@@ -84,6 +106,7 @@ class VoiceSoundCore(
     val style get() = speakStyleFor(route, forced)
 
     private var held = false
+    private var speakerOn = false
     private var guardPassed = false
     private var guardJob: Job? = null
     private var movieLevel: Int? = null
@@ -108,6 +131,13 @@ class VoiceSoundCore(
     // The receive side, shared by the receive thread and the audio thread.
     private val receiveLock = SynchronizedObject()
     private val peers = mutableMapOf<String, PeerSound>()
+
+    // The member settings stay apart from the sound, because the sound of a member starts with its first packet.
+    private val peerVolumes = mutableMapOf<String, Int>()
+    private val peerMutes = mutableSetOf<String>()
+
+    // The audio thread only. It is reused for each 20 ms frame.
+    private val heard = ArrayList<FloatArray>()
     @Volatile private var mutedForTalk = false
 
     private val talkersNow = MutableStateFlow<Set<String>>(emptySet())
@@ -122,20 +152,32 @@ class VoiceSoundCore(
         var muted = false
         var talking = false
         var lastSoundAt = 0L
-        var received = 0
+        var receivedSeen = 0
         var lostSeen = 0
     }
 
     // ---- Settings and controls (main thread) ----
 
-    /** The speaker opens only while voice is on, so a room without voice holds no audio stream. */
+    /**
+     * The speaker opens only while voice is on, so a room without voice holds no audio stream. A
+     * sound output that did not start is tried again at each mode change.
+     */
     fun setMode(next: VoiceMode) {
-        val before = mode
         mode = next
         if (next != VoiceMode.Speak) held = false
         reconcile()
-        if (before == VoiceMode.Off && next != VoiceMode.Off) playout.start(::pull)
-        if (before != VoiceMode.Off && next == VoiceMode.Off) playout.stop()
+        if (next == VoiceMode.Off) {
+            if (speakerOn) playout.stop()
+            speakerOn = false
+        } else if (!speakerOn) {
+            speakerOn = try {
+                playout.start(::pull)
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (!speakerOn) onAudioFailure(AudioFailure.Speaker)
+        }
     }
 
     /** The voice detection level of the open microphone, in dB. Lower is more sensitive. */
@@ -167,19 +209,19 @@ class VoiceSoundCore(
         if (next.bitsPerSecond > 0) encoder.bitrate = next.bitsPerSecond
     }
 
-    /** Screen lock or the app leaving the screen: the microphone closes and speak becomes hear. */
-    fun leaveScreen() {
-        if (mode != VoiceMode.Speak) return
-        setMode(VoiceMode.Hear)
-        onModeDropped(VoiceMode.Hear)
-    }
-
     fun setPeerVolume(peer: String, percent: Int) = synchronized(receiveLock) {
-        peers[peer]?.volume = percent.coerceIn(0, 200)
+        val volume = percent.coerceIn(0, 200)
+        peerVolumes[peer] = volume
+        peers[peer]?.volume = volume
     }
 
-    fun setPeerMuted(peer: String, muted: Boolean) = synchronized(receiveLock) {
-        peers[peer]?.muted = muted
+    /** A muted member is not heard and does not lower the movie. */
+    fun setPeerMuted(peer: String, muted: Boolean) {
+        synchronized(receiveLock) {
+            if (muted) peerMutes += peer else peerMutes -= peer
+            peers[peer]?.muted = muted
+        }
+        applyMovieLevel()
     }
 
     fun peerGone(peer: String) {
@@ -190,7 +232,11 @@ class VoiceSoundCore(
     fun close() {
         setMode(VoiceMode.Off)
         capture.close()
-        synchronized(receiveLock) { peers.clear() }
+        synchronized(receiveLock) {
+            peers.clear()
+            peerVolumes.clear()
+            peerMutes.clear()
+        }
         talkersNow.value = emptySet()
     }
 
@@ -199,9 +245,13 @@ class VoiceSoundCore(
     fun receiveSound(peer: String, timestamp: Long, opus: ByteArray) {
         if (mode == VoiceMode.Off) return
         synchronized(receiveLock) {
-            val sound = peers.getOrPut(peer) { PeerSound(newDecoder()) }
+            val sound = peers.getOrPut(peer) {
+                PeerSound(newDecoder()).also {
+                    it.volume = peerVolumes[peer] ?: 100
+                    it.muted = peer in peerMutes
+                }
+            }
             sound.jitter.push(timestamp, opus)
-            sound.received++
             sound.lastSoundAt = nowMicros()
         }
         setTalking(peer, true)
@@ -217,14 +267,14 @@ class VoiceSoundCore(
         }
     }
 
-    /** The received and lost sound packets of [peer] since the last call, for its loss report. */
+    /** The received and lost sound packets of [peer] since the last call, for its loss report. A doubled or late packet is not counted. */
     fun takeLossReport(peer: String): Pair<Int, Int> = synchronized(receiveLock) {
         val sound = peers[peer] ?: return@synchronized 0 to 0
         val lost = sound.jitter.lostCount - sound.lostSeen
         sound.lostSeen = sound.jitter.lostCount
-        val received = sound.received
-        sound.received = 0
-        received to lost.coerceAtLeast(0)
+        val received = sound.jitter.receivedCount - sound.receivedSeen
+        sound.receivedSeen = sound.jitter.receivedCount
+        received.coerceAtLeast(0) to lost.coerceAtLeast(0)
     }
 
     /** Marks members silent whose last sound is older than [TALK_TIMEOUT_MICROS]. Called about once a second. */
@@ -281,13 +331,21 @@ class VoiceSoundCore(
         if (open && !wantMic) closeMic()
         mutedForTalk = holding
         applyMovieLevel()
-        if (wantMic && !open) openMic()
+        if (wantMic && !open && !openMic()) {
+            // The key never shows a microphone that does not work: speak drops to hear.
+            mode = VoiceMode.Hear
+            held = false
+            reconcile()
+            onModeDropped(VoiceMode.Hear)
+            onAudioFailure(AudioFailure.Microphone)
+        }
     }
 
     private fun applyMovieLevel() {
+        val othersTalk = synchronized(receiveLock) { talkersNow.value.any { it !in peerMutes } }
         val wanted = when {
             mutedForTalk -> 0
-            lowerMovieWhileOthersTalk && mode != VoiceMode.Off && talkersNow.value.isNotEmpty() -> DUCK_PERCENT
+            lowerMovieWhileOthersTalk && mode != VoiceMode.Off && othersTalk -> DUCK_PERCENT
             else -> null
         }
         if (wanted == movieLevel) return
@@ -296,7 +354,8 @@ class VoiceSoundCore(
         if (wanted != null) silence.begin(wanted)
     }
 
-    private fun openMic() {
+    /** False when the microphone did not start. The state is then closed again, so a later try opens it. */
+    private fun openMic(): Boolean {
         val opened = synchronized(sendLock) {
             generation++
             micOpen = true
@@ -306,7 +365,14 @@ class VoiceSoundCore(
             generation
         }
         microphoneOpen(true)
-        capture.start(micSource) { frame -> captured(opened, frame) }
+        try {
+            capture.start(micSource) { frame -> captured(opened, frame) }
+            return true
+        } catch (_: Exception) {
+            synchronized(sendLock) { micOpen = false }
+            microphoneOpen(false)
+            return false
+        }
     }
 
     private fun closeMic() {
@@ -345,7 +411,7 @@ class VoiceSoundCore(
 
     // The audio thread. The buffers keep playing while muted, so no old sound waits for the release.
     private fun pull(frame: FloatArray) {
-        val heard = mutableListOf<FloatArray>()
+        heard.clear()
         synchronized(receiveLock) {
             for (sound in peers.values) {
                 val played = when (val next = sound.jitter.pop()) {

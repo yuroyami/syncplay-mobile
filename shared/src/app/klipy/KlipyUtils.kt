@@ -6,6 +6,7 @@ import app.preferences.Preferences.GIF_REMEMBER_RECENTS
 import app.preferences.Preferences.USER_ID
 import app.preferences.value
 import app.utils.httpClient
+import app.utils.ioDispatcher
 import app.utils.loggy
 import de.jensklingenberg.ktorfit.Ktorfit
 import io.ktor.client.HttpClientConfig
@@ -16,6 +17,9 @@ import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.uuid.Uuid
@@ -118,6 +122,17 @@ object KlipyUtils {
         }
     }
 
+    /** Runs the share events. It is not tied to a screen, so closing the GIF drawer does not cancel one. */
+    private val shares = CoroutineScope(SupervisorJob() + ioDispatcher)
+
+    /** What [reportShare] runs. Tests swap it for a fake. */
+    internal var shareSender: suspend (slug: String, type: KlipyMediaType) -> Unit = ::trackShare
+
+    /** Reports a sent item in the background, so it appears in the user's recent list. */
+    fun reportShare(slug: String, type: KlipyMediaType) {
+        shares.launch { shareSender(slug, type) }
+    }
+
     /** Sends a share event, so that the item appears in the user's recent list. */
     suspend fun trackShare(slug: String, type: KlipyMediaType) {
         try {
@@ -130,19 +145,25 @@ object KlipyUtils {
         } catch (_: Exception) { /* best-effort analytics */ }
     }
 
-    /** Maps an API response to a [KlipyPagedResult]: WebP files for stickers, GIF files for GIFs. */
+    /**
+     * Maps an API response to a [KlipyPagedResult]: WebP files for stickers, GIF files for GIFs. An
+     * item with no file is left out. An item with no id gets one from its link, and each id shows
+     * once, so the panel's grid never gets the same key twice.
+     */
     internal fun KlipySearchResponse.toPagedResult(type: KlipyMediaType): KlipyPagedResult {
-        val items = data.data.map { item ->
-            val isSticker = type == KlipyMediaType.STICKER
-            val format: KlipyResolution.() -> KlipyFormat = if (isSticker) ({ webp }) else ({ gif })
+        val isSticker = type == KlipyMediaType.STICKER
+        val format: KlipyResolution.() -> KlipyFormat = if (isSticker) ({ webp }) else ({ gif })
+        val items = data.data.mapNotNull { item ->
+            val link = panelFile(item.file.sm.format(), item.file.md.format(), item.file.hd.format()).url
+            if (link.isBlank()) return@mapNotNull null
             KlipyMedia(
-                id = item.id,
+                id = if (item.id > 0) item.id else KlipyFavorites.idForLink(link),
                 slug = item.slug,
                 title = item.title,
-                previewUrl = panelFile(item.file.sm.format(), item.file.md.format(), item.file.hd.format()).url,
+                previewUrl = link,
                 type = type
             )
-        }
+        }.distinctBy { it.id }
         return KlipyPagedResult(items = items, hasNext = data.hasNext)
     }
 

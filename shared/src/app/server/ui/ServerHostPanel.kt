@@ -263,6 +263,7 @@ fun serverLogText(event: ServerLogEvent): String = when (event) {
     is ServerLogEvent.PortTaken -> strings.serverHostPortTaken(event.port)
     is ServerLogEvent.StartFailed -> strings.serverLogStartFailed(event.reason)
     is ServerLogEvent.StopFailed -> strings.serverLogStopFailed(event.reason)
+    is ServerLogEvent.ListenerFailed -> strings.serverLogListenerFailed(event.reason)
 }
 
 @Composable

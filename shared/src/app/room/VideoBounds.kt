@@ -1,6 +1,9 @@
 package app.room
 
 import kotlin.concurrent.Volatile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Where the video is drawn inside the window, in pixels.
@@ -31,11 +34,18 @@ object VideoBounds {
     /** True once the video layer has reported a rectangle with real size. */
     val known: Boolean get() = right > left && bottom > top
 
+    private val changeCount = MutableStateFlow(0)
+
+    /** Counts the reports that moved or resized the rectangle, so a turn of the device can refresh the window's start. */
+    val changes: StateFlow<Int> = changeCount.asStateFlow()
+
     fun report(left: Int, top: Int, right: Int, bottom: Int) {
+        if (left == this.left && top == this.top && right == this.right && bottom == this.bottom) return
         this.left = left
         this.top = top
         this.right = right
         this.bottom = bottom
+        changeCount.value++
     }
 
     /**

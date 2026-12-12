@@ -66,6 +66,8 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
             loggy("SYNCPLAY Protocol: Hello arrived before the TLS answer; continuing in plain text")
             network.tls = TlsState.TLS_NO
         }
+        // The server has logged this socket in, so lines other than the handshake may go out now.
+        network.markLoggedIn()
 
         val data = message.data
         data.username?.let { session.currentUsername = it.take(MAX_USERNAME_CHARS) }

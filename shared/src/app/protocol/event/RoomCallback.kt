@@ -335,9 +335,16 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
 
         viewmodel.media?.let { network.sendAsync(WireMessage.file(it.toFileData())) }
 
+        /* The room changed while the handshake ran: the Hello asked for the old room, and a room
+         * change written before the login was dropped. So ask again, then for the new roster. */
+        if (session.helloRoom != null && session.helloRoom != session.currentRoom) {
+            network.sendAsync(WireMessage.roomChange(session.currentRoom))
+            network.sendAsync(WireMessage.listRequest())
+        }
+
         // Atomic snapshot-and-clear under the queue's lock, so a failed transmit during the
         // replay loop below re-queues safely without racing the drain.
-        val drained = session.drainOutbound()
+        val drained = session.drainOutbound(session.currentRoom)
         // Not awaited, one by one: this runs on the serial inbound consumer, and waiting here
         // stops that consumer reading State packets, which is what the channel watchdog counts.
         for (m in drained) network.sendRawAsync(m, queueable = true)
@@ -394,7 +401,12 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
      * ended the attempt for good, and this close reports nothing.
      */
     fun onConnectionFailed() = network.afterPendingLines {
-        if (network.state.value == ConnectionState.CONNECTING) onConnectionFailed(null)
+        when (network.state.value) {
+            ConnectionState.CONNECTING -> onConnectionFailed(null)
+            // The server answered the Hello and closed at once. The room is not connected, whatever the Hello said.
+            ConnectionState.CONNECTED -> onDisconnected()
+            else -> Unit
+        }
     }
 
     /**
@@ -409,6 +421,8 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
         // A countdown outliving the connection would start playback into a room we have left.
         viewmodel.readiness.stop()
         viewmodel.playlistManager.noteConnectionLost()
+        // The voice links run beside the server connection, so they end with it.
+        viewmodel.voice?.controller?.onDisconnected()
         network.abortConnection()
         dispatcher.broadcastMessage(message = { Localization.strings.roomDisconnected }, isChat = false, isError = true)
     }

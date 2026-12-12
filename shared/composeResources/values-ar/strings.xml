@@ -507,6 +507,7 @@
     <string name="room_gif_failed">تعذّر التحميل. تحقق من الاتصال.</string>
     <string name="room_gif_open">صور GIF وملصقات</string>
     <string name="room_gif_nobody_can_see">لا أحد غيرك في هذه الغرفة يمكنه رؤية صور GIF.</string>
+    <string name="room_gif_too_long">يسمح هذا الخادم بـ %1$d حرفًا في رسالة الدردشة، ورابط GIF فيه %2$d، لذا لا يمكن إرساله.</string>
     <string name="room_gif_retry">أعد المحاولة</string>
     <string name="room_gif_search_gifs">ابحث عن صور GIF</string>
     <string name="room_gif_search_stickers">ابحث عن ملصقات</string>
@@ -660,6 +661,7 @@
     <string name="server_log_joined">انضم %1$s إلى الغرفة %2$s</string>
     <string name="server_log_shutting_down">جارٍ إيقاف الخادم</string>
     <string name="server_log_start_failed">تعذّر البدء: %1$s</string>
+    <string name="server_log_listener_failed">توقّف عن قبول الاتصالات: %1$s</string>
     <string name="server_log_started">بدأ الخادم على المنفذ %1$d</string>
     <string name="server_log_stop_failed">تعذّر الإيقاف: %1$s</string>
     <string name="server_log_stopped">توقف الخادم</string>
@@ -830,6 +832,8 @@
     <string name="voice_talking">%1$s يتحدث</string>
     <string name="voice_settings">إعدادات الدردشة الصوتية</string>
     <string name="voice_microphone_refused">لا يستطيع Synkplay استخدام الميكروفون. اسمح بالميكروفون لـ Synkplay في إعدادات النظام، ثم اختر «تحدّث» مرة أخرى.</string>
+    <string name="voice_microphone_failed">لم يبدأ الميكروفون، لذلك عاد الصوت إلى «استماع».</string>
+    <string name="voice_speaker_failed">لم يبدأ إخراج الصوت للدردشة الصوتية. يحاول الصوت مرة أخرى عندما تغيّر وضعه.</string>
     <string name="voice_unavailable_chat_off">أوقف هذا الخادم الدردشة. تحتاج الدردشة الصوتية إلى الدردشة النصية لتتصل.</string>
     <string name="voice_unavailable_host_too_old">لا يدعم هذا الخادم الدردشة الصوتية.</string>
     <string name="voice_unavailable_line_lost">لم يمر سطر إعداد الدردشة الصوتية عبر الدردشة. تجري محاولة أخرى.</string>

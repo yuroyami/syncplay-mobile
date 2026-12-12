@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class ServerStatus {
@@ -137,6 +139,12 @@ object ServerHostSession {
                         }
                     }
                     launch {
+                        // A listener that gave up cannot take new clients. Stop the server and say why, instead of showing Running.
+                        val reason = newServer.listenerFailure.filterNotNull().first()
+                        loggy("Server: the listener stopped: $reason")
+                        stopServer(failure = ServerLogEvent.ListenerFailed(reason))
+                    }
+                    launch {
                         newServer.connectedClients.collect { count ->
                             connectedClients.value = count
                             if (serverStatus.value == ServerStatus.Running) platformCallback.serverClientsChanged(portInt, count)
@@ -189,7 +197,8 @@ object ServerHostSession {
         }
     }
 
-    fun stopServer() {
+    /** Stops the server. With a [failure], the panel ends in the error state that the event explains. */
+    fun stopServer(failure: ServerLogEvent? = null) {
         // Retires whatever start is in flight, so a start that finishes after this does not
         // announce itself as Running.
         startGeneration.incrementAndGet()
@@ -201,14 +210,15 @@ object ServerHostSession {
                 engine?.stop()
                 server = null
                 engine = null
-                serverStatus.value = ServerStatus.Stopped
-                statusDetail.value = null
+                statusDetail.value = failure
+                serverStatus.value = if (failure != null) ServerStatus.Error else ServerStatus.Stopped
                 connectedClients.value = 0
                 deviceIpAddress.value = null
                 publicIpAddress.value = null
                 publicIpLoading.value = false
                 tlsFingerprint.value = null
                 platformCallback.serverServiceStop()
+                failure?.let(::addLog)
                 addLog(ServerLogEvent.Stopped)
             } catch (e: Exception) {
                 loggy("Server: Error stopping: ${e.message}")
@@ -216,6 +226,9 @@ object ServerHostSession {
             }
         }
     }
+
+    /** The running server, for tests. */
+    internal val currentServer: SyncplayServer? get() = server
 
     private fun fail(event: ServerLogEvent) {
         addLog(event)

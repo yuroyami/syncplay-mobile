@@ -32,9 +32,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerializationException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -355,7 +358,8 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
                      * backoff. Adding the full backoff on top would put a stalled first attempt
                      * and a working second one twenty-two seconds apart. An attempt that fails at
                      * once still waits the whole backoff. */
-                    val remaining = backoff - lastAttemptTook
+                    // A little random spread, so many clients that lost one server do not all come back in the same second.
+                    val remaining = backoff * Random.nextDouble(1 - BACKOFF_SPREAD, 1 + BACKOFF_SPREAD) - lastAttemptTook
                     if (remaining > Duration.ZERO) delay(remaining)
                 }
                 if (!isActive || state.value == ConnectionState.CONNECTED) break
@@ -394,6 +398,17 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
     }
 
     /**
+     * The device has a usable network again. A campaign that sleeps through its backoff retries
+     * now, because the pause is there to spare a server that refuses us, not to wait for a network.
+     * Nothing else starts a campaign here: a connection that was refused for good stays refused.
+     */
+    fun networkReturned() {
+        if (reconnectionJob?.isActive != true || state.value != ConnectionState.SCHEDULING_RECONNECT) return
+        loggy("Network returned: retrying now")
+        reconnectNow()
+    }
+
+    /**
      * Inbound lines, processed STRICTLY one at a time in arrival order by the single consumer
      * below. The Syncplay protocol is serial (PC runs one Twisted reactor; the app's own server
      * uses `limitedParallelism(1)`). Handling two `State`s at once would interleave their changes
@@ -405,7 +420,8 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
 
     /** What the inbound consumer handles, in arrival order: a line, or a socket that closed. */
     private sealed interface Inbound {
-        class Line(val json: String) : Inbound
+        /** A line that arrived while connect number [generation] was current. */
+        class Line(val json: String, val generation: Int) : Inbound
 
         /** The socket of connect number [generation] closed. [report] tells the room about it. */
         class Closed(val generation: Int, val report: () -> Unit) : Inbound
@@ -413,15 +429,33 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
 
     /**
      * One outbound packet: its JSON, whether a failed write may be replayed, who is waiting on
-     * it, which socket it was written for, and an optional check that it is still worth writing.
+     * it, which socket and room it was written for, whether it belongs to the handshake, and an
+     * optional check that it is still worth writing.
      */
     private class Outbound(
         val json: String,
         val queueable: Boolean,
         val done: CompletableDeferred<Unit>?,
         val generation: Int,
+        val room: String,
+        val handshake: Boolean = false,
         val stillValid: (() -> Boolean)? = null,
     )
+
+    /**
+     * The connect number whose Hello the server has answered, or -1. Until the server answers, only
+     * the handshake (the TLS request and Hello) may be written. A chat line written during a TLS
+     * negotiation would go out in plain text, and a Syncplay server drops a client that speaks
+     * before it has logged in. Other lines wait in the replay queue for [RoomCallback.onConnected].
+     *
+     * Read and written under [loginLock], together with the parking of a line in the replay queue.
+     * So a line parked before the login is always in the queue that the room drains after it.
+     */
+    private var loggedInGeneration = -1
+    private val loginLock = Mutex()
+
+    /** The server answered the Hello of the current socket: from now on every line goes straight out. */
+    suspend fun markLoggedIn() = loginLock.withLock { loggedInGeneration = generation.value }
 
     /**
      * Which socket we are on. Increases on every connect, so work that was queued for the
@@ -448,13 +482,21 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
      */
     private val inboundBacklog = atomic(0)
 
+    /** The characters in the lines that [inboundBacklog] counts. Long lines fill memory long before the line count looks high. */
+    private val inboundBacklogChars = atomic(0L)
+
+    /** The connect number whose backlog overflowed, so the drop runs once per socket. */
+    private val overloadedGeneration = atomic(-1)
+
     init {
         viewmodel.viewModelScope.launch(viewmodel.inboundDispatcher) {
             for (item in inboundLines) {
                 when (item) {
                     is Inbound.Line -> {
                         inboundBacklog.decrementAndGet()
-                        processPacket(item.json)
+                        inboundBacklogChars.addAndGet(-item.json.length.toLong())
+                        // A line of a socket that a newer connect has replaced says nothing about the new one.
+                        if (item.generation == generation.value) processPacket(item.json)
                     }
                     // A close of a socket that a newer connect has replaced says nothing about the new one.
                     is Inbound.Closed -> if (item.generation == generation.value) item.report()
@@ -464,15 +506,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
         viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             for (item in outbound) {
                 try {
-                    if (item.generation != generation.value) {
-                        // Written for a socket that is gone. Anything replayable waits for the
-                        // new handshake instead of going out stale.
-                        if (item.queueable) viewmodel.session.queueOutbound(item.json)
-                        continue
-                    }
-                    // Stale while it waited, such as a voice line of a session that has ended. A check that throws counts as stale.
-                    if (item.stillValid?.let { check -> runCatching(check).getOrDefault(false) } == false) continue
-                    transmitPacket(item.json, item.queueable)
+                    transmitPacket(item)
                 } finally {
                     item.done?.complete(Unit)
                 }
@@ -485,13 +519,19 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
      * (Netty event loop, Ktor reader, SwiftNIO callback), so it must not block.
      */
     fun handlePacket(jsonString: String) {
-        if (inboundLines.trySend(Inbound.Line(jsonString)).isSuccess) {
-            // Only when the count crosses the limit, so the drop happens once rather than on
-            // every line after it, and the counter stays an honest count of what is pending.
-            if (inboundBacklog.incrementAndGet() == MAX_INBOUND_BACKLOG + 1) {
-                loggy("Inbound backlog passed $MAX_INBOUND_BACKLOG lines; dropping the connection.")
-                terminateExistingConnection()
-            }
+        val current = generation.value
+        if (inboundLines.trySend(Inbound.Line(jsonString, current)).isSuccess) {
+            val lines = inboundBacklog.incrementAndGet()
+            val chars = inboundBacklogChars.addAndGet(jsonString.length.toLong())
+            if (lines <= MAX_INBOUND_BACKLOG && chars <= MAX_INBOUND_BACKLOG_CHARS) return
+            // Once per socket, so the drop does not repeat on every line after it.
+            if (overloadedGeneration.getAndSet(current) == current) return
+            loggy("Inbound backlog passed $lines lines or $chars characters; dropping the connection.")
+            terminateExistingConnection()
+            /* A transport says nothing about a close that the client made itself, so the room
+             * hears about this one here. The new connect number makes the consumer skip the lines
+             * still waiting, which came from the socket that flooded it. */
+            if (generation.compareAndSet(current, current + 1)) onError()
         }
     }
 
@@ -559,7 +599,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
     suspend fun send(message: WireMessage) {
         if (viewmodel.isSoloMode) return
         val done = CompletableDeferred<Unit>()
-        outbound.send(Outbound(message.toJson(), message.isQueueable(), done, generation.value))
+        outbound.send(Outbound(message.toJson(), message.isQueueable(), done, generation.value, viewmodel.session.currentRoom, message.isHandshake()))
         done.await()
     }
 
@@ -571,14 +611,14 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
      */
     fun sendAsync(message: WireMessage, stillValid: (() -> Boolean)? = null) {
         if (viewmodel.isSoloMode) return
-        outbound.trySend(Outbound(message.toJson(), message.isQueueable(), null, generation.value, stillValid))
+        outbound.trySend(Outbound(message.toJson(), message.isQueueable(), null, generation.value, viewmodel.session.currentRoom, message.isHandshake(), stillValid))
     }
 
     /** A pre-encoded line (a replayed queue entry) through the same ordered writer. */
     suspend fun sendRaw(json: String, queueable: Boolean) {
         if (viewmodel.isSoloMode) return
         val done = CompletableDeferred<Unit>()
-        outbound.send(Outbound(json, queueable, done, generation.value))
+        outbound.send(Outbound(json, queueable, done, generation.value, viewmodel.session.currentRoom))
         done.await()
     }
 
@@ -593,7 +633,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
      */
     fun sendRawAsync(json: String, queueable: Boolean) {
         if (viewmodel.isSoloMode) return
-        outbound.trySend(Outbound(json, queueable, null, generation.value))
+        outbound.trySend(Outbound(json, queueable, null, generation.value, viewmodel.session.currentRoom))
     }
 
     /**
@@ -611,7 +651,14 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
             // real chat line off the front of a full queue.
             this !is WireMessage.ListRequest && this !is WireMessage.Voice &&
             // Nor a voice control line: it carries a fresh address and expires within seconds.
-            !(this is WireMessage.ChatRequest && message.startsWith(app.voice.protocol.ControlLine.PREFIX))
+            !(this is WireMessage.ChatRequest && message.startsWith(app.voice.protocol.ControlLine.PREFIX)) &&
+            // Nor a room change, a readiness or a file: the next Hello names the current room, and
+            // [RoomCallback.onConnected] sends the current readiness and file. A replayed old one
+            // would move the user back, or tell the room about a state that has changed since.
+            !(this is WireMessage.Set && (data.room != null || data.ready != null || data.file != null))
+
+    /** The two lines that a socket may write before the server has answered its Hello. */
+    private fun WireMessage.isHandshake(): Boolean = this is WireMessage.Hello || this is WireMessage.TLS
 
     /** How long one socket write may take before it counts as timed out. A test transport shortens it. */
     protected open val writeTimeout: Duration get() = WRITE_TIMEOUT
@@ -631,10 +678,23 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
      * is neither written again nor queued for the next reconnect: it reaches the server at most
      * once. Only [WRITE_TIMEOUTS_BEFORE_LOSS] timeouts in a row count as a lost socket.
      */
-    private suspend fun transmitPacket(json: String, queueable: Boolean) {
+    private suspend fun transmitPacket(item: Outbound) {
+        val json = item.json
+        val queueable = item.queueable
         val finalOut = json + "\r\n"
         var attempt = 0
         while (true) {
+            /* Checked before every attempt, not once at the start: the pause before a retry can
+             * outlast the socket. A retry on the next socket would go out before its Hello, and
+             * the server drops a client that speaks before it has logged in. */
+            if (item.generation != generation.value) {
+                // Written for a socket that is gone. Anything replayable waits for the new handshake.
+                if (queueable) viewmodel.session.queueOutbound(json, item.room)
+                return
+            }
+            // Stale while it waited, such as a voice line of a session that has ended. A check that throws counts as stale.
+            if (item.stillValid?.let { check -> runCatching(check).getOrDefault(false) } == false) return
+            if (!item.handshake && parkBeforeLogin(item)) return
             try {
                 withTimeout(writeTimeout) {
                     if (KiteBuildConfig.DEBUG_SYNCPLAY_PROTOCOL) loggy("Client>>> $finalOut")
@@ -644,7 +704,7 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
                 consecutiveWriteTimeouts.value = 0
                 return
             } catch (_: SocketGoneException) {
-                if (queueable) viewmodel.session.queueOutbound(json)
+                if (queueable) viewmodel.session.queueOutbound(json, item.room)
                 return
             } catch (e: TimeoutCancellationException) {
                 /* Not retried and not queued for the next reconnect, deliberately. A timeout says the
@@ -673,12 +733,23 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
             attempt++
             if (attempt > WRITE_RETRIES) {
                 loggy("SOCKET INVALID")
-                if (queueable) viewmodel.session.queueOutbound(json)
+                if (queueable) viewmodel.session.queueOutbound(json, item.room)
                 onError()
                 return
             }
             delay(WRITE_RETRY_PAUSE_MS * attempt)
         }
+    }
+
+    /**
+     * Keeps [item] off a socket whose Hello the server has not answered yet. A replayable line goes
+     * to the replay queue, and the rest is dropped, as Syncplay PC drops what is sent before the
+     * login. Returns true when the line was kept off. See [loggedInGeneration].
+     */
+    private suspend fun parkBeforeLogin(item: Outbound): Boolean = loginLock.withLock {
+        if (loggedInGeneration == item.generation) return@withLock false
+        if (item.queueable) viewmodel.session.queueOutbound(item.json, item.room)
+        true
     }
 
     companion object {
@@ -705,6 +776,16 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
          * Generous: a busy room's join burst is a few dozen lines, not thousands.
          */
         const val MAX_INBOUND_BACKLOG = 5_000
+
+        /**
+         * How many characters of unparsed lines may wait. A line can be 64 KiB, so the line count
+         * alone would let a hostile server queue hundreds of megabytes first. A busy room's join
+         * burst is a few hundred kilobytes.
+         */
+        const val MAX_INBOUND_BACKLOG_CHARS = 8L * 1024 * 1024
+
+        /** How far a reconnect pause may spread around its value, as a fraction of it. */
+        const val BACKOFF_SPREAD = 0.2
 
         val WRITE_TIMEOUT = 10.seconds
 

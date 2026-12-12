@@ -256,9 +256,15 @@ fun RoomChatInput(modifier: Modifier) {
 }
 
 /** Sends a GIF or a sticker from the drawer, then empties the search and closes the drawer. */
-private fun RoomViewmodel.sendChatMedia(url: String) {
+internal fun RoomViewmodel.sendChatMedia(url: String) {
     if (gifsBlockedNow) {
         gifKey()
+        return
+    }
+    // The server cuts a longer message, and a cut link shows nothing, so the drawer stays open instead.
+    val maxLen = session.roomFeatures.maxChatMessageLength.coerceAtLeast(1)
+    if (url.length > maxLen) {
+        dispatchWarning { Localization.strings.roomGifTooLong(maxLen, url.length) }
         return
     }
     dispatcher.sendMessage(url)

@@ -60,12 +60,18 @@ class Session(val protocol: ProtocolManager) {
      * arbitrary IO threads while `onConnected` drains, so the snapshot-then-clear in
      * [drainOutbound] must be atomic against concurrent appends.
      */
-    private val outboundQueue = mutableListOf<String>()
+    private val outboundQueue = mutableListOf<QueuedLine>()
     private val outboundQueueLock = Mutex()
 
-    suspend fun queueOutbound(json: String) {
+    /** A line whose write failed, and the room it was written for. */
+    private class QueuedLine(val json: String, val room: String)
+
+    /** The room that the last Hello asked for. A room change made during the handshake differs from it. */
+    var helloRoom: String? = null
+
+    suspend fun queueOutbound(json: String, room: String) {
         outboundQueueLock.withLock {
-            outboundQueue.add(json)
+            outboundQueue.add(QueuedLine(json, room))
             // Capped, because this queue grows fastest exactly when the network is worst: every
             // failed write appends. Without a cap, a long outage with an active chat or playlist
             // builds a backlog that reaches the server in one burst on reconnect, which can get
@@ -75,9 +81,12 @@ class Session(val protocol: ProtocolManager) {
         }
     }
 
-    /** Atomically snapshots and empties the queue. */
-    suspend fun drainOutbound(): List<String> = outboundQueueLock.withLock {
-        val snapshot = outboundQueue.toList()
+    /**
+     * Atomically snapshots and empties the queue. Only the lines written for [room] come back: a
+     * line typed in a room that the user has left since must not reach the people of the new one.
+     */
+    suspend fun drainOutbound(room: String): List<String> = outboundQueueLock.withLock {
+        val snapshot = outboundQueue.filter { it.room == room }.map { it.json }
         outboundQueue.clear()
         snapshot
     }

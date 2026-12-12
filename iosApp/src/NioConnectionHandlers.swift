@@ -135,3 +135,13 @@ final class TLSHandshakeTrackingHandler: ChannelInboundHandler, RemovableChannel
         settle(.failure(ChannelError.ioOnClosedChannel))
     }
 }
+
+/// Runs `adopt` on the channel's event loop and returns whether the channel is still open there.
+/// channelInactive runs on the same loop, so it cannot fall between the two steps. Either it ran
+/// before, and the caller must report the close, or it runs after and sees the adopted channel.
+func adoptIfOpen(_ channel: Channel, _ adopt: @escaping @Sendable () -> Void) -> EventLoopFuture<Bool> {
+    channel.eventLoop.submit {
+        adopt()
+        return channel.isActive
+    }
+}

@@ -32,9 +32,6 @@ class WebSocketNetworkManager(viewmodel: app.room.RoomViewmodel) : NetworkManage
 
     private var socket: WebSocket? = null
 
-    /** Anything written before the socket finished opening, in the order it was written. */
-    private val backlog = mutableListOf<String>()
-
     override suspend fun connectSocket() {
         terminateExistingConnection()
 
@@ -45,18 +42,19 @@ class WebSocketNetworkManager(viewmodel: app.room.RoomViewmodel) : NetworkManage
         val opened = CompletableDeferred<Unit>()
         val ws = WebSocket(url)
 
-        ws.onopen = { _: Event ->
-            // Send what the protocol layer wrote while the WebSocket handshake was in progress.
-            backlog.forEach { line -> val _ = runCatching { ws.send(line) } }
-            backlog.clear()
-            opened.complete(Unit)
-        }
+        ws.onopen = { _: Event -> opened.complete(Unit) }
         ws.onmessage = { event ->
             val payload = event.asDynamicText()
             if (payload != null) {
                 // One message may carry more than one protocol line.
-                payload.split("\n").forEach { line ->
+                for (line in payload.split("\n")) {
                     val trimmed = line.trim('\r', '\n', ' ')
+                    // The same 64 KiB cap as the TCP transports: a longer line is not the Syncplay protocol.
+                    if (trimmed.length > MAX_LINE_CHARS) {
+                        loggy("Closing a WebSocket that sent a line of ${trimmed.length} characters.")
+                        val _ = runCatching { ws.close() }
+                        break
+                    }
                     if (trimmed.isNotEmpty()) handlePacket(trimmed)
                 }
             }
@@ -81,7 +79,6 @@ class WebSocketNetworkManager(viewmodel: app.room.RoomViewmodel) : NetworkManage
     private fun lost(ws: WebSocket) {
         if (socket !== ws) return
         socket = null
-        backlog.clear()
         when (state.value) {
             ConnectionState.CONNECTING -> viewmodel.callback.onConnectionFailed()
             ConnectionState.CONNECTED -> viewmodel.callback.onDisconnected()
@@ -102,7 +99,6 @@ class WebSocketNetworkManager(viewmodel: app.room.RoomViewmodel) : NetworkManage
     override fun terminateExistingConnection() {
         val ws = socket ?: return
         socket = null
-        backlog.clear()
         val _ = runCatching {
             ws.onopen = null
             ws.onmessage = null
@@ -112,13 +108,16 @@ class WebSocketNetworkManager(viewmodel: app.room.RoomViewmodel) : NetworkManage
         }
     }
 
+    /** Writes [s]. Nothing is written before the socket opens: [connectSocket] returns only then, and Hello comes after it. */
     override suspend fun writeActualString(s: String) {
         val ws = socket ?: throw SocketGoneException()
-        when (ws.readyState) {
-            WebSocket.CONNECTING -> backlog += s
-            WebSocket.OPEN -> ws.send(s)
-            else -> throw SocketGoneException()
-        }
+        if (ws.readyState != WebSocket.OPEN) throw SocketGoneException()
+        ws.send(s)
+    }
+
+    private companion object {
+        /** The longest line accepted, the same 64 KiB as the framers of the TCP transports. */
+        const val MAX_LINE_CHARS = 65_536
     }
 }
 

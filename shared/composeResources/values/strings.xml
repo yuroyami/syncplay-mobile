@@ -718,6 +718,8 @@
     <string name="room_gif_search_gifs">Search GIFs</string>
     <string name="room_gif_search_stickers">Search stickers</string>
     <string name="room_gif_nobody_can_see">Nobody else in this room can see GIFs.</string>
+    <!-- %1$d is the longest chat message that the server allows, in characters. %2$d is the length of the GIF link, in characters. -->
+    <string name="room_gif_too_long">This server allows %1$d characters in a chat message, and the GIF link has %2$d, so it cannot be sent.</string>
     <!-- The full-screen key of the room. On a phone, Full screen turns the room to landscape, and Exit full screen turns it to portrait. -->
     <string name="room_full_screen">Full screen</string>
     <string name="room_full_screen_exit">Exit full screen</string>
@@ -894,6 +896,8 @@
     <!-- %1$s is the reason, in English. -->
     <string name="server_log_start_failed">Could not start: %1$s</string>
     <!-- %1$s is the reason, in English. -->
+    <string name="server_log_listener_failed">Stopped accepting connections: %1$s</string>
+    <!-- %1$s is the reason, in English. -->
     <string name="server_log_stop_failed">Could not stop: %1$s</string>
     <!-- %1$s is the app name, Synkplay. -->
     <string name="server_notification_title">%1$s server</string>
@@ -992,6 +996,8 @@
     <string name="voice_talking">%1$s is talking</string>
     <string name="voice_settings">Voice settings</string>
     <string name="voice_microphone_refused">Synkplay cannot use the microphone. Allow the microphone for Synkplay in the system settings, then choose Talk again.</string>
+    <string name="voice_microphone_failed">The microphone did not start, so voice is back to Listen.</string>
+    <string name="voice_speaker_failed">The sound output for voice did not start. Voice tries again when you change its mode.</string>
     <string name="voice_unavailable_chat_off">This server has chat turned off. Voice needs chat to connect.</string>
     <string name="voice_unavailable_host_too_old">This server does not support voice.</string>
     <string name="voice_unavailable_line_lost">The voice setup line did not get through the chat. Voice tries again.</string>

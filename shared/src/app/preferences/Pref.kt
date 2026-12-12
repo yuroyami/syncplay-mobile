@@ -176,6 +176,15 @@ inline fun <reified T> Pref<T>.watchPref(): State<T> {
     }
 }
 
+/**
+ * Changes the stored value in one step and returns the new value. [value] can lag behind a write,
+ * so a read-then-[set] can lose a change made at the same time. This cannot.
+ */
+suspend inline fun <reified T> Pref<T>.update(crossinline transform: (T) -> T): T {
+    val key = prefKey()
+    return datastore.edit { preferences -> preferences[key] = transform(preferences[key] ?: default) }[key] ?: default
+}
+
 /** Writes a new value to this preference. */
 suspend inline fun <reified T> Pref<T>.set(value: T) {
     datastore.edit { preferences ->

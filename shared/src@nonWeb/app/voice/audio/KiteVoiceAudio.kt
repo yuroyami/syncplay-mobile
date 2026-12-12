@@ -15,7 +15,7 @@ private const val SAMPLE_RATE = 48_000
 
 /**
  * The microphone through KiteAudio. The source is fixed when the input opens, so a new source opens
- * the input again. A microphone that cannot open or start stays silent.
+ * the input again. [start] throws when the microphone cannot open or start.
  */
 class KiteVoiceCapture : VoiceCapture {
 
@@ -24,7 +24,7 @@ class KiteVoiceCapture : VoiceCapture {
     private val exact = FloatArray(FRAME)
 
     override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) {
-        val current = input?.takeIf { openedSource == source } ?: open(source) ?: return
+        val current = input?.takeIf { openedSource == source } ?: open(source)
         try {
             current.start { pcm, frames ->
                 if (pcm.size == frames) {
@@ -34,8 +34,10 @@ class KiteVoiceCapture : VoiceCapture {
                     onFrame(exact)
                 }
             }
-        } catch (_: IllegalStateException) {
-            // The input closed under us, for example when the system took the microphone.
+        } catch (e: Exception) {
+            // The next try opens a fresh input.
+            close()
+            throw e
         }
     }
 
@@ -49,22 +51,21 @@ class KiteVoiceCapture : VoiceCapture {
         openedSource = null
     }
 
-    private fun open(source: MicSource): AudioInput? {
+    private fun open(source: MicSource): AudioInput {
         close()
         val kind = if (source == MicSource.Voice) AudioInputSource.Voice else AudioInputSource.Raw
-        return try {
-            openAudioInput(frameSamples = FRAME, source = kind).also {
-                input = it
-                openedSource = source
-                preferBuiltInMicrophone(it)
-            }
-        } catch (_: Exception) {
-            null
+        return openAudioInput(frameSamples = FRAME, source = kind).also {
+            input = it
+            openedSource = source
+            preferBuiltInMicrophone(it)
         }
     }
 }
 
-/** The speaker through KiteAudio: mono at 48 kHz. It cuts the 20 ms voice frames to the sizes that the device asks for. */
+/**
+ * The speaker through KiteAudio: mono at 48 kHz. It cuts the 20 ms voice frames to the sizes that
+ * the device asks for. [start] throws when the output cannot open or start.
+ */
 class KiteVoicePlayout : VoicePlayout {
 
     private var output: AudioOutput? = null
@@ -73,11 +74,7 @@ class KiteVoicePlayout : VoicePlayout {
 
     override fun start(pull: (FloatArray) -> Unit) {
         stop()
-        val opened = try {
-            openAudioOutput(format = AudioFormat(SAMPLE_RATE, 1), bufferFrames = 1920)
-        } catch (_: Exception) {
-            return
-        }
+        val opened = openAudioOutput(format = AudioFormat(SAMPLE_RATE, 1), bufferFrames = 1920)
         output = opened
         used = FRAME
         try {
@@ -95,8 +92,9 @@ class KiteVoicePlayout : VoicePlayout {
                 }
                 frames
             }
-        } catch (_: IllegalStateException) {
-            // The output closed under us, for example when the system took the audio device.
+        } catch (e: Exception) {
+            stop()
+            throw e
         }
     }
 

@@ -23,6 +23,7 @@ import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import app.utils.loggy
 import kotlinx.coroutines.launch
@@ -249,11 +250,15 @@ object AVPlayerEngine: PlayerEngine {
             }
         }
 
+        /** A start that waits for the controller. A new request or an exit replaces it. */
+        private var pipStart: Job? = null
+
         /** Opens the small window. The controller can need a moment before it is possible. */
         fun enterPictureInPicture() {
             val controller = pipController ?: return
             if (viewmodel.media == null) return
-            playerScopeMain.launch {
+            pipStart?.cancel()
+            pipStart = playerScopeMain.launch {
                 withTimeoutOrNull(PIP_READY_TIMEOUT) { while (!controller.pictureInPicturePossible) delay(100) }
                 if (controller.pictureInPicturePossible) controller.startPictureInPicture()
                 else loggy("AVPlayer picture-in-picture is not possible right now")
@@ -261,6 +266,8 @@ object AVPlayerEngine: PlayerEngine {
         }
 
         fun exitPictureInPicture() {
+            pipStart?.cancel()
+            pipStart = null
             pipController?.stopPictureInPicture()
         }
 
@@ -351,11 +358,15 @@ object AVPlayerEngine: PlayerEngine {
         }
 
 
+        /** The wait of the window's last play or pause key. A newer key press replaces it. */
+        private var pipKeyWait: Job? = null
+
         /**
          * The window's play key. A held phone (lost headphones) plays again on purpose, so the hold
          * ends and the phone follows the room. A play that readiness refuses goes back to pause.
          */
         private fun pipPlayed() {
+            pipKeyWait?.cancel()
             if (viewmodel.uiState.isHeld) {
                 viewmodel.uiState.release(HoldReason.Route)
                 // Another hold (a call) still stands, and a held phone stays paused.
@@ -363,7 +374,7 @@ object AVPlayerEngine: PlayerEngine {
                 return
             }
             viewmodel.dispatcher.controlPlayback(Playback.PLAY, true)
-            playerScopeMain.launch {
+            pipKeyWait = playerScopeMain.launch {
                 delay(PIP_ROUTE_WINDOW)
                 if (!roomWantsPlaying && avPlayer?.timeControlStatus == AVPlayerTimeControlStatusPlaying) avPlayer?.pause()
             }
@@ -372,11 +383,19 @@ object AVPlayerEngine: PlayerEngine {
         /**
          * A pause the room did not ask for. Lost headphones pause AVPlayer too, and the room must
          * not hear that one. The route note can arrive after this call, so the choice waits a moment.
+         * The window's close key can pause AVPlayer as well, and closing the window moves only this
+         * phone. A play during the wait means a newer key press, which decides instead.
          */
         private fun pipPaused() {
-            playerScopeMain.launch {
+            pipKeyWait?.cancel()
+            pipKeyWait = playerScopeMain.launch {
                 delay(PIP_ROUTE_WINDOW)
                 if (!roomWantsPlaying) return@launch
+                if (avPlayer?.timeControlStatus == AVPlayerTimeControlStatusPlaying) return@launch
+                if (!viewmodel.uiState.hasEnteredPipMode.value) {
+                    viewmodel.playerManager.isNowPlaying.value = false
+                    return@launch
+                }
                 val lost = routeLostAt?.let { it.elapsedNow() < PIP_ROUTE_WINDOW * 3 } == true
                 if (lost) viewmodel.uiState.hold(HoldReason.Route)
                 else viewmodel.dispatcher.controlPlayback(Playback.PAUSE, true)

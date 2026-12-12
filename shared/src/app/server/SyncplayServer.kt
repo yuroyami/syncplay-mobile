@@ -80,6 +80,9 @@ class SyncplayServer(
     /** The server event log that the UI shows. */
     val serverLog = MutableStateFlow<List<ServerLogEntry>>(emptyList())
 
+    /** Why the listener stopped by itself, for example after accepts that keep failing. Null while it listens. */
+    val listenerFailure = MutableStateFlow<String?>(null)
+
     private var stateTimerJobs = mutableMapOf<ServerWatcher, Job>()
 
     fun getClientConnection(watcher: ServerWatcher): ClientConnection? = _connections[watcher]
@@ -596,6 +599,11 @@ sealed interface ServerLogEvent {
     }
 
     data class StopFailed(val reason: String) : ServerLogEvent {
+        override val level get() = ServerLogLevel.Error
+    }
+
+    /** The listener stopped by itself, so the server could not take new clients and was stopped. */
+    data class ListenerFailed(val reason: String) : ServerLogEvent {
         override val level get() = ServerLogLevel.Error
     }
 }

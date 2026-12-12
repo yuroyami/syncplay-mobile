@@ -45,14 +45,27 @@ class VoiceSoundCoreTest {
     private class FakeCapture : VoiceCapture {
         var open = false
         private var onFrame: ((FloatArray) -> Unit)? = null
-        override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) { open = true; this.onFrame = onFrame }
+        var fails = false
+        val sources = mutableListOf<MicSource>()
+        override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) {
+            if (fails) throw IllegalStateException("The microphone is taken")
+            sources += source
+            open = true
+            this.onFrame = onFrame
+        }
         override fun stop() { open = false; onFrame = null }
         fun emit(level: Float) = onFrame?.invoke(FloatArray(960) { level })
     }
 
     private class FakePlayout : VoicePlayout {
         private var pull: ((FloatArray) -> Unit)? = null
-        override fun start(pull: (FloatArray) -> Unit) { this.pull = pull }
+        var fails = false
+        var starts = 0
+        override fun start(pull: (FloatArray) -> Unit) {
+            starts++
+            if (fails) throw IllegalStateException("The output is taken")
+            this.pull = pull
+        }
         override fun stop() { pull = null }
         fun next(): FloatArray = FloatArray(960).also { pull?.invoke(it) }
     }
@@ -162,14 +175,69 @@ class VoiceSoundCoreTest {
     }
 
     @Test
-    fun leavingTheScreenClosesTheMicAndFallsBackToHear() = runTest {
+    fun aMicrophoneThatDoesNotStartDropsToHearAndOpensOnTheNextTry() = runTest {
+        val c = core()
+        val failures = mutableListOf<AudioFailure>()
+        c.onAudioFailure = { failures += it }
+        c.setRoute(OutputRoute.WiredHeadphones)
+        capture.fails = true
+        c.setMode(VoiceMode.Speak)
+        assertEquals(VoiceMode.Hear, c.mode, "the key never shows a microphone that does not work")
+        assertEquals(listOf(VoiceMode.Hear), modes)
+        assertEquals(listOf(AudioFailure.Microphone), failures)
+        capture.fails = false
+        c.setMode(VoiceMode.Speak)
+        assertTrue(capture.open, "the failed opening left nothing behind, so the next try opens the microphone")
+    }
+
+    @Test
+    fun aSoundOutputThatDoesNotStartIsToldAndTriedAgain() = runTest {
+        val c = core()
+        val failures = mutableListOf<AudioFailure>()
+        c.onAudioFailure = { failures += it }
+        playout.fails = true
+        c.setMode(VoiceMode.Hear)
+        assertEquals(listOf(AudioFailure.Speaker), failures)
+        playout.fails = false
+        c.setMode(VoiceMode.Speak)
+        assertEquals(2, playout.starts, "the next mode change tries the output again")
+        c.peerSays("bob", 0.2f, 4)
+        repeat(3) { playout.next() }
+        assertEquals(0.2f, playout.next()[0], 0.0001f)
+    }
+
+    @Test
+    fun aMutedMemberDoesNotLowerTheMovie() = runTest {
+        val c = core()
+        c.setMode(VoiceMode.Hear)
+        c.lowerMovieWhileOthersTalk = true
+        c.setPeerMuted("bob", true)
+        c.peerSays("bob", 0.2f, 1)
+        runCurrent()
+        assertEquals(80, gain.level, "a member that is not heard does not lower the movie")
+        c.setPeerMuted("bob", false)
+        runCurrent()
+        assertEquals(32, gain.level)
+    }
+
+    @Test
+    fun aNewMicrophoneSourceOpensAnOpenMicrophoneAgain() = runTest {
         val c = core()
         c.setRoute(OutputRoute.WiredHeadphones)
         c.setMode(VoiceMode.Speak)
-        c.leaveScreen()
-        assertFalse(capture.open)
-        assertEquals(VoiceMode.Hear, c.mode)
-        assertEquals(listOf(VoiceMode.Hear), modes)
+        c.micSource = MicSource.Raw
+        assertEquals(listOf(MicSource.Voice, MicSource.Raw), capture.sources)
+        assertTrue(capture.open)
+    }
+
+    @Test
+    fun aDoubledPacketIsNotCountedAsReceived() = runTest {
+        val c = core()
+        c.setMode(VoiceMode.Hear)
+        c.receiveSound("bob", 0, ByteArray(4))
+        c.receiveSound("bob", 0, ByteArray(4))
+        c.receiveSound("bob", 960, ByteArray(4))
+        assertEquals(2 to 0, c.takeLossReport("bob"))
     }
 
     @Test

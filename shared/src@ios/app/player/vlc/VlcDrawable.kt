@@ -56,19 +56,26 @@ internal class VlcDrawable(
 
     private fun isCurrentDrawable(): Boolean = !disposed && impl.vlcDrawable === this
 
+    /** True while the PiP window is open, as VLCKit last reported it. */
+    private var windowOpen = false
+
     /**
      * Breaks the native retain cycle (PiP controller -> drawable -> controller) on the main
-     * thread. It also cancels a pending PiP seek and stops PiP.
+     * thread. It also cancels a pending PiP seek and stops PiP. The stop reaches no handler any
+     * more, so the result says whether a window was open, and the caller tells the room.
      */
-    fun dispose() {
-        if (disposed) return
+    fun dispose(): Boolean {
+        if (disposed) return false
         disposed = true
+        val wasOpen = windowOpen
+        windowOpen = false
         finishPendingSeek(VlcSeekCompletion.Result.CANCELLED)
         onPipStateChanged = null
         val controller = pipController
         pipController = null
         controller?.setStateChangeEventHandler(null)
         controller?.stopPictureInPicture()
+        return wasOpen
     }
 
     private fun finishPendingSeek(result: VlcSeekCompletion.Result) {
@@ -135,6 +142,7 @@ internal class VlcDrawable(
                 pipController = controller
                 controller?.setStateChangeEventHandler { isStarted ->
                     if (isCurrentDrawable() && pipController === controller) {
+                        windowOpen = isStarted
                         onPipStateChanged?.invoke(isStarted)
                     }
                 }

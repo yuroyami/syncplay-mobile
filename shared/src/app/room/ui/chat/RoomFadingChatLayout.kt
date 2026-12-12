@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -15,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.LocalChatPalette
 import app.LocalRoomViewmodel
 import app.preferences.Preferences.MSG_BG_OPACITY
@@ -37,6 +40,9 @@ internal const val PIP_LINES = 1
 
 /** The least opacity of the plate behind a line in picture-in-picture, of 255. */
 private const val PIP_PLATE = 150
+
+/** In picture-in-picture, a GIF or sticker is at most this share of the window's height, so the video stays in view. */
+internal const val PIP_MEDIA_SHARE = 0.25f
 
 /**
  * Shows the last few unseen chat lines from other users over the video while the HUD (the
@@ -95,11 +101,15 @@ fun FadingMessageLayout() {
         }
     }
 
-    Column(modifier = Modifier.widthIn(max = Space.noticeWidth).fillMaxWidth()) {
-        AnimatedVisibility(visible = visible, enter = fadeIn(Motion.quick()), exit = fadeOut(Motion.move())) {
-            Column {
-                shown.forEachIndexed { index, message ->
-                    MessageRow(message, shown.getOrNull(index - 1), chatPalette, style, imageAlpha = if (visible) 1f else 0f)
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val mediaSize = LocalChatMediaSize.current.let { if (isInPiPMode) minOf(it, windowHeight * PIP_MEDIA_SHARE) else it }
+    CompositionLocalProvider(LocalChatMediaSize provides mediaSize) {
+        Column(modifier = Modifier.widthIn(max = Space.noticeWidth).fillMaxWidth()) {
+            AnimatedVisibility(visible = visible, enter = fadeIn(Motion.quick()), exit = fadeOut(Motion.move())) {
+                Column {
+                    shown.forEachIndexed { index, message ->
+                        MessageRow(message, shown.getOrNull(index - 1), chatPalette, style, imageAlpha = if (visible) 1f else 0f)
+                    }
                 }
             }
         }

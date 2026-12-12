@@ -34,11 +34,14 @@ import app.utils.LocalNetworkAccess
 import app.utils.LogRedactor
 import app.utils.ioDispatcher
 import app.utils.loggy
+import app.utils.watchNetworkReturn
+import kotlin.concurrent.Volatile
 import app.utils.platformFileAt
 import app.protocol.WireMessage
 import app.voice.RoomVoice
 import app.voice.VoiceRoom
 import app.voice.createRoomVoice
+import app.voice.engine.AudioFailure
 import app.voice.voiceMessage
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
@@ -145,6 +148,16 @@ class RoomViewmodel(
         )
         voice.followSettings(viewModelScope)
         viewModelScope.launch { voice.controller.mode.collect { platformCallback.onRoomVoice(this@RoomViewmodel, it) } }
+        viewModelScope.launch {
+            voice.controller.audioFailures.collect { failure ->
+                dispatchWarning {
+                    when (failure) {
+                        AudioFailure.Microphone -> Localization.strings.voiceMicrophoneFailed
+                        AudioFailure.Speaker -> Localization.strings.voiceSpeakerFailed
+                    }
+                }
+            }
+        }
         return voice
     }
 
@@ -159,6 +172,10 @@ class RoomViewmodel(
 
     /** The seeks so far, as (from, to) pairs in milliseconds, used to undo a seek. */
     val seeks = mutableStateListOf<Pair<Long, Long>>()
+
+    /** Ends the watch for a returning network. Set when the room starts to connect. */
+    @Volatile
+    private var stopNetworkWatch: (() -> Unit)? = null
 
     /** Media dropped onto the window. It waits here until the engine is ready: see [openDropped]. */
     private val dropped = MutableStateFlow(startMedia)
@@ -238,6 +255,8 @@ class RoomViewmodel(
                     // connect() picks TLS from the settings and this transport. It refuses to
                     // connect when encryption is required and not available.
                     loggy("Room: connecting ${roomEnteredAt.elapsedNow().inWholeMilliseconds}ms after entering the room")
+                    // A room that waits between attempts retries at once when the device gets a network back.
+                    stopNetworkWatch = watchNetworkReturn { viewModelScope.launch { networkManager.networkReturned() } }
                     networkManager.connect()
                 }
             }
@@ -431,6 +450,8 @@ class RoomViewmodel(
         if (voiceHolder.isInitialized()) voice?.close()
         playerManager.invalidate()
         // Solo mode may never have built one. Building it here only to tear it down is waste.
+        stopNetworkWatch?.invoke()
+        stopNetworkWatch = null
         if (networkManagerHolder.isInitialized()) networkManager.invalidate()
         uiState.invalidate()
         protocol.invalidate()

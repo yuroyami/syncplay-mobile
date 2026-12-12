@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.i18n.Localization
+import app.player.Playback
 import app.player.PlayerImpl
 import app.player.models.Chapter
 import app.player.models.MediaFile
@@ -98,6 +99,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
+import kotlin.math.abs
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -214,6 +216,10 @@ internal class KiteImpl(
     @Volatile
     private var ownSeekAtMs = 0L
 
+    /** Where the room last moved this player. */
+    @Volatile
+    private var ownSeekTargetMs = 0L
+
     /** Opens the small window where the engine hosts it itself (iOS). */
     fun enterPictureInPicture() {
         if (viewmodel.media != null) pictureInPicture?.start()
@@ -317,14 +323,17 @@ internal class KiteImpl(
             var reportedError: PlaybackError? = null
             var lastGeneration = player.state.value.generation
             var lastMedia = player.state.value.media
+            var lastPlaying = mirrorOf(player.state.value.status).playing
             player.state.collect { snapshot ->
                 // A jump in the same file that the room did not ask for comes from the iOS
                 // picture-in-picture window's skip keys. The window moves only this player, so
                 // the room hears about it here, as it does for a chapter jump.
-                if (snapshot.generation != lastGeneration && snapshot.media != null && snapshot.media === lastMedia &&
-                    announcesOwnJump(pictureInPicture?.drawing?.value == true, generateTimestampMillis() - ownSeekAtMs)
-                ) {
-                    viewmodel.dispatcher.announceSeek(player.position().inWholeMilliseconds, playerManager.timeCurrentMillis.value)
+                if (snapshot.generation != lastGeneration && snapshot.media != null && snapshot.media === lastMedia) {
+                    val toMs = player.position().inWholeMilliseconds
+                    val fromMs = playerManager.timeCurrentMillis.value
+                    if (announcesOwnJump(pictureInPicture?.drawing?.value == true, fromMs, toMs, generateTimestampMillis() - ownSeekAtMs, ownSeekTargetMs)) {
+                        viewmodel.dispatcher.announceSeek(toMs, fromMs)
+                    }
                 }
                 lastGeneration = snapshot.generation
                 lastMedia = snapshot.media
@@ -335,7 +344,22 @@ internal class KiteImpl(
                 playerManager.isBuffering.value = mirror.buffering
                 // Marked before the stop shows, so the room is not told about it.
                 if (mirror.ownStop) viewmodel.protocol.noteExpectedPlaybackState(paused = true)
-                mirror.playing?.let { playerManager.isNowPlaying.value = it }
+                val playing = mirror.playing
+                if (playing != null) {
+                    val changed = playing != lastPlaying
+                    lastPlaying = playing
+                    // The iOS window's play and pause keys drive KitePlayer itself. Such a change goes
+                    // through the room like a press on screen, so a play passes the readiness check.
+                    val key = changed && isWindowKey(
+                        playing = playing,
+                        status = snapshot.status,
+                        windowShows = pictureInPicture?.drawing?.value == true,
+                        held = viewmodel.uiState.isHeld,
+                        roomPlays = viewmodel.protocol.expectedPlaying,
+                    )
+                    val refused = key && !windowKeyPressed(playing)
+                    if (!refused) playerManager.isNowPlaying.value = playing
+                }
                 if (snapshot.status == PlaybackStatus.Failed) {
                     val error = snapshot.error
                     if (error != null && error !== reportedError) {
@@ -755,6 +779,18 @@ internal class KiteImpl(
         toPlayer { pause() }
     }
 
+    /**
+     * The window's play or pause key moved KitePlayer to [playing]. The room hears it as a press
+     * on screen, which also ends a hold of lost headphones. True when the room took it. A press
+     * that the room refuses (readiness, or a phone that stays held) is undone here.
+     */
+    private fun windowKeyPressed(playing: Boolean): Boolean {
+        viewmodel.dispatcher.controlPlayback(if (playing) Playback.PLAY else Playback.PAUSE, tellServer = true)
+        val taken = !viewmodel.uiState.isHeld && viewmodel.protocol.expectedPlaying == playing
+        if (!taken) toPlayer { if (playing) pause() else play() }
+        return taken
+    }
+
     override suspend fun play() {
         toPlayer { play() }
     }
@@ -776,6 +812,7 @@ internal class KiteImpl(
     override fun seekTo(toPositionMs: Long) {
         if (!isInitialized) return
         super.seekTo(toPositionMs)
+        ownSeekTargetMs = toPositionMs.coerceAtLeast(0L)
         ownSeekAtMs = generateTimestampMillis()
         // requestSeek is KitePlayer's non-suspending seek: it hands the request to the engine's seek
         // machine and returns, which fits this UiThread member. Precise lands on the exact frame
@@ -1032,8 +1069,32 @@ private class KiteVisualizerControls(private val viz: AudioVizState, private val
 }
 
 /**
- * Whether a jump of the player that the room did not ask for is announced to the room: only while
- * the picture-in-picture window shows, and not in the moments after the room's own seek.
+ * Whether a jump of the player that the room did not ask for is announced to the room. That is a
+ * jump from [fromMs] to [toMs] while the picture-in-picture window shows, by [MIN_OWN_JUMP_MS] or
+ * more. A jump that lands where the room's own seek sent the player ([ownSeekTargetMs]) in the
+ * last [OWN_SEEK_WINDOW_MS] is that seek, not a new one. KitePlayer counts other events than
+ * seeks as a new generation too, and those leave the playhead where it was.
  */
-internal fun announcesOwnJump(pictureInPicture: Boolean, sinceOwnSeekMs: Long): Boolean =
-    pictureInPicture && sinceOwnSeekMs > 1_500L
+internal fun announcesOwnJump(pictureInPicture: Boolean, fromMs: Long, toMs: Long, sinceOwnSeekMs: Long, ownSeekTargetMs: Long): Boolean {
+    if (!pictureInPicture || abs(toMs - fromMs) < MIN_OWN_JUMP_MS) return false
+    return sinceOwnSeekMs > OWN_SEEK_WINDOW_MS || abs(toMs - ownSeekTargetMs) >= MIN_OWN_JUMP_MS
+}
+
+/**
+ * Whether KitePlayer's move to [playing] came from a key of the iOS picture-in-picture window,
+ * which drives KitePlayer directly. The room notes what it expects before it commands the player,
+ * so its own commands agree with [roomPlays] and never count. A play also counts on a [held]
+ * phone, where it ends the hold, as a press on screen does. KitePlayer is [PlaybackStatus.Paused]
+ * only when playback was paused on purpose, so a paused seek is no key.
+ */
+internal fun isWindowKey(playing: Boolean, status: PlaybackStatus, windowShows: Boolean, held: Boolean, roomPlays: Boolean): Boolean {
+    if (!windowShows) return false
+    if (status != PlaybackStatus.Playing && status != PlaybackStatus.Buffering && status != PlaybackStatus.Paused) return false
+    return if (playing) held || !roomPlays else !held && roomPlays
+}
+
+/** The smallest move of the playhead that counts as a jump. The window's skip keys move 10 s or more. */
+internal const val MIN_OWN_JUMP_MS = 2_000L
+
+/** How long after the room's own seek a jump to its target still counts as that seek. */
+internal const val OWN_SEEK_WINDOW_MS = 1_500L

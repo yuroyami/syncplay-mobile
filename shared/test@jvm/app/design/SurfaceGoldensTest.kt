@@ -234,8 +234,8 @@ class SurfaceGoldensTest {
             val result = DesignHarness.render("gif-$state", 360, heightDp = 320, fontScale = scale, overVideo = true) {
                 PanelSurface(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize()) {
-                        GifResults(s.first, s.second, s.third, isLoadingMore = false, gridState = rememberLazyGridState(), isHUDVisible = true,
-                            untitledGif = "GIF", onRetry = {}, onSend = {}, onLongPress = {})
+                        GifResults(s.first, s.second, s.third, isLoadingMore = false, moreFailed = false, gridState = rememberLazyGridState(), isHUDVisible = true,
+                            untitledGif = "GIF", onRetry = {}, onRetryMore = {}, onSend = {}, onLongPress = {})
                     }
                 }
             }

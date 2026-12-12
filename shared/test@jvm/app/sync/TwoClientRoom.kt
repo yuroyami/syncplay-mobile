@@ -267,6 +267,11 @@ internal object ClockEngine : PlayerEngine {
  */
 internal class ClockPlayer(viewmodel: RoomViewmodel) : PlayerImpl(viewmodel, ClockEngine) {
     override val supportsChapters = false
+
+    /** True to act as a real engine, which lists the video tracks of a file. */
+    @Volatile
+    var listsVideo = false
+    override val supportsVideoTrackSelection: Boolean get() = listsVideo
     override val trackerJobInterval: Duration = 100.milliseconds
 
     @Volatile private var anchorMs = 0L

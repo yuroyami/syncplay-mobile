@@ -31,4 +31,18 @@ class PipShapeTest {
         assertEquals(1920, r - l)
         assertTrue(t > 0 && b < 1080)
     }
+
+    /** The window's key speaks the app's language of this moment, also after a change in the room. */
+    @Test
+    fun theKeyLabelFollowsTheAppLanguage() {
+        try {
+            app.i18n.Localization.apply("fr")
+            assertEquals("Lecture", pipActionLabel(playing = false))
+            app.i18n.Localization.apply("en")
+            assertEquals("Play", pipActionLabel(playing = false))
+            assertEquals("Pause", pipActionLabel(playing = true))
+        } finally {
+            app.i18n.Localization.apply("en")
+        }
+    }
 }

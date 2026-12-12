@@ -19,7 +19,8 @@ sealed interface Playout {
  * Orders the packets of one speaker and releases one per 20 ms. Timestamps count samples.
  *
  * A talk spurt starts after [delayFrames] packets are in. A packet that is older than the last one
- * played is dropped, also across a talk pause, so stale or doubled sound never plays.
+ * played is dropped, also across a talk pause, so stale or doubled sound never plays. The packets of
+ * one microphone opening are [frameSamples] apart. A packet off that step starts a new spurt.
  */
 class JitterBuffer(
     private val frameSamples: Int = 960,
@@ -42,6 +43,10 @@ class JitterBuffer(
     var lostCount: Int = 0
         private set
 
+    /** The packets that went into the buffer. A doubled or stale packet does not count. */
+    var receivedCount: Int = 0
+        private set
+
     fun push(timestamp: Long, packet: ByteArray) {
         val last = played
         if (last != null && timestamp < last) {
@@ -53,6 +58,7 @@ class JitterBuffer(
         if (!playing) dropOlderThan(timestamp - maxFrames.toLong() * frameSamples)
         val at = packets.indexOfFirst { it.first > timestamp }
         packets.add(if (at < 0) packets.size else at, timestamp to packet)
+        receivedCount++
         // Never hold more than the largest delay: the oldest packet goes.
         while (packets.size > maxFrames) {
             val oldest = packets.removeAt(0).first
@@ -72,9 +78,13 @@ class JitterBuffer(
             emptyPops = 0
             next = packets.first().first
         }
-        // A gap longer than the largest delay is a new spurt whose talk end got lost: jump to it.
+        // A gap longer than the largest delay is a new spurt whose talk end got lost. A packet off
+        // the step of this spurt comes from a new opening of the sender's microphone. Both jump to it.
         val first = packets.firstOrNull()?.first
-        if (first != null && first - next > maxFrames.toLong() * frameSamples) skipTo(first)
+        if (first != null && (first - next > maxFrames.toLong() * frameSamples || (first - next) % frameSamples != 0L)) {
+            skipTo(first)
+            ended = false
+        }
         val at = packets.indexOfFirst { it.first == next }
         if (at >= 0) {
             val packet = packets.removeAt(at).second

@@ -32,6 +32,9 @@ import app.utils.contextObtainer
 import app.utils.isTelevision
 import app.utils.loggy
 import java.lang.ref.WeakReference
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 
 /**
  * The Android side of [PlatformCallback], which is how shared code asks the platform for things
@@ -97,9 +100,13 @@ internal class AndroidPlatformCallback(
                 viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) { viewmodel.goHome() }
             }
             app.player.AwayListening.watchHeadphones(appContext, viewmodel)
-            // A new picture shape reshapes the picture-in-picture window.
+            // A new picture shape reshapes the picture-in-picture window. A moved picture (a turn
+            // of the device) moves the window's start, and a locked room shows no key in it.
             viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                viewmodel.playerManager.videoAspect.collect { activity?.updatePiPParams() }
+                @OptIn(kotlinx.coroutines.FlowPreview::class)
+                val moves = app.room.VideoBounds.changes.debounce(BOUNDS_SETTLE)
+                combine(viewmodel.playerManager.videoAspect, moves, viewmodel.uiState.tabLock) { _, _, _ -> }
+                    .collect { activity?.updatePiPParams() }
             }
         }
         // The service enters the foreground itself when the room needs it (sound or voice away from
@@ -318,3 +325,6 @@ internal class AndroidPlatformCallback(
         }
     }
 }
+
+/** How long the picture must stay in place before the window's start follows it. A turn of the device settles well within it. */
+private val BOUNDS_SETTLE = 250.milliseconds

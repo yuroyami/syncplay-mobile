@@ -35,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,6 +116,19 @@ private data class RailCell(val icon: ImageVector, val name: String, val active:
  */
 private fun offersPictureInPicture(viewmodel: RoomViewmodel): Boolean =
     viewmodel.player.supportsPictureInPicture && platformCallback.offersPictureInPictureKey
+
+/**
+ * Whether the room shows a picture ([app.player.PlayerManager.showsPicture]). The small window of
+ * a file without one stays black, so the key waits for the picture. The track list is snapshot
+ * state, so the engine's tracks recompose this too.
+ */
+@Composable
+private fun showsPicture(viewmodel: RoomViewmodel): Boolean {
+    val manager = viewmodel.playerManager
+    val media by manager.media.collectAsState()
+    val aspect by manager.videoAspect.collectAsState()
+    return remember(media, aspect) { derivedStateOf { manager.showsPicture() } }.value
+}
 
 /**
  * The rail's click actions, made once for each room. A cell that is built again then holds the
@@ -220,15 +234,14 @@ fun RoomMorePage(modifier: Modifier, shape: Shape) {
     val ui = LocalRoomUiState.current
     val solo = viewmodel.isSoloMode
     val playerIsReady by viewmodel.playerManager.isPlayerReady.collectAsState()
-    // The small window has nothing to show without a video.
-    val hasVideo by viewmodel.hasVideo.collectAsState()
+    val picture = showsPicture(viewmodel)
     val managedRooms by viewmodel.protocol.supportsManagedRooms.collectAsState()
 
     val scope = rememberCoroutineScope()
     val clicks = remember(ui, viewmodel) { RailClicks(ui, viewmodel, scope) }
     val rows = buildList {
         add(RailCell(Icons.Filled.Lock, strings.roomLock, onClick = clicks.lock))
-        if (playerIsReady && hasVideo && offersPictureInPicture(viewmodel)) {
+        if (playerIsReady && picture && offersPictureInPicture(viewmodel)) {
             add(RailCell(Icons.Filled.PictureInPicture, strings.roomOverflowPip, onClick = clicks.pip))
         }
         if (!solo) add(RailCell(Icons.Filled.Share, strings.roomShareInvite, onClick = clicks.share))
@@ -293,7 +306,7 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
     val ui = LocalRoomUiState.current
     val solo = viewmodel.isSoloMode
     val playerIsReady by viewmodel.playerManager.isPlayerReady.collectAsState()
-    val hasVideo by viewmodel.hasVideo.collectAsState()
+    val picture = showsPicture(viewmodel)
 
     val stateUserInfo by ui.tabCardUserInfo.collectAsState()
     val statePlaylist by ui.tabCardSharedPlaylist.collectAsState()
@@ -377,7 +390,7 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
         if (platformCallback.canHoldLandscape && platformCallback.windowFullScreen == null) {
             add(RailCell(TurnToPortraitGlyph, strings.roomFullScreenExit, onClick = clicks.toPortrait))
         }
-        if (playerIsReady && hasVideo && offersPictureInPicture(viewmodel)) {
+        if (playerIsReady && picture && offersPictureInPicture(viewmodel)) {
             add(RailCell(Icons.Filled.PictureInPicture, strings.roomOverflowPip, onClick = clicks.pip))
         }
         if (!solo) add(RailCell(Icons.Filled.Share, strings.roomShareInvite, onClick = clicks.share))

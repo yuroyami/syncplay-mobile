@@ -1,5 +1,6 @@
 package app.design
 
+import app.room.ui.chat.PIP_MEDIA_SHARE
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -160,5 +161,31 @@ class PipChatTest {
                 runBlocking { MSG_BG_OPACITY.set(MSG_BG_OPACITY.default) }
             }
         }
+    }
+
+    @Test
+    fun aGifInPictureInPictureTakesAQuarterOfTheWindowAtMost() = pipRoom {
+        // The full room measured its chat tiles before the window shrank.
+        ui.chatMediaSizeDp.value = 75f
+        ui.hasEnteredPipMode.value = true
+        driver.frames(10)
+        send("Mia", "https://static.klipy.com/ii/abc/def.gif")
+        driver.frames(20)
+        val row = allNodes().rowsSaying("static.klipy.com").single()
+        val heightDp = boundsOf(row).height / 2f
+        // The name line and the gaps take about 20 dp above the image.
+        assertTrue(heightDp <= 135 * PIP_MEDIA_SHARE + 24, "the GIF line is $heightDp dp tall in a 135 dp window")
+    }
+
+    /** A question fills the whole small window and takes no taps there, so it waits for the full room. */
+    @Test
+    fun aQuestionWaitsUntilTheWindowCloses() = pipRoom {
+        ui.askLeave.value = true
+        ui.hasEnteredPipMode.value = true
+        driver.frames(10)
+        assertTrue(!driver.shows(app.i18n.EnAppStrings.roomLeaveQuestion), "The window shows the video, not the question")
+        ui.hasEnteredPipMode.value = false
+        driver.frames(10)
+        assertTrue(driver.shows(app.i18n.EnAppStrings.roomLeaveQuestion), "The question comes back with the full room")
     }
 }

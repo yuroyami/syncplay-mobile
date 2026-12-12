@@ -356,11 +356,14 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
             }
         }
 
-        LeaveRoomAsk(viewmodel)
-        ManagedRoomModal()
         VoiceHost()
         // The small window takes no taps and cuts the text, so the asks wait until it closes.
-        if (!isInPipMode) RoomAsks(viewmodel)
+        // Their state lives in the room, so an open one comes back with the full room.
+        if (!isInPipMode) {
+            LeaveRoomAsk(viewmodel)
+            ManagedRoomModal()
+            RoomAsks(viewmodel)
+        }
 
         val globalViewmodel = LocalGlobalViewmodel.current
         /* A rejoin of the last room reopens the card the user left open (RoomMemory). Any other

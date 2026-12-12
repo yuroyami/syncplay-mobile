@@ -509,6 +509,7 @@
     <string name="room_gif_failed">No se pudo cargar. Revisa la conexión.</string>
     <string name="room_gif_open">GIF y pegatinas</string>
     <string name="room_gif_nobody_can_see">Nadie más en esta sala puede ver GIF.</string>
+    <string name="room_gif_too_long">Este servidor permite %1$d caracteres en un mensaje de chat y el enlace del GIF tiene %2$d, así que no se puede enviar.</string>
     <string name="room_gif_retry">Reintentar</string>
     <string name="room_gif_search_gifs">Buscar GIF</string>
     <string name="room_gif_search_stickers">Buscar stickers</string>
@@ -662,6 +663,7 @@
     <string name="server_log_joined">%1$s se ha unido a la sala %2$s</string>
     <string name="server_log_shutting_down">Apagando el servidor</string>
     <string name="server_log_start_failed">No se pudo iniciar: %1$s</string>
+    <string name="server_log_listener_failed">Dejó de aceptar conexiones: %1$s</string>
     <string name="server_log_started">Servidor iniciado en el puerto %1$d</string>
     <string name="server_log_stop_failed">No se pudo detener: %1$s</string>
     <string name="server_log_stopped">Servidor detenido</string>
@@ -832,6 +834,8 @@
     <string name="voice_talking">%1$s está hablando</string>
     <string name="voice_settings">Ajustes de voz</string>
     <string name="voice_microphone_refused">Synkplay no puede usar el micrófono. Permite el micrófono para Synkplay en los ajustes del sistema y vuelve a elegir Hablar.</string>
+    <string name="voice_microphone_failed">El micrófono no se inició, así que la voz vuelve a Escuchar.</string>
+    <string name="voice_speaker_failed">La salida de sonido de la voz no se inició. La voz lo intenta de nuevo cuando cambies su modo.</string>
     <string name="voice_unavailable_chat_off">Este servidor tiene el chat desactivado. El chat de voz necesita el chat de texto para conectarse.</string>
     <string name="voice_unavailable_host_too_old">Este servidor no admite el chat de voz.</string>
     <string name="voice_unavailable_line_lost">El mensaje de configuración del chat de voz no pasó por el chat. Se intenta de nuevo.</string>

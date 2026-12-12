@@ -497,6 +497,7 @@
     <string name="room_gif_failed">加载失败，请检查网络。</string>
     <string name="room_gif_open">GIF 和贴纸</string>
     <string name="room_gif_nobody_can_see">此房间里没有其他人能看到 GIF。</string>
+    <string name="room_gif_too_long">此服务器的聊天消息最多 %1$d 个字符，而这个 GIF 链接有 %2$d 个字符，因此无法发送。</string>
     <string name="room_gif_retry">重试</string>
     <string name="room_gif_search_gifs">搜索 GIF</string>
     <string name="room_gif_search_stickers">搜索贴纸</string>
@@ -650,6 +651,7 @@
     <string name="server_log_joined">%1$s 加入了房间 %2$s</string>
     <string name="server_log_shutting_down">服务器正在关闭</string>
     <string name="server_log_start_failed">无法启动：%1$s</string>
+    <string name="server_log_listener_failed">已停止接受连接：%1$s</string>
     <string name="server_log_started">服务器已在端口 %1$d 启动</string>
     <string name="server_log_stop_failed">无法停止：%1$s</string>
     <string name="server_log_stopped">服务器已停止</string>
@@ -820,6 +822,8 @@
     <string name="voice_talking">%1$s 正在说话</string>
     <string name="voice_settings">语音设置</string>
     <string name="voice_microphone_refused">Synkplay 无法使用麦克风。请在系统设置中为 Synkplay 允许麦克风，然后再次选择“说话”。</string>
+    <string name="voice_microphone_failed">麦克风未能启动，语音已切回“收听”。</string>
+    <string name="voice_speaker_failed">语音的声音输出未能启动。更改语音模式时会再次尝试。</string>
     <string name="voice_unavailable_chat_off">此服务器已关闭聊天。语音聊天需要文字聊天才能连接。</string>
     <string name="voice_unavailable_host_too_old">此服务器不支持语音聊天。</string>
     <string name="voice_unavailable_line_lost">语音聊天的设置消息未能通过聊天发出。正在重试。</string>

@@ -608,6 +608,10 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
     @Volatile
     private var announcedMedia: MediaFile? = null
 
+    /** The duration in seconds that the room last heard for [announcedMedia]. */
+    @Volatile
+    private var announcedSeconds = 0.0
+
     /**
      * An engine calls this once the current file has opened, with its duration in milliseconds
      * when it is known (null or 0 for a live stream). The first call for each media announces it:
@@ -639,7 +643,11 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
     fun onEngineDurationChanged(durationMs: Long?) {
         val media = viewmodel.media ?: return
         val changed = publishDuration(media, durationMs)
-        if (changed && media === announcedMedia && !viewmodel.isSoloMode) announceFileLoaded()
+        // An engine can refine the length by a fraction of a second after the load. The room hears
+        // only a change that Syncplay's file comparison sees, or every member reads a second "is playing" line.
+        if (changed && media === announcedMedia && !viewmodel.isSoloMode &&
+            !FileComparison.sameFileduration(announcedSeconds, media.fileDuration ?: 0.0)
+        ) announceFileLoaded()
     }
 
     /** Stores a known duration on [media] and the room's clock. True when [media] had another one. */
@@ -671,7 +679,10 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
             return
         }
 
-        viewmodel.media?.let { viewmodel.networkManager.sendAsync(WireMessage.file(it.toFileData())) }
+        viewmodel.media?.let {
+            announcedSeconds = it.fileDuration ?: 0.0
+            viewmodel.networkManager.sendAsync(WireMessage.file(it.toFileData()))
+        }
         viewmodel.networkManager.sendAsync(WireMessage.listRequest())
         // The client that loaded the file gets the mismatch warning too, not only the others.
         viewmodel.checkFileMismatches()

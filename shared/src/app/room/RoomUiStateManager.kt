@@ -99,12 +99,26 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     /**
      * An engine's picture-in-picture window opened ([active]) or closed. A window that closes while
      * the app is in the background takes the room off screen. The stop call of the app skipped the
-     * room while the window was open, so the hold or the background sound starts here.
+     * room while the window was open, so the hold or the background sound starts here. A window
+     * can also open after that stop call (iOS reports the start late). The window shows the room,
+     * so the room is back on screen then.
      */
     fun pictureInPictureChanged(active: Boolean) {
         hasEnteredPipMode.value = active
-        if (!active && platformCallback.appInBackground) onLifecycleStop()
+        if (active) {
+            if (isAway) comeBack()
+        } else if (platformCallback.appInBackground) {
+            onLifecycleStop()
+        }
     }
+
+    /**
+     * The picture-in-picture window is still open but nobody sees it, for example behind the lock
+     * screen. Android stops the app then and keeps it in picture-in-picture, so the room leaves the
+     * screen as at any other stop. The start that follows brings it back.
+     */
+    fun pictureInPictureHidden() = leaveScreen()
+
     val visibleHUD = MutableStateFlow(true)
     /** Whether the managed room dialog is open. The user picks create or identify inside it. */
     val managedRoom = MutableStateFlow(false)
@@ -406,6 +420,10 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
      */
     fun onLifecycleStop() {
         if (hasEnteredPipMode.value) return
+        leaveScreen()
+    }
+
+    private fun leaveScreen() {
         if (!visibleState.value) return
         visibleState.value = false
         if (keepsSound()) startListeningAway() else hold(HoldReason.LeftScreen)

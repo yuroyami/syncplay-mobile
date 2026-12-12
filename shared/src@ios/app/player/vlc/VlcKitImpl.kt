@@ -209,7 +209,8 @@ class VlcKitImpl(viewmodel: RoomViewmodel): PlayerImpl(viewmodel, VlcKitEngine) 
                 vlcDrawable?.onPipStateChanged = null
                 // Stop PiP and break the controller and drawable retain cycle. Stopping alone
                 // does not release the controller or clear its strong reference to the drawable.
-                vlcDrawable?.dispose()
+                // The handler is gone, so the room hears here that an open window closed.
+                if (vlcDrawable?.dispose() == true) viewmodel.uiState.hasEnteredPipMode.value = false
                 vlcDrawable = null
 
                 // Clear the delegate before stopping, so the synthetic Stopped state from
@@ -383,7 +384,7 @@ class VlcKitImpl(viewmodel: RoomViewmodel): PlayerImpl(viewmodel, VlcKitEngine) 
                 // Release the binding made for this exact view, even if a newer factory call
                 // has already installed a newer player and drawable in this engine.
                 viewBindings.remove(releasedView)?.let { (player, drawable) ->
-                    drawable.dispose()
+                    val windowWasOpen = drawable.dispose()
                     // This view owns this player. Clear its delegate before the drawable detach
                     // (which drains queued commands) and the stop. A newer factory call has its
                     // own player, and old callbacks must not act on that one.
@@ -393,6 +394,7 @@ class VlcKitImpl(viewmodel: RoomViewmodel): PlayerImpl(viewmodel, VlcKitEngine) 
                     if (vlcDrawable === drawable) {
                         supersedeRecovery()
                         vlcDrawable = null
+                        if (windowWasOpen) viewmodel.uiState.pictureInPictureChanged(false)
                     }
                     if (vlcView === releasedView) vlcView = null
                 }

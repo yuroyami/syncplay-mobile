@@ -4,6 +4,7 @@ import app.voice.protocol.SealedDescriptor
 import app.voice.protocol.RelayKind
 import app.voice.crypto.VoiceCrypto
 import app.voice.crypto.VoiceKeyPair
+import app.voice.engine.AudioFailure
 import app.voice.engine.SoundOut
 import app.voice.engine.VoiceSoundCore
 import app.voice.net.LinkState
@@ -29,8 +30,11 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -115,17 +119,25 @@ class VoiceController(
     private val portWarningNow = MutableStateFlow(false)
     val portWarning: StateFlow<Boolean> = portWarningNow
 
+    private val failuresNow = MutableSharedFlow<AudioFailure>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** The microphone or the sound output did not start. The room shows a warning for each. */
+    val audioFailures: SharedFlow<AudioFailure> = failuresNow
+
     private val sound: VoiceSoundCore = newSound(object : SoundOut {
+        // A member whose own link is too weak for sound gets none, and the others still get it.
         override fun sendSound(timestamp: Long, opus: ByteArray, length: Int) {
             val body = Body.Sound(timestamp, opus.copyOf(length))
-            synchronized(linkLock) { links.values.forEach { it.send(body) } }
+            synchronized(linkLock) { links.values.forEach { if (rates[it.peer]?.level != SendLevel.Paused) it.send(body) } }
         }
 
         override fun sendState(event: StateEvent, timestamp: Long) {
             val body = Body.State(modeNow.value, event, timestamp, 0, 0)
             synchronized(linkLock) { links.values.forEach { it.send(body) } }
         }
-    }) { dropped -> modeNow.value = dropped }
+    }) { dropped -> modeNow.value = dropped }.also { core ->
+        core.onAudioFailure = { failuresNow.tryEmit(it) }
+    }
 
     val talkers get() = sound.talkers
 
@@ -180,9 +192,16 @@ class VoiceController(
                 it.relay = relay
             }
         }
-        if (modeNow.value != VoiceMode.Off) startVoice()
+        // The connection change turned the sound off. The chosen mode comes back with the new session.
+        if (modeNow.value != VoiceMode.Off) {
+            sound.setMode(modeNow.value)
+            startVoice()
+        }
         refreshUnavailable()
     }
+
+    /** True while a server session holds the voice signalling, for tests. */
+    internal val hasSession: Boolean get() = signalling != null
 
     fun onList(rows: Map<String, String?>) {
         synchronized(signalLock) { signalling?.onList(rows) } ?: return
@@ -230,10 +249,15 @@ class VoiceController(
     }
 
     fun setTalkHeld(down: Boolean) = sound.setTalkHeld(down)
+
+    /** A window without focus gets no key release, so hold to talk ends when the window loses focus. */
+    fun windowFocusChanged(focused: Boolean) {
+        if (!focused) sound.setTalkHeld(false)
+    }
+
     fun setRoute(route: OutputRoute) = sound.setRoute(route)
     fun setForcedStyle(style: SpeakStyle?) = sound.setForcedStyle(style)
     val style get() = sound.style
-    fun leaveScreen() = sound.leaveScreen()
 
     /** A snapshot for the voice details. */
     fun details(): VoiceDetails {
@@ -252,7 +276,7 @@ class VoiceController(
     fun setSensitivity(db: Int) { sound.gateOpenDb = db.toFloat() }
     fun setLowerMovie(on: Boolean) { sound.lowerMovieWhileOthersTalk = on }
 
-    /** The platform's echo canceller and noise suppressor. Applies the next time the microphone opens. */
+    /** The platform's echo canceller and noise suppressor. An open microphone opens again with it. */
     fun setNoiseSuppression(on: Boolean) {
         sound.micSource = if (on) app.voice.audio.MicSource.Voice else app.voice.audio.MicSource.Raw
     }
@@ -302,15 +326,19 @@ class VoiceController(
             val t = transport ?: newTransport().also { transport = it }
             t.onDatagram = ::onDatagram
             t.open()
-            val (found, portChanges) = t.candidates()
+            var (found, portChanges) = t.candidates()
+            // No address at all: voice tries again while it stays on, so a network that comes back works.
+            while (found.isEmpty() && modeNow.value != VoiceMode.Off) {
+                unavailableNow.value = VoiceUnavailable.NetworkBlocked
+                delay(CANDIDATE_RETRY_MS)
+                val again = t.candidates()
+                found = again.first
+                portChanges = again.second
+            }
             candidates = found
             portWarningNow.value = portChanges
             starting = null
             if (modeNow.value == VoiceMode.Off) return@launch
-            if (found.isEmpty()) {
-                unavailableNow.value = VoiceUnavailable.NetworkBlocked
-                return@launch
-            }
             synchronized(signalLock) { signalling?.voiceOn(found) }
             startTicker()
             refreshUnavailable()
@@ -343,6 +371,7 @@ class VoiceController(
             it.close()
             sound.peerGone(it.peer)
         }
+        applySendLevel()
         publishMembers()
     }
 
@@ -410,6 +439,7 @@ class VoiceController(
         }
         muted[name]?.let { sound.setPeerMuted(name, it) }
         volumes[name]?.let { sound.setPeerVolume(name, it) }
+        applySendLevel()
         publishMembers()
     }
 
@@ -423,6 +453,7 @@ class VoiceController(
         }
         gone?.close()
         sound.peerGone(name)
+        applySendLevel()
         publishMembers()
     }
 
@@ -446,7 +477,12 @@ class VoiceController(
                     if (total > 0) lastLoss[name] = body.lost * 100 / total
                     applySendLevel()
                 }
-                if (body.event == StateEvent.Goodbye) scope.launch { dropPeer(name) }
+                if (body.event == StateEvent.Goodbye) {
+                    scope.launch {
+                        synchronized(signalLock) { signalling?.memberLeftVoice(name) }
+                        dropPeer(name)
+                    }
+                }
             }
             is Body.Relay -> {
                 // Called under the link lock. The signalling part runs on its own turn.
@@ -456,10 +492,19 @@ class VoiceController(
         }
     }
 
-    /** The worst level that a listener reports, and never more than the device limit for a group. */
+    /**
+     * The worst level of the listeners that still get sound, and never more than the device limit
+     * for a group. A paused listener gets no sound, so it lowers nothing. Paused only when all are.
+     */
     private fun applySendLevel() {
         val (worst, listeners) = synchronized(linkLock) {
-            (rates.values.maxOfOrNull { it.level.ordinal } ?: 0) to links.size
+            val active = rates.values.filter { it.level != SendLevel.Paused }
+            val worst = when {
+                rates.isEmpty() -> SendLevel.Full.ordinal
+                active.isEmpty() -> SendLevel.Paused.ordinal
+                else -> active.maxOf { it.level.ordinal }
+            }
+            worst to active.size
         }
         val cap = if (listeners >= REDUCED_FROM_LISTENERS) SendLevel.Reduced.ordinal else 0
         sound.setSendLevel(SendLevel.entries[maxOf(worst, cap)])
@@ -557,5 +602,8 @@ class VoiceController(
         const val REDUCED_FROM_LISTENERS = 3
 
         const val TICK_MS = 50L
+
+        /** How long voice waits before it looks for its addresses again after it found none. */
+        const val CANDIDATE_RETRY_MS = 15_000L
     }
 }

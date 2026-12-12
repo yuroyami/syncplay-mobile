@@ -25,6 +25,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 
 /**
  * The TCP server engine for iOS, built on Ktor sockets. It runs the app's own Syncplay server.
@@ -92,6 +94,8 @@ actual class ServerNetworkEngine actual constructor(
                         loggy("Server: accept failed (${consecutiveFailures}): ${e.message}")
                         if (consecutiveFailures >= MAX_CONSECUTIVE_ACCEPT_FAILURES) {
                             loggy("Server: giving up on the listener after $consecutiveFailures failed accepts")
+                            // The host session stops the server and shows why, instead of a Running server that takes nobody.
+                            server.listenerFailure.value = e.message ?: e::class.simpleName ?: "accept failed"
                             break
                         }
                         delay(ACCEPT_RETRY_DELAY_MS)
@@ -132,6 +136,8 @@ actual class ServerNetworkEngine actual constructor(
                     loggy("Server: dropping $remoteAddress, too much unsent output")
                     // Cancel, not close: the queued lines are the problem, so they are not sent.
                     outbound.cancel()
+                    // The writer may wait in a write that this client never reads. Closing the socket ends that write.
+                    val _ = runCatching { clientSocket.close() }
                 }
             },
             // Close the queue, not the socket: the writer sends what is already queued, so a
@@ -142,9 +148,12 @@ actual class ServerNetworkEngine actual constructor(
         val writer = scope.launch(Dispatchers.IO) {
             try {
                 for (line in outbound) {
-                    writeChannel.writeStringUtf8(line + "\r\n")
+                    // A client that stops reading fills the socket buffer, and the write then waits forever.
+                    withTimeout(WRITE_TIMEOUT_MS) { writeChannel.writeStringUtf8(line + "\r\n") }
                     budget.give(line.length)
                 }
+            } catch (e: TimeoutCancellationException) {
+                loggy("Server: dropping $remoteAddress, a write took longer than ${WRITE_TIMEOUT_MS / 1000} seconds")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -211,5 +220,8 @@ actual class ServerNetworkEngine actual constructor(
 
         /** After this many failures in a row, the listener gives up. */
         const val MAX_CONSECUTIVE_ACCEPT_FAILURES = 20
+
+        /** The longest one write may take. Netty on Android drops such a client at its write buffer limit. */
+        const val WRITE_TIMEOUT_MS = 10_000L
     }
 }

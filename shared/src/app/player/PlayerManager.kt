@@ -45,14 +45,18 @@ class PlayerManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
     val isNowPlaying = MutableStateFlow(false)
 
     /**
-     * Whether the room shows a picture now: a file is loaded, its video is not switched off, and
-     * an engine that lists video tracks found one. [hasVideo] only says that a file is loaded.
+     * Whether the room shows a picture now: a file is loaded and its video is not switched off. The
+     * engine's track list decides once it is known, so the cover art of a sound file counts as no
+     * picture. Before the list, only a picture that the engine measured ([videoAspect]) counts. A
+     * file that is still opening or failed to open shows none. [hasVideo] only says that a file is
+     * loaded.
      */
     fun showsPicture(): Boolean {
         val file = media.value ?: return false
         if (currentTrackChoices.video == TrackChoice.Off) return false
         val listsVideo = ::player.isInitialized && player.supportsVideoTrackSelection
-        return !(listsVideo && file.tracks.isNotEmpty() && file.tracks.none { it.type == PlayerImpl.TrackType.VIDEO })
+        if (listsVideo && file.tracks.isNotEmpty()) return file.tracks.any { it.type == PlayerImpl.TrackType.VIDEO }
+        return videoAspect.value != null
     }
 
     /**

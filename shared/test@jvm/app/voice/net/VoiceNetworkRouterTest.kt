@@ -67,13 +67,18 @@ class VoiceNetworkRouterTest {
         }
     }
 
+    private companion object {
+        /** Longer than the app's own wait, so a busy test machine does not miss the grant. */
+        const val MAP_WAIT_MS = 10_000L
+    }
+
     @Test
     fun theMappingIsRenewedBeforeItsLifetimeEnds() = runBlocking {
         FakeRouter(lifetime = 8).use { router ->
             val network = VoiceNetwork()
             try {
                 network.open()
-                assertEquals(granted, network.mapPort(router.address, client = loopback), "the router's grant, not the forged one")
+                assertEquals(granted, network.mapPort(router.address, client = loopback, timeoutMs = MAP_WAIT_MS), "the router's grant, not the forged one")
                 val first = router.requests.take()
                 val renewal = assertNotNull(router.requests.poll(7, TimeUnit.SECONDS), "a renewal before an 8-second grant ends")
                 assertContentEquals(first.copyOfRange(24, 36), renewal.copyOfRange(24, 36), "the same nonce")
@@ -90,7 +95,7 @@ class VoiceNetworkRouterTest {
         FakeRouter(lifetime = 7_200).use { router ->
             val network = VoiceNetwork()
             network.open()
-            assertEquals(granted, network.mapPort(router.address, client = loopback))
+            assertEquals(granted, network.mapPort(router.address, client = loopback, timeoutMs = MAP_WAIT_MS))
             val first = router.requests.take()
             network.close()
             val removal = assertNotNull(router.requests.poll(3, TimeUnit.SECONDS), "a removal after the close")

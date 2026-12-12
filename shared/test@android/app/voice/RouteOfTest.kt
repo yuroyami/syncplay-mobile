@@ -27,6 +27,20 @@ class RouteOfTest {
     }
 
     @Test
+    fun theDeviceThatPlaysTheMediaWinsOverAConnectedOne() {
+        // Bluetooth headphones are connected, but the media output switcher sends the sound to the speaker.
+        val connected = listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+        assertEquals(OutputRoute.Loudspeaker, routeFrom(listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER), connected))
+    }
+
+    @Test
+    fun withoutTheRoutedDevicesTheConnectedOnesDecide() {
+        val connected = listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+        assertEquals(OutputRoute.BluetoothHeadphones, routeFrom(null, connected))
+        assertEquals(OutputRoute.BluetoothHeadphones, routeFrom(emptyList(), connected))
+    }
+
+    @Test
     fun nothingKnown() {
         assertEquals(OutputRoute.Unknown, routeOf(emptyList()))
     }

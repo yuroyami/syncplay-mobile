@@ -42,6 +42,7 @@ class RoomEventDispatcher(val viewmodel: RoomViewmodel) : AbstractManager(viewmo
     suspend fun sendHello() {
         val passwordHash = session.currentPassword.takeIf { it.isNotEmpty() }
             ?.let { md5(it).toHexString(HexFormat.Default) }
+        session.helloRoom = session.currentRoom
         network.send(
             WireMessage.Hello(
                 HelloData(

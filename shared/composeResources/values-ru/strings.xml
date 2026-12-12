@@ -509,6 +509,7 @@
     <string name="room_gif_failed">Не удалось загрузить. Проверьте соединение.</string>
     <string name="room_gif_open">GIF и стикеры</string>
     <string name="room_gif_nobody_can_see">Никто другой в этой комнате не видит GIF.</string>
+    <string name="room_gif_too_long">Этот сервер разрешает %1$d символов в сообщении чата, а ссылка на GIF содержит %2$d, поэтому её нельзя отправить.</string>
     <string name="room_gif_retry">Повторить</string>
     <string name="room_gif_search_gifs">Поиск GIF</string>
     <string name="room_gif_search_stickers">Поиск стикеров</string>
@@ -662,6 +663,7 @@
     <string name="server_log_joined">%1$s зашёл в комнату %2$s</string>
     <string name="server_log_shutting_down">Сервер выключается</string>
     <string name="server_log_start_failed">Не удалось запустить: %1$s</string>
+    <string name="server_log_listener_failed">Перестал принимать подключения: %1$s</string>
     <string name="server_log_started">Сервер запущен на порту %1$d</string>
     <string name="server_log_stop_failed">Не удалось остановить: %1$s</string>
     <string name="server_log_stopped">Сервер остановлен</string>
@@ -832,6 +834,8 @@
     <string name="voice_talking">%1$s говорит</string>
     <string name="voice_settings">Настройки голоса</string>
     <string name="voice_microphone_refused">Synkplay не может использовать микрофон. Разрешите микрофон для Synkplay в системных настройках, затем снова выберите «Говорить».</string>
+    <string name="voice_microphone_failed">Микрофон не запустился, поэтому голос снова в режиме «Слушать».</string>
+    <string name="voice_speaker_failed">Вывод звука для голоса не запустился. Голос попробует снова, когда вы смените режим.</string>
     <string name="voice_unavailable_chat_off">На этом сервере чат выключен. Голосовому чату нужен текстовый чат для подключения.</string>
     <string name="voice_unavailable_host_too_old">Этот сервер не поддерживает голосовой чат.</string>
     <string name="voice_unavailable_line_lost">Строка настройки голосового чата не прошла через чат. Идёт новая попытка.</string>

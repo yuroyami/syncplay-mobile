@@ -518,6 +518,7 @@
     <string name="room_gif_failed">Nie udało się wczytać. Sprawdź połączenie.</string>
     <string name="room_gif_open">GIF-y i naklejki</string>
     <string name="room_gif_nobody_can_see">Nikt inny w tym pokoju nie widzi GIF-ów.</string>
+    <string name="room_gif_too_long">Ten serwer pozwala na %1$d znaków w wiadomości czatu, a link do GIF-a ma %2$d, więc nie można go wysłać.</string>
     <string name="room_gif_retry">Ponów</string>
     <string name="room_gif_search_gifs">Szukaj GIF-ów</string>
     <string name="room_gif_search_stickers">Szukaj naklejek</string>
@@ -671,6 +672,7 @@
     <string name="server_log_joined">%1$s dołączył do pokoju %2$s</string>
     <string name="server_log_shutting_down">Serwer się wyłącza</string>
     <string name="server_log_start_failed">Nie udało się uruchomić: %1$s</string>
+    <string name="server_log_listener_failed">Przestał przyjmować połączenia: %1$s</string>
     <string name="server_log_started">Serwer uruchomiony na porcie %1$d</string>
     <string name="server_log_stop_failed">Nie udało się zatrzymać: %1$s</string>
     <string name="server_log_stopped">Serwer zatrzymany</string>
@@ -841,6 +843,8 @@
     <string name="voice_talking">%1$s mówi</string>
     <string name="voice_settings">Ustawienia głosu</string>
     <string name="voice_microphone_refused">Synkplay nie może użyć mikrofonu. Zezwól na mikrofon dla Synkplay w ustawieniach systemowych, a potem ponownie wybierz Mów.</string>
+    <string name="voice_microphone_failed">Mikrofon się nie uruchomił, więc głos wrócił do trybu Słuchaj.</string>
+    <string name="voice_speaker_failed">Wyjście dźwięku dla głosu się nie uruchomiło. Głos spróbuje ponownie, gdy zmienisz jego tryb.</string>
     <string name="voice_unavailable_chat_off">Ten serwer ma wyłączony czat. Czat głosowy potrzebuje czatu tekstowego, aby się połączyć.</string>
     <string name="voice_unavailable_host_too_old">Ten serwer nie obsługuje czatu głosowego.</string>
     <string name="voice_unavailable_line_lost">Wiadomość konfigurująca czat głosowy nie przeszła przez czat. Trwa kolejna próba.</string>

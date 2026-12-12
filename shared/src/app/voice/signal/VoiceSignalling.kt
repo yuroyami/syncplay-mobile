@@ -200,6 +200,9 @@ class VoiceSignalling(
         handle(author, entry, descriptor.copy(request = false))
     }
 
+    /** [name] turned voice off and said goodbye on its link. Its place in the voice set is free again. */
+    fun memberLeftVoice(name: String) = forget(name)
+
     /** Groups: the own seal reached [newcomer], so the own chat answer is not needed. */
     fun delivered(newcomer: String) {
         pendingAnswers.remove(newcomer)

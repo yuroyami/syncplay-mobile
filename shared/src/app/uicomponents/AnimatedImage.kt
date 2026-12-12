@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.IntSize
 import coil3.compose.LocalPlatformContext
 import coil3.compose.asPainter
 import coil3.request.SuccessResult
+import kotlinx.coroutines.delay
 
 /**
  * Shows an image from a URL, with animation for GIF and WebP on all platforms. ImageKodec decodes
@@ -85,6 +86,8 @@ private fun FramesPlayer(image: FramesImage, contentDescription: String?, conten
         val offset = clock.elapsedMillis
         val start = withFrameNanos { it }
         while (!timeline.ended(clock.elapsedMillis)) {
+            // It sleeps while a frame still shows, so a slow animation wakes the app only when its picture changes.
+            delay(timeline.millisToNextFrame(clock.elapsedMillis))
             withFrameNanos { now ->
                 clock.elapsedMillis = offset + (now - start) / 1_000_000
                 frame = timeline.frameAt(clock.elapsedMillis)
@@ -123,9 +126,24 @@ internal class FrameTimeline(private val delaysMillis: IntArray, private val loo
     /** The frame to show [elapsedMillis] after the first frame showed. */
     fun frameAt(elapsedMillis: Long): Int {
         if (ended(elapsedMillis)) return delaysMillis.lastIndex.coerceAtLeast(0)
+        return indexAt(elapsedMillis.coerceAtLeast(0) % loopMillis)
+    }
+
+    /** How much longer the frame at [elapsedMillis] shows, in milliseconds. It is 0 once the animation has ended. */
+    fun millisToNextFrame(elapsedMillis: Long): Long {
+        if (ended(elapsedMillis)) return 0L
         val t = elapsedMillis.coerceAtLeast(0) % loopMillis
-        var i = 0
-        while (ends[i] <= t) i++
-        return i
+        return ends[indexAt(t)] - t
+    }
+
+    /** The first frame that ends after [t], found by binary search. [t] is below the loop length. */
+    private fun indexAt(t: Long): Int {
+        var low = 0
+        var high = ends.lastIndex
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (ends[mid] <= t) low = mid + 1 else high = mid
+        }
+        return low
     }
 }

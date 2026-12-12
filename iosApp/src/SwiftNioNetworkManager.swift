@@ -62,7 +62,13 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
             // description goes into the NSError's own text.
             throw NSError(domain: "SwiftNioNetworkManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "\(error)"])
         }
-        self.channel = connected
+        // A server that closed the socket before this point went unnoticed, because
+        // channelInactive found no current channel, so that close is reported here as a failed connect.
+        let open = try await adoptIfOpen(connected) { self.channel = connected }.get()
+        if !open {
+            self.channel = nil
+            throw NSError(domain: "SwiftNioNetworkManager", code: 2, userInfo: [NSLocalizedDescriptionKey: "The server closed the connection"])
+        }
         print("Connected!")
     }
 

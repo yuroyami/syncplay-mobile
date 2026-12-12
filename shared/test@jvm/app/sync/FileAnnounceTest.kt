@@ -24,6 +24,20 @@ class FileAnnounceTest {
     }
 
     @Test
+    fun aLengthRefinedByAFractionOfASecondIsNotAnnouncedAgain() = TwoClientRoom().use { room ->
+        room.joinAndLoad()
+        fun announcements() = room.bob.viewmodel.session.messageSequence.value.count { "alice" in it.content && "is playing" in it.content }
+        room.waitUntil("bob hears alice's file") { announcements() == 1 }
+
+        room.alice.player.onEngineDurationChanged(TwoClientRoom.CLIP_LENGTH_MS + 16)
+        pause(500)
+        assertEquals(1, announcements(), "a refinement of 16 ms is the same file")
+
+        room.alice.player.onEngineDurationChanged(TwoClientRoom.CLIP_LENGTH_MS + 5_000)
+        room.waitUntil("bob hears the new length") { announcements() == 2 }
+    }
+
+    @Test
     fun aDismissedOfferToContinueNeverComesBackForTheSameFile() = soloRoom { viewmodel, player ->
         drive { player.injectVideoURL(TwoClientRoom.CLIP) }
         waitFor("the offer to continue") { viewmodel.resume.offer.value != null }

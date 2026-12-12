@@ -44,7 +44,7 @@ import app.room.RoomViewmodel
 import android.view.WindowManager
 import app.utils.AndroidLocalNetworkGate
 import app.utils.LocalNetworkAccess
-import app.voice.microphoneAnswer
+import app.voice.microphoneQuestion
 import app.voice.microphoneHost
 import app.utils.appResource
 import app.utils.applyActivityUiProperties
@@ -156,14 +156,6 @@ class SyncplayActivity : ComponentActivity() {
                 )
 
                 CrashOverlay()
-            }
-        }
-
-        // Load the localized labels for the two picture-in-picture actions once.
-        lifecycleScope.launch {
-            val _ = runCatching {
-                pipPauseLabel = Localization.strings.roomPause
-                pipPlayLabel = Localization.strings.roomPlay
             }
         }
 
@@ -285,6 +277,8 @@ class SyncplayActivity : ComponentActivity() {
     /** Registers the picture-in-picture receiver and reapplies the subtitle size to ExoPlayer. */
     override fun onStart() {
         super.onStart()
+        // A new activity (after a change that recreates it) takes the window's state from Android.
+        roomViewmodel?.uiState?.hasEnteredPipMode?.value = isInPictureInPictureMode
 
         /* Register here, not in onResume. Entering picture-in-picture pauses the activity but
          * keeps it started, so an onResume/onPause pair would remove the receiver just when the
@@ -313,6 +307,7 @@ class SyncplayActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         roomViewmodel?.uiState?.hasEnteredPipMode?.value = isInPictureInPictureMode
+        if (isInPictureInPictureMode) hudHiddenForWindow = false
         val exo = roomViewmodel?.takeIf { it.playerManager.isPlayerReady.value }?.player as? ExoImpl
         if (isInPictureInPictureMode) {
             exo?.fitSubtitlesToPictureInPicture()
@@ -335,10 +330,11 @@ class SyncplayActivity : ComponentActivity() {
      */
     internal fun initiatePIPmode() {
         val ui = roomViewmodel?.uiState
-        // Set first, because the lifecycle calls that follow the request read it.
+        val params = runCatching { buildPiPParams(roomViewmodel?.playerManager?.isNowPlaying?.value == true) }
+            .onFailure { loggy("Picture-in-picture parameters failed: ${it.message}") }
+            .getOrNull() ?: return
+        // Set before the request, because the lifecycle calls that follow it read it.
         ui?.hasEnteredPipMode?.value = true
-
-        val params = buildPiPParams(roomViewmodel?.playerManager?.isNowPlaying?.value == true)
         val entered = runCatching { enterPictureInPictureMode(params) }.getOrDefault(false)
         if (!entered) {
             ui?.hasEnteredPipMode?.value = false
@@ -346,10 +342,6 @@ class SyncplayActivity : ComponentActivity() {
         }
         ui?.visibleHUD?.value = false
     }
-
-    /** Localized labels for the PiP actions, set in onCreate. English stands in until then. */
-    private var pipPauseLabel: String = "Pause"
-    private var pipPlayLabel: String = "Play"
 
     /**
      * Builds the PiP parameters with one play or pause action. Its PendingIntent carries the
@@ -369,7 +361,7 @@ class SyncplayActivity : ComponentActivity() {
 
         // The labels are the room's localized words for the same two actions, so the window does
         // not switch to English when it shrinks.
-        val label = if (isPlaying) pipPauseLabel else pipPlayLabel
+        val label = pipActionLabel(isPlaying)
         val action = RemoteAction(
             Icon.createWithResource(
                 this,
@@ -382,8 +374,10 @@ class SyncplayActivity : ComponentActivity() {
 
         // The weak reference outlives the room, so the room screen says itself whether it is there.
         val hasVideo = roomOnScreen && roomViewmodel?.hasVideo?.value == true
+        // A locked room takes no touch, so its window shows no key either.
+        val locked = roomViewmodel?.uiState?.tabLock?.value == true
         val builder = PictureInPictureParams.Builder()
-            .setActions(if (hasVideo) listOf(action) else listOf())
+            .setActions(if (hasVideo && !locked) listOf(action) else listOf())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Always set, also to false. The system merges new parameters into the old ones, so
             // a value left out keeps the last true, and Home on the home screen would open PiP.
@@ -426,7 +420,7 @@ class SyncplayActivity : ComponentActivity() {
     private var openedOwnScreen = false
 
     private fun opensOwnScreen(): Boolean =
-        openedOwnScreen || microphoneAnswer != null || localNetworkAnswer != null
+        openedOwnScreen || microphoneQuestion.isOpen || localNetworkAnswer != null
 
     @Deprecated("Deprecated in ComponentActivity")
     @Suppress("DEPRECATION")
@@ -463,10 +457,17 @@ class SyncplayActivity : ComponentActivity() {
         if (!entersOnLeave()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             roomViewmodel?.uiState?.visibleHUD?.value = false
+            hudHiddenForWindow = true
         } else {
             initiatePIPmode()
         }
     }
+
+    /**
+     * True after a leave hid the HUD for the window, until the window opens. Android can refuse
+     * the window (the person turned it off for this app), and the room then comes back with its HUD.
+     */
+    private var hudHiddenForWindow = false
 
     /**
      * Updates the PiP parameters to match the current playback state. It reads the engine's
@@ -474,9 +475,8 @@ class SyncplayActivity : ComponentActivity() {
      */
     internal fun updatePiPParams() {
         val playing = roomViewmodel?.playerManager?.isNowPlaying?.value == true
-        val _ = runCatching {
-            setPictureInPictureParams(buildPiPParams(playing))
-        }
+        val _ = runCatching { setPictureInPictureParams(buildPiPParams(playing)) }
+            .onFailure { loggy("Picture-in-picture parameters failed: ${it.message}") }
     }
 
     /** Receives the PiP window's play and pause buttons ([PIP_ACTION]) and controls playback. */
@@ -484,6 +484,8 @@ class SyncplayActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             intent?.let { intnt ->
                 if (intnt.action == PIP_ACTION) {
+                    // The window of a locked room shows no key, and a late press changes nothing.
+                    if (roomViewmodel?.uiState?.tabLock?.value == true) return
                     val pausePlayValue = intnt.getIntExtra("pause_zero_play_one", -1)
 
                     if (pausePlayValue == 1) {
@@ -503,6 +505,10 @@ class SyncplayActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         openedOwnScreen = false
+        if (hudHiddenForWindow) {
+            hudHiddenForWindow = false
+            roomViewmodel?.uiState?.showHud()
+        }
         // The person may have changed the permission in the system settings.
         LocalNetworkAccess.refresh()
         lifecycleScope.launch {
@@ -610,10 +616,7 @@ class SyncplayActivity : ComponentActivity() {
     /** The system's question about the microphone. Like the local network one, the answer goes to the process. */
     internal val microphoneLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        microphoneAnswer?.complete(Unit)
-        microphoneAnswer = null
-    }
+    ) { _ -> microphoneQuestion.answer() }
 
     /**
      * The system's question about the local network. The answer goes to the process, not to this
@@ -696,6 +699,10 @@ private val HEADSET_KEYS = setOf(
     KeyEvent.KEYCODE_MEDIA_REWIND,
     KeyEvent.KEYCODE_HEADSETHOOK,
 )
+
+/** The label of the window's play or pause key, in the app's language at this moment. */
+internal fun pipActionLabel(playing: Boolean): String =
+    runCatching { Localization.strings.let { if (playing) it.roomPause else it.roomPlay } }.getOrElse { if (playing) "Pause" else "Play" }
 
 /** The PiP window shape for a picture of [aspect] (width / height), in ten-thousandths. Android accepts 1:2.39 to 2.39:1. */
 internal fun pipAspectTenThousandths(aspect: Float?): Int {

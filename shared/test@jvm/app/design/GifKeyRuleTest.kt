@@ -15,9 +15,12 @@ import app.preferences.set
 import app.protocol.models.RoomFeatures
 import app.protocol.models.User
 import app.room.ui.chat.GifPanel
+import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.net.InetSocketAddress
+import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -94,7 +97,16 @@ class GifKeyRuleTest {
 
     @Test
     fun anOlderSavedFavouriteSendsTheLinkOfItsTile() {
-        val small = "https://static.klipy.com/old/sm.gif"
+        // A tile that does not load takes no tap, so the small file is served here.
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            val gif = Base64.getDecoder().decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
+            exchange.sendResponseHeaders(200, gif.size.toLong())
+            exchange.responseBody.use { it.write(gif) }
+            exchange.close()
+        }
+        server.start()
+        val small = "http://127.0.0.1:${server.address.port}/old/sm-${System.nanoTime()}.gif"
         val saved = """{"id":42,"title":"Old cat","previewUrl":"$small","fullUrl":"https://static.klipy.com/old/hd.gif","type":"GIF"}"""
         setAndWait(GIF_PANEL_SOURCE, "FAVORITES")
         setAndWait(GIF_PANEL_TYPE, KlipyMediaType.GIF.name)
@@ -114,6 +126,7 @@ class GifKeyRuleTest {
             }
             assertEquals(listOf(small), sent, "The tap sends the link that the tile shows")
         } finally {
+            server.stop(0)
             setAndWait(GIF_PANEL_SOURCE, GIF_PANEL_SOURCE.default)
             setAndWait(KLIPY_FAVORITES, KLIPY_FAVORITES.default)
         }

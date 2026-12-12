@@ -69,4 +69,15 @@ class AnimatedImageBudgetTest {
         assertEquals(3L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.GIF, 3L), "an explicit count stays")
         assertEquals(1L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.WEBP, 1L), "other formats keep their count")
     }
+
+    @Test
+    fun aPhoneWithLittleMemoryDecodesFewerFullSizeFrames() {
+        val mib = 1024L * 1024
+        assertEquals(16 * mib, AnimatedImageBudget.fullDecodeBytes(8 * mib), "a small share still decodes")
+        assertEquals(32 * mib, AnimatedImageBudget.fullDecodeBytes(32 * mib))
+        assertEquals(MAX_FULL_DECODE_BYTES, AnimatedImageBudget.fullDecodeBytes(512 * mib))
+        // A 640 by 360 frame is 900 KiB at full size: 48 MiB holds 54 of them, 16 MiB holds 18.
+        assertEquals(54, plan(640, 360, frameCount = 300)!!.frames)
+        assertEquals(18, plan(640, 360, frameCount = 300, fullDecodeBytes = AnimatedImageBudget.fullDecodeBytes(8 * mib))!!.frames)
+    }
 }

@@ -11,6 +11,12 @@ Written for people who use the app. The full engineering history is in the commi
 - The GIFs that you send are now the small files that the GIF panel shows. They load faster, use less data, and your own GIF appears in chat at once.
 - A GIF that cannot load, such as a very large one, now shows a broken-image mark. Before, it showed as an empty box.
 - The GIF key is now off when everyone else in the room uses Syncplay PC, which cannot show GIFs. A tap on the key tells you why.
+- Fixed a crash of the GIF panel that some search results caused.
+- The GIF panel now offers Retry when the next page of results does not load. Before, the list stopped there without a message.
+- A GIF in the panel that did not load can no longer be sent.
+- A GIF whose link is longer than the server allows in one chat message is no longer sent, and a message says why. Before, the server cut the link, so the others got a broken link.
+- A GIF that you add to your favourites right after another one is no longer lost.
+- A chat message or GIF that could not go out while the connection was down now waits until the app is back in the room. If you changed rooms in the meantime, it is dropped. Before, it could reach the people of the new room.
 - When you leave a room and join it again before you close the app, the room opens with the card or panel that you left open, such as the room settings, at the same scroll position. After the app closes, or in any other room, the room opens with the user info card.
 - The user info card now slides in when you enter a room. Before, it appeared at once with no movement.
 - While you type a chat message, the message field now grows up to the tabs at the top right, so a long message stays in view. The room status above the chat moves out of the way until you stop typing.
@@ -25,17 +31,25 @@ Written for people who use the app. The full engineering history is in the commi
 - Android: picture-in-picture now also opens when you leave the app from a room with a paused video. The picture-in-picture key is removed, because leaving the app opens the window.
 - Android: the picture-in-picture window now takes the shape of the video instead of a fixed wide shape, and it opens out of the picture itself.
 - Android: picking a file in the room no longer shrinks the room into picture-in-picture.
-- Picture-in-picture now shows only the newest chat message, so the small window stays clear.
+- Android: leaving the app no longer opens picture-in-picture for a file that holds only sound or that failed to open.
+- Android: when you lock the phone while the picture-in-picture window shows, your video now pauses as it does when you leave the app. The room keeps playing. Before, your video played on behind the lock screen. This does not apply when "Keep the sound in the background" is on.
+- Android: the picture-in-picture window of a locked room now has no play or pause key. Before, that key worked although the room was locked.
+- Android: a question such as Leave room no longer covers the picture-in-picture window. It shows again when you open the room in full.
+- Picture-in-picture now shows only the newest chat message, and a GIF there takes at most a quarter of the window, so the small window stays clear.
 - Android, ExoPlayer: a video link now keeps about five minutes around the playhead on the device, so a seek back in that time needs no new download. This works with servers that send parts of a file on request, which most servers do. Nothing is downloaded ahead on a metered network, such as mobile data. The app deletes these copies when you leave the room. (#179, contributed by @mukulhase)
+- Android and iOS: when the device gets its network back, the app now connects again at once. Before, it could wait up to a minute.
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
 - KitePlayer: the app no longer crashes when a play, pause or seek reaches the player after it has closed.
 - iOS: a GIF or sticker no longer flashes white when the chat hides and shows again.
 - iOS: with AVPlayer, picture-in-picture now opens by itself when you leave the app while the video plays, as it already did with VLCKit.
 - iOS: picture-in-picture with KitePlayer now frees its last picture when it closes.
 - iOS: the 15 second keys of the KitePlayer picture-in-picture window now move the whole room. Before, they moved only your phone.
+- iOS, KitePlayer: the play key of the picture-in-picture window now works like the play key on screen, so it follows the room's ready rules. Before, it started the video for the whole room at once.
+- iOS: the picture-in-picture key now appears only once the video shows a picture. Before, it also showed for a file with only sound.
 - iOS VLC: the picture-in-picture key now works right after a file opens. Before, it did nothing until the first picture showed.
 - iOS VLC: a paused video no longer plays for a moment after picture-in-picture closes.
 - iOS VLC: fixed a rare case where the position ran ahead of the video after several seeks while paused, which could pull the room forward (#233).
+- iOS: when the server that you host can no longer take new connections, it now stops, and the host panel says why. Before, the panel still showed Running.
 - iOS: YouTube links no longer play. The iOS app plays a file from the device, or a link that points directly at a media file or stream. Android and desktop still play page links.
 - iOS: "Check for updates" is removed from About. The App Store and AltStore bring the updates.
 - Android TV and desktop: the first arrow press of a remote or a keyboard now lands on the main key: Join room on the home screen, and the add key or the play key in a room. The home screen no longer starts with the cursor in Username.

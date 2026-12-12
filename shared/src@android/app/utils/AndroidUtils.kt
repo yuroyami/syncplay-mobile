@@ -68,7 +68,9 @@ fun SyncplayActivity.bindWatchdog() {
                 Lifecycle.Event.ON_START -> watchdog.onLifecycleStart()
                 Lifecycle.Event.ON_RESUME -> watchdog.onLifecycleResume()
                 Lifecycle.Event.ON_PAUSE -> watchdog.onLifecyclePause()
-                Lifecycle.Event.ON_STOP -> watchdog.onLifecycleStop()
+                // A stop in picture-in-picture means that nobody sees the window: the lock screen
+                // covers it, or it is closing. The room leaves the screen in both cases.
+                Lifecycle.Event.ON_STOP -> if (isInPictureInPictureMode) watchdog.pictureInPictureHidden() else watchdog.onLifecycleStop()
                 else -> {}
             }
         }

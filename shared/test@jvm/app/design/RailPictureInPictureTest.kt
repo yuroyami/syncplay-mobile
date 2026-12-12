@@ -16,6 +16,8 @@ class RailPictureInPictureTest {
     fun theRailOffersPictureInPictureOnlyWhereThePlatformHasIt() {
         for (supported in listOf(true, false)) {
             RoomRig.drive(television = false, withVideo = true, pictureInPicture = supported) {
+                // The engine measured the picture of the file.
+                viewmodel.playerManager.videoAspect.value = 16f / 9
                 ui.railActionsExpanded.value = true
                 driver.frames(30)
                 val offered = described(EnAppStrings.roomOverflowPip) != null
@@ -30,5 +32,17 @@ class RailPictureInPictureTest {
             ui.railActionsExpanded.value = true
             driver.frames(30)
             assertNull(described(EnAppStrings.roomOverflowPip), "No key where leaving the app opens the window")
+        }
+
+    /** A file that holds sound only, or has not shown its picture yet, has nothing for the small window. */
+    @Test
+    fun theRailOffersNoKeyBeforeTheFileShowsAPicture() =
+        RoomRig.drive(television = false, withVideo = true, pictureInPicture = true) {
+            ui.railActionsExpanded.value = true
+            driver.frames(30)
+            assertNull(described(EnAppStrings.roomOverflowPip), "No key without a picture")
+            viewmodel.playerManager.videoAspect.value = 16f / 9
+            driver.frames(10)
+            assertEquals(true, described(EnAppStrings.roomOverflowPip) != null, "The key comes with the picture")
         }
 }

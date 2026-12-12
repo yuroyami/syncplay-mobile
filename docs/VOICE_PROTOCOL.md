@@ -199,6 +199,9 @@ Each packet is one UDP datagram:
 - A talk start comes before the first frame of a talk. A talk end carries the timestamp that follows the last frame.
 - The receiver reports every 2 seconds how many sound packets it received and lost in that time.
 - When the loss is over 15 percent for 6 seconds, the sender drops to 16 kbit/s. When the loss is over 40 percent for 10 seconds, the sender pauses. After 20 seconds of low loss, it steps back up.
+- These levels apply per listener. The sender sends one stream at the lowest rate of its listeners. A paused listener gets no sound, and the other listeners still get it.
+- A paused listener gets no packets, so it can only report empty reports. After 20 seconds of empty reports, the sender tries that listener again at 16 kbit/s.
+- A goodbye frees the place of its sender in the voice group at once, so a newcomer can take it.
 
 ## 7. Groups
 

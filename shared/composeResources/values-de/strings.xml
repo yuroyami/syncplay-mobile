@@ -505,6 +505,7 @@
     <string name="room_gif_failed">Konnte nicht laden. Verbindung prüfen.</string>
     <string name="room_gif_open">GIFs und Sticker</string>
     <string name="room_gif_nobody_can_see">Niemand sonst in diesem Raum kann GIFs sehen.</string>
+    <string name="room_gif_too_long">Dieser Server erlaubt %1$d Zeichen in einer Chatnachricht, und der GIF-Link hat %2$d. Er kann daher nicht gesendet werden.</string>
     <string name="room_gif_retry">Erneut versuchen</string>
     <string name="room_gif_search_gifs">GIFs suchen</string>
     <string name="room_gif_search_stickers">Sticker suchen</string>
@@ -658,6 +659,7 @@
     <string name="server_log_joined">%1$s ist dem Raum %2$s beigetreten</string>
     <string name="server_log_shutting_down">Server fährt herunter</string>
     <string name="server_log_start_failed">Start fehlgeschlagen: %1$s</string>
+    <string name="server_log_listener_failed">Nimmt keine Verbindungen mehr an: %1$s</string>
     <string name="server_log_started">Server auf Port %1$d gestartet</string>
     <string name="server_log_stop_failed">Stoppen fehlgeschlagen: %1$s</string>
     <string name="server_log_stopped">Server gestoppt</string>
@@ -828,6 +830,8 @@
     <string name="voice_talking">%1$s spricht</string>
     <string name="voice_settings">Sprachchat-Einstellungen</string>
     <string name="voice_microphone_refused">Synkplay kann das Mikrofon nicht verwenden. Erlaube das Mikrofon für Synkplay in den Systemeinstellungen und wähle dann erneut Sprechen.</string>
+    <string name="voice_microphone_failed">Das Mikrofon ist nicht gestartet, daher ist der Sprachchat wieder auf Zuhören.</string>
+    <string name="voice_speaker_failed">Die Tonausgabe für den Sprachchat ist nicht gestartet. Der Sprachchat versucht es erneut, wenn du seinen Modus änderst.</string>
     <string name="voice_unavailable_chat_off">Auf diesem Server ist der Chat ausgeschaltet. Der Sprachchat braucht den Text-Chat, um sich zu verbinden.</string>
     <string name="voice_unavailable_host_too_old">Dieser Server unterstützt keinen Sprachchat.</string>
     <string name="voice_unavailable_line_lost">Die Einrichtungszeile für den Sprachchat kam nicht durch den Chat. Neuer Versuch läuft.</string>

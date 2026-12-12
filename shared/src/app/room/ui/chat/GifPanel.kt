@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.HeartBroken
+import androidx.compose.material.icons.outlined.BrokenImage
 import app.i18n.strings
 import app.uicomponents.controls.CloseGlyph
 import app.uicomponents.controls.GlyphButton
@@ -82,6 +83,7 @@ import app.klipy.KlipyFavorites
 import app.klipy.KlipyFavorites.isSameAs
 import app.klipy.KlipyMedia
 import app.klipy.KlipyMediaType
+import app.klipy.KlipyPagedResult
 import app.klipy.KlipyUtils
 import app.theme.Radius
 import app.theme.Space
@@ -102,8 +104,7 @@ import app.uicomponents.frames.ModalSize
 import app.uicomponents.frames.ScrollbarHost
 import app.uicomponents.surface
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.vectorResource
 import syncplaymobile.shared.generated.resources.Res
@@ -115,6 +116,22 @@ import app.uicomponents.controls.touchTarget
  * of the chosen type.
  */
 internal enum class GifSource { TRENDING, RECENTS, FAVORITES }
+
+/** One page of results from Klipy: a search when [query] is not blank, else the [source] list. */
+internal typealias GifPageFetcher = suspend (query: String, type: KlipyMediaType, source: GifSource, page: Int) -> KlipyPagedResult
+
+private val klipyPages: GifPageFetcher = { query, type, source, page ->
+    if (query.isNotBlank()) {
+        KlipyUtils.search(query = query, type = type, page = page)
+    } else when (source) {
+        GifSource.TRENDING -> KlipyUtils.trending(type = type, page = page)
+        GifSource.RECENTS -> KlipyUtils.recents(type = type, page = page)
+        GifSource.FAVORITES -> error("Favorites never use the network")
+    }
+}
+
+/** After this many pages in a row with nothing new, the panel stops asking for more. */
+private const val MAX_EMPTY_PAGES = 3
 
 /**
  * The type switch: a 14 x 30dp track with a knob that sits up for GIFs and down for stickers, and
@@ -205,13 +222,14 @@ internal fun GifDrawerHeader(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GifPanel(
+internal fun GifPanel(
     query: String,
     onGifSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
     isHUDVisible: Boolean = true,
     shape: Shape = Radius.panelShape,
     onClose: (() -> Unit)? = null,
+    fetchPage: GifPageFetcher = klipyPages,
 ) {
     val p = palette
     // Read once, outside the grid: a tile with no title still needs a name to be spoken.
@@ -226,6 +244,7 @@ fun GifPanel(
     var currentPage by remember { mutableIntStateOf(1) }
     var hasNextPage by remember { mutableStateOf(false) }
     var isLoadingMore by remember { mutableStateOf(false) }
+    var moreFailed by remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     var longPressed by remember { mutableStateOf<KlipyMedia?>(null) }
@@ -244,48 +263,51 @@ fun GifPanel(
             return@LaunchedEffect
         }
 
-        suspend fun fetchPage(page: Int) = if (query.isNotBlank()) {
-            KlipyUtils.search(query = query, type = selectedType, page = page)
-        } else when (selectedSource) {
-            GifSource.TRENDING -> KlipyUtils.trending(type = selectedType, page = page)
-            GifSource.RECENTS -> KlipyUtils.recents(type = selectedType, page = page)
-            GifSource.FAVORITES -> error("handled above")
-        }
-
         currentPage = 1
         hasNextPage = false
         isLoadingMore = false
+        moreFailed = false
         if (query.isNotBlank()) delay(400)
 
         isLoading = true
         results.clear()
-        val first = fetchPage(1)
+        val first = fetchPage(query, selectedType, selectedSource, 1)
         results.addAll(first.items)
         hasNextPage = first.hasNext
         failed = first.failed
         isLoading = false
 
-        // Pages de-duplicate by id: Klipy repeats items across page boundaries.
+        /* The value is the last loaded page, so each loaded page is a new value. A page that adds
+         * nothing then still leads to the next one, though the grid did not change. */
+        var emptyPages = 0
         snapshotFlow {
             val info = gridState.layoutInfo
             val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-            lastVisible >= info.totalItemsCount - 6 && info.totalItemsCount > 0 && hasNextPage && !isLoadingMore
-        }.distinctUntilChanged().filter { it }.collect {
+            val nearEnd = lastVisible >= info.totalItemsCount - 6 && info.totalItemsCount > 0
+            if (nearEnd && hasNextPage && !isLoadingMore && !moreFailed) currentPage else null
+        }.filterNotNull().collect { page ->
             isLoadingMore = true
-            val nextPage = currentPage + 1
-            val response = fetchPage(nextPage)
-            val existingIds = results.map { it.id }.toHashSet()
-            results.addAll(response.items.filter { it.id !in existingIds })
-            currentPage = nextPage
-            hasNextPage = response.hasNext
+            val response = fetchPage(query, selectedType, selectedSource, page + 1)
+            if (response.failed) {
+                // The page stays where it was, and the retry key at the end asks for it again.
+                moreFailed = true
+            } else {
+                // Klipy repeats items across page boundaries, so a page adds only the ids that are new.
+                val existingIds = results.mapTo(HashSet()) { it.id }
+                val fresh = response.items.filter { it.id !in existingIds }
+                results.addAll(fresh)
+                emptyPages = if (fresh.isEmpty()) emptyPages + 1 else 0
+                currentPage = page + 1
+                hasNextPage = response.hasNext && emptyPages < MAX_EMPTY_PAGES
+            }
             isLoadingMore = false
         }
     }
 
     fun send(media: KlipyMedia) {
         onGifSelected(media.previewUrl)
-        // Not awaited: the share only feeds the recents tab. A favorite saved from chat has no slug.
-        if (media.slug.isNotBlank()) scope.launch { KlipyUtils.trackShare(media.slug, media.type) }
+        // The share only feeds the recents tab, and it runs on after the drawer closes. A favorite saved from chat has no slug.
+        if (media.slug.isNotBlank()) KlipyUtils.reportShare(media.slug, media.type)
     }
 
     // A tap that lands between the keys stops here instead of reaching the HUD and hiding it.
@@ -317,10 +339,12 @@ fun GifPanel(
                 failed = failed,
                 results = results,
                 isLoadingMore = isLoadingMore,
+                moreFailed = moreFailed,
                 gridState = gridState,
                 isHUDVisible = isHUDVisible,
                 untitledGif = untitledGif,
                 onRetry = { retry++ },
+                onRetryMore = { moreFailed = false },
                 onSend = ::send,
                 onLongPress = { longPressed = it },
             )
@@ -339,13 +363,13 @@ fun GifPanel(
             ListRow(onClick = {
                 longPressed = null
                 scope.launch {
-                    if (isFav) {
-                        KlipyFavorites.remove(target)
-                        if (selectedSource == GifSource.FAVORITES) results.removeAll { it.isSameAs(target) }
+                    favorites = if (isFav) {
+                        KlipyFavorites.remove(target).also {
+                            if (selectedSource == GifSource.FAVORITES) results.removeAll { it.isSameAs(target) }
+                        }
                     } else {
                         KlipyFavorites.add(target)
                     }
-                    favorites = KlipyFavorites.load()
                 }
             }) {
                 Icon(if (isFav) Icons.Filled.HeartBroken else Icons.Filled.Favorite, contentDescription = null, tint = p.inkDim, modifier = Modifier.size(Space.glyph))
@@ -367,10 +391,12 @@ internal fun BoxScope.GifResults(
     failed: Boolean,
     results: List<KlipyMedia>,
     isLoadingMore: Boolean,
+    moreFailed: Boolean,
     gridState: LazyGridState,
     isHUDVisible: Boolean,
     untitledGif: String,
     onRetry: () -> Unit,
+    onRetryMore: () -> Unit,
     onSend: (KlipyMedia) -> Unit,
     onLongPress: (KlipyMedia) -> Unit,
 ) {
@@ -403,6 +429,7 @@ internal fun BoxScope.GifResults(
                      * An image that is still in memory starts with no shimmer, so a reopened
                      * panel shows its tiles on the first frame. */
                     var loading by remember(media.id) { mutableStateOf(!isAnimatedImageReady(media.previewUrl)) }
+                    var broken by remember(media.id) { mutableStateOf(false) }
                     Box(
                         Modifier
                             .fillMaxWidth()
@@ -413,7 +440,9 @@ internal fun BoxScope.GifResults(
                                 contentDescription = media.title.ifBlank { untitledGif }
                                 role = Role.Button
                             }
-                            .combinedClickable(onClick = { onSend(media) }, onLongClick = { onLongPress(media) }),
+                            // A tile that did not load would send a link that shows nothing, so it takes no tap.
+                            .combinedClickable(enabled = !broken, onClick = { if (!broken) onSend(media) }, onLongClick = { if (!broken) onLongPress(media) }),
+                        contentAlignment = Alignment.Center,
                     ) {
                         AnimatedImage(
                             url = media.previewUrl,
@@ -421,15 +450,31 @@ internal fun BoxScope.GifResults(
                             contentScale = ContentScale.Crop,
                             alpha = if (isHUDVisible) 1f else 0f,
                             onLoaded = { loading = false },
-                            onFailed = { loading = false },
+                            onFailed = {
+                                loading = false
+                                broken = true
+                            },
                             modifier = Modifier.matchParentSize(),
                         )
                         if (loading && isHUDVisible) Box(Modifier.matchParentSize().shimmer())
+                        if (broken && isHUDVisible) Icon(Icons.Outlined.BrokenImage, contentDescription = null, tint = p.inkDim, modifier = Modifier.size(Space.glyph))
                     }
                 }
                 if (isLoadingMore) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         ProgressBar(null, Modifier.fillMaxWidth().padding(Space.gapTight))
+                    }
+                } else if (moreFailed) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(Space.gapTight),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(strings.roomGifFailed, style = Type.note, color = p.inkDim)
+                            RowGap()
+                            SecondaryAction(strings.roomGifRetry, onClick = onRetryMore)
+                        }
                     }
                 }
             }

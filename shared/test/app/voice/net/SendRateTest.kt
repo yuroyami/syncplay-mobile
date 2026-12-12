@@ -50,6 +50,18 @@ class SendRateTest {
     }
 
     @Test
+    fun aPausedSenderTriesAgainAfterTwentySecondsWithoutPackets() {
+        val rate = SendRate()
+        rate.reports(5, received = 50, lost = 50)
+        assertEquals(SendLevel.Paused, rate.level)
+        // A paused sender sends nothing, so its receiver only reports empty reports.
+        rate.reports(9, received = 0, lost = 0)
+        assertEquals(SendLevel.Paused, rate.level)
+        rate.report(0, 0)
+        assertEquals(SendLevel.Reduced, rate.level)
+    }
+
+    @Test
     fun aGoodReportBreaksABadRun() {
         val rate = SendRate()
         rate.reports(2, received = 80, lost = 20)
