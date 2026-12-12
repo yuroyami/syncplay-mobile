@@ -126,6 +126,9 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     /** True while the voice consent card shows because the user asked for voice before saying yes. */
     val voiceConsent = MutableStateFlow(false)
 
+    /** True while the voice panel (the Hear, Speak and media sliders) is open at the voice key. */
+    val voicePanel = MutableStateFlow(false)
+
     val tabCardUserInfo = MutableStateFlow(false)
     val tabCardSharedPlaylist = MutableStateFlow(false)
     val tabCardRoomPreferences = MutableStateFlow(false)

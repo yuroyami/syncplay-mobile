@@ -476,7 +476,6 @@
     <string name="room_track_search">Szukaj</string>
     <string name="room_seek_go">Przejdź</string>
     <string name="room_seek_show_button">Pokaż w odtwarzaczu</string>
-    <string name="room_alone">Nikogo innego jeszcze nie ma.</string>
     <string name="room_aspect_fill">Proporcje: wypełnij (przycięte)</string>
     <string name="room_aspect_fit">Proporcje: dopasuj</string>
     <string name="room_aspect_original">Proporcje: oryginalne</string>
@@ -505,10 +504,8 @@
     <string name="room_connection_plaintext">Połączenie nieszyfrowane</string>
     <string name="room_control_panel">Sterowanie</string>
     <string name="room_everyone_ready">Wszyscy gotowi (%1$d)</string>
-    <string name="room_file_different">Inny plik</string>
     <string name="room_file_has">Ma plik</string>
     <string name="room_file_none">Brak pliku</string>
-    <string name="room_file_same">Ten sam plik</string>
     <string name="room_full_screen">Pełny ekran</string>
     <string name="room_full_screen_exit">Zamknij pełny ekran</string>
     <string name="room_gestures_panel_title">Gesty</string>
@@ -560,8 +557,6 @@
     <string name="room_resume_continue">Kontynuuj</string>
     <string name="room_resume_restart">Od początku</string>
     <string name="room_resume_title">Kontynuować oglądanie?</string>
-    <string name="room_roster_view_compact">Zwarty</string>
-    <string name="room_roster_view_standard">Rozszerzony</string>
     <string name="room_route_device">Z tego urządzenia</string>
     <string name="room_route_device_note">Wybierz plik wideo lub audio</string>
     <string name="room_route_link">Z linku</string>
@@ -629,7 +624,6 @@
     <string name="setting_keep_sound_away_summary">Gdy zablokujesz telefon lub wyjdziesz z aplikacji, pokój dalej odtwarza tu swój dźwięk. Ten telefon podąża wtedy za pokojem i nigdy go nie wstrzymuje ani nie przewija. Wideo zatrzymuje się, gdy Cię nie ma.</string>
     <string name="room_user_set_ready">Oznacz jako gotowego</string>
     <string name="room_user_unmute">Cofnij wyciszenie</string>
-    <string name="room_user_you">Ty</string>
     <string name="room_volume_label">Głośność</string>
     <string name="room_waiting_for_many">Czekam na %1$d osób</string>
     <string name="room_waiting_for_one">Czekam na %1$s</string>
@@ -832,6 +826,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Czat głosowy</string>
     <string name="voice_consent_experimental">Czat głosowy jest eksperymentalny. Może nie działać w każdej sieci i może się zmienić w kolejnych wersjach.</string>
+    <string name="voice_panel_hear_help">Głośność głosów innych osób. Przy 0 nikogo nie słyszysz.</string>
+    <string name="voice_panel_speak_help">Głośność twojego mikrofonu. Przy 0 mikrofon jest wyłączony.</string>
+    <string name="voice_panel_media_help">Głośność wideo. Przesunięcie palcem po prawej stronie ekranu zmienia tę samą głośność.</string>
     <string name="voice_consent_body">Czat głosowy łączy aplikacje w tym pokoju bezpośrednio. Gdy twój czat głosowy jest włączony, każdy w tym pokoju może poznać twój adres IP, także użytkownicy Syncplay PC. Serwer wyszukiwania adresu też go widzi.</string>
     <string name="voice_consent_yes">Włącz czat głosowy</string>
     <string name="voice_consent_no">Nie teraz</string>

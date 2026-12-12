@@ -177,6 +177,9 @@ class TypeRoles(
 object AutoSize {
     val floor = 5.sp
 
+    /** The lowest floor, for a label that must shrink to fit whole and never end with an ellipsis. */
+    val lowest = 1.sp
+
     /**
      * The floor for text that people read, such as the state on the room's status line: the
      * smallest standard text size on Android and iOS.

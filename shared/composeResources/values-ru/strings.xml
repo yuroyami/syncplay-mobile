@@ -467,7 +467,6 @@
     <string name="room_track_search">Поиск</string>
     <string name="room_seek_go">Перейти</string>
     <string name="room_seek_show_button">Показывать в плеере</string>
-    <string name="room_alone">Кроме вас пока никого нет.</string>
     <string name="room_aspect_fill">Формат: заполнить (обрезка)</string>
     <string name="room_aspect_fit">Формат: вписать</string>
     <string name="room_aspect_original">Формат: исходный</string>
@@ -496,10 +495,8 @@
     <string name="room_connection_plaintext">Незашифрованное соединение</string>
     <string name="room_control_panel">Управление</string>
     <string name="room_everyone_ready">Все готовы (%1$d)</string>
-    <string name="room_file_different">Другой файл</string>
     <string name="room_file_has">Файл есть</string>
     <string name="room_file_none">Нет файла</string>
-    <string name="room_file_same">Тот же файл</string>
     <string name="room_full_screen">Во весь экран</string>
     <string name="room_full_screen_exit">Выйти из полноэкранного режима</string>
     <string name="room_gestures_panel_title">Жесты</string>
@@ -551,8 +548,6 @@
     <string name="room_resume_continue">Продолжить</string>
     <string name="room_resume_restart">Сначала</string>
     <string name="room_resume_title">Продолжить просмотр?</string>
-    <string name="room_roster_view_compact">Компактно</string>
-    <string name="room_roster_view_standard">Подробно</string>
     <string name="room_route_device">С этого устройства</string>
     <string name="room_route_device_note">Выберите видео или аудио</string>
     <string name="room_route_link">По ссылке</string>
@@ -620,7 +615,6 @@
     <string name="setting_keep_sound_away_summary">Когда вы блокируете телефон или выходите из приложения, комната продолжает воспроизводить здесь свой звук. Этот телефон тогда следует за комнатой и никогда не ставит её на паузу и не перематывает. Видео останавливается, пока вас нет.</string>
     <string name="room_user_set_ready">Отметить готовым</string>
     <string name="room_user_unmute">Снять заглушение</string>
-    <string name="room_user_you">Вы</string>
     <string name="room_volume_label">Громкость</string>
     <string name="room_waiting_for_many">Ждём %1$d человек</string>
     <string name="room_waiting_for_one">Ждём %1$s</string>
@@ -823,6 +817,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Голосовой чат</string>
     <string name="voice_consent_experimental">Голосовой чат экспериментальный. Он может работать не во всех сетях и может измениться в следующих версиях.</string>
+    <string name="voice_panel_hear_help">Громкость голосов других участников. При 0 вы никого не слышите.</string>
+    <string name="voice_panel_speak_help">Громкость вашего микрофона. При 0 микрофон выключен.</string>
+    <string name="voice_panel_media_help">Громкость видео. Свайп по правой стороне экрана меняет ту же громкость.</string>
     <string name="voice_consent_body">Голосовой чат соединяет приложения этой комнаты напрямую. Пока ваш голосовой чат включён, любой в этой комнате может узнать ваш IP-адрес, включая пользователей Syncplay PC. Сервер определения адреса тоже его видит.</string>
     <string name="voice_consent_yes">Включить голосовой чат</string>
     <string name="voice_consent_no">Не сейчас</string>

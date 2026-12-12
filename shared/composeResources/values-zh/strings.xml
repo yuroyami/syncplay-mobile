@@ -455,7 +455,6 @@
     <string name="room_track_search">搜索</string>
     <string name="room_seek_go">跳转</string>
     <string name="room_seek_show_button">在播放器中显示</string>
-    <string name="room_alone">目前还没有其他人。</string>
     <string name="room_aspect_fill">画面比例：填充（裁切）</string>
     <string name="room_aspect_fit">画面比例：适应</string>
     <string name="room_aspect_original">画面比例：原始</string>
@@ -484,10 +483,8 @@
     <string name="room_connection_plaintext">未加密连接</string>
     <string name="room_control_panel">控制</string>
     <string name="room_everyone_ready">所有人已就绪（%1$d）</string>
-    <string name="room_file_different">文件不同</string>
     <string name="room_file_has">有文件</string>
     <string name="room_file_none">没有文件</string>
-    <string name="room_file_same">相同文件</string>
     <string name="room_full_screen">全屏</string>
     <string name="room_full_screen_exit">退出全屏</string>
     <string name="room_gestures_panel_title">手势</string>
@@ -539,8 +536,6 @@
     <string name="room_resume_continue">继续</string>
     <string name="room_resume_restart">从头开始</string>
     <string name="room_resume_title">继续观看？</string>
-    <string name="room_roster_view_compact">紧凑</string>
-    <string name="room_roster_view_standard">展开</string>
     <string name="room_route_device">从本机</string>
     <string name="room_route_device_note">选择视频或音频文件</string>
     <string name="room_route_link">从链接</string>
@@ -608,7 +603,6 @@
     <string name="setting_keep_sound_away_summary">当你锁定手机或离开应用时，房间会继续在这里播放声音。此时这台手机跟随房间，但从不暂停或移动它。你离开期间视频会停止。</string>
     <string name="room_user_set_ready">标记为已就绪</string>
     <string name="room_user_unmute">取消屏蔽</string>
-    <string name="room_user_you">你</string>
     <string name="room_volume_label">音量</string>
     <string name="room_waiting_for_many">正在等待 %1$d 人</string>
     <string name="room_waiting_for_one">正在等待 %1$s</string>
@@ -811,6 +805,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">语音聊天</string>
     <string name="voice_consent_experimental">语音聊天是实验性功能。它可能无法在所有网络上使用，并可能在以后的版本中改变。</string>
+    <string name="voice_panel_hear_help">其他人语音的音量。设为 0 时你听不到任何人。</string>
+    <string name="voice_panel_speak_help">你的麦克风音量。设为 0 时麦克风关闭。</string>
+    <string name="voice_panel_media_help">视频的音量。在屏幕右侧滑动会改变同一个音量。</string>
     <string name="voice_consent_body">语音聊天会让本房间的应用直接相连。在你的语音聊天开启期间，本房间里的每个人都能得知你的 IP 地址，包括 Syncplay PC 用户。地址查询服务器也会看到它。</string>
     <string name="voice_consent_yes">开启语音聊天</string>
     <string name="voice_consent_no">暂不</string>

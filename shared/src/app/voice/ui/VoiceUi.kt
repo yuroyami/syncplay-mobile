@@ -64,7 +64,6 @@ import app.uicomponents.controls.GlyphButton
 import app.uicomponents.controls.ListRow
 import app.uicomponents.controls.RowLabel
 import app.uicomponents.controls.SecondaryAction
-import app.uicomponents.controls.Segmented
 import app.uicomponents.controls.Text
 import app.uicomponents.frames.Modal
 import app.utils.Platform
@@ -126,6 +125,8 @@ fun VoiceHost() {
                 scope.launch {
                     Preferences.VOICE_CONSENT.set(RoomVoice.CONSENT_YES)
                     voice.controller.setMode(VoiceMode.Hear)
+                    // The answer is saved for good, and the panel opens as if the key was tapped after a yes.
+                    viewmodel.uiState.voicePanel.value = true
                 }
             })
         },
@@ -214,13 +215,19 @@ fun VoiceKey(size: Dp = Space.glyphLarge, modifier: Modifier = Modifier) {
     val voice = viewmodel.voice ?: return
     val mode by voice.controller.mode.collectAsState()
     val unavailable by voice.controller.unavailable.collectAsState()
-    var menu by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val consent by Preferences.VOICE_CONSENT.watchPref()
+    val panel by viewmodel.uiState.voicePanel.collectAsState()
+    var details by remember { mutableStateOf(false) }
     val p = palette
     val tint = when {
         unavailable != null -> p.blockedKey
         mode == VoiceMode.Off -> p.inkDim
         else -> p.accent
+    }
+    // The consent card comes once: after a yes, a tap goes straight to the panel.
+    val open = {
+        if (consent == RoomVoice.CONSENT_YES) viewmodel.uiState.voicePanel.value = true
+        else viewmodel.uiState.voiceConsent.value = true
     }
     Box(contentAlignment = Alignment.Center) {
         GlyphButton(
@@ -229,12 +236,9 @@ fun VoiceKey(size: Dp = Space.glyphLarge, modifier: Modifier = Modifier) {
             size = size,
             tint = tint,
             modifier = modifier.semantics { stateDescription = modeName(Localization.strings, mode) },
-            longClickName = strings.voiceSettings,
-            onLongClick = { menu = true },
-            onClick = {
-                val next = if (mode == VoiceMode.Speak) VoiceMode.Hear else if (mode == VoiceMode.Hear) VoiceMode.Speak else VoiceMode.Hear
-                scope.launch { viewmodel.chooseVoiceMode(next) }
-            },
+            longClickName = strings.voiceKey,
+            onLongClick = open,
+            onClick = open,
         )
         // The speak light sits in the bottom end corner of the glyph, in the place of the small ear.
         if (mode == VoiceMode.Speak && unavailable == null) {
@@ -244,8 +248,27 @@ fun VoiceKey(size: Dp = Space.glyphLarge, modifier: Modifier = Modifier) {
                     .background(p.ok, RoundedCornerShape(1.dp)),
             )
         }
+        if (panel) {
+            VoicePanel(
+                onDismiss = { viewmodel.uiState.voicePanel.value = false },
+                onDetails = {
+                    viewmodel.uiState.voicePanel.value = false
+                    details = true
+                },
+                onSettings = {
+                    viewmodel.uiState.voicePanel.value = false
+                    openVoiceSettings(viewmodel)
+                },
+            )
+        }
     }
-    VoiceMenu(open = menu, onDismiss = { menu = false })
+    VoiceMenu(open = details, onDismiss = { details = false })
+}
+
+/** Opens the Voice category of the room settings. */
+private fun openVoiceSettings(viewmodel: RoomViewmodel) {
+    viewmodel.uiState.settingsCategory.value = VOICE_CATEGORY
+    viewmodel.uiState.toggleRoomPreferences(true)
 }
 
 /** Turns voice to [next] in this room. See [pickVoiceMode]. */
@@ -291,7 +314,7 @@ internal suspend fun pickVoiceMode(
     voice.controller.setMode(next)
 }
 
-/** The voice menu: the three modes, the volume of the voices, why voice cannot work, and the way to the voice settings. */
+/** The voice details: why voice cannot work, the link of each member, and the way to the voice settings. */
 @Composable
 fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
     val viewmodel = LocalRoomViewmodel.current
@@ -301,27 +324,17 @@ fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
     val unavailable by voice.controller.unavailable.collectAsState()
     val waitingFor by voice.controller.waitingFor.collectAsState()
     val portWarning by voice.controller.portWarning.collectAsState()
-    val scope = rememberCoroutineScope()
-    val modes = listOf(VoiceMode.Off, VoiceMode.Hear, VoiceMode.Speak)
     Modal(
         open = true,
         onDismiss = onDismiss,
-        title = strings.voiceKey,
+        title = strings.voiceDetails,
         actions = {
             SecondaryAction(strings.voiceSettings, onClick = {
                 onDismiss()
-                viewmodel.uiState.settingsCategory.value = VOICE_CATEGORY
-                viewmodel.uiState.toggleRoomPreferences(true)
+                openVoiceSettings(viewmodel)
             })
         },
     ) {
-        Segmented(
-            options = modes.map { modeName(strings, it) },
-            selected = modes.indexOf(mode),
-            onSelect = { i -> scope.launch { viewmodel.chooseVoiceMode(modes[i]) } },
-            modifier = Modifier.fillMaxWidth().padding(Space.gutter),
-        )
-        if (mode != VoiceMode.Off) VoiceVolumeRow()
         unavailable?.let { Text(unavailableText(strings, it, waitingFor), color = palette.warn, modifier = Modifier.padding(horizontal = Space.gutter)) }
         if (portWarning && mode != VoiceMode.Off) {
             Text(strings.voicePortWarning, color = palette.inkDim, modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight))
@@ -333,18 +346,6 @@ fun VoiceMenu(open: Boolean, onDismiss: () -> Unit) {
     }
 }
 
-/**
- * The volume of the voices, as the row of the voice settings with its ear glyph. It changes the
- * voices only, never the video.
- */
-@Composable
-internal fun VoiceVolumeRow() {
-    CompositionLocalProvider(LocalSettingsDensity provides SettingsDensity(showRowIcons = true)) {
-        Preferences.VOICE_VOLUME.SettingRow()
-    }
-}
-
-/** The local details of voice, for troubleshooting. They refresh every second and never leave the device unless copied. */
 @Composable
 private fun VoiceDetailsSection(voice: RoomVoice) {
     var details by remember { mutableStateOf(voice.controller.details()) }
@@ -457,7 +458,7 @@ private fun modeName(s: AppStrings, mode: VoiceMode): String = when (mode) {
 }
 
 /** The reason text. [members] names the members without voice behind [VoiceUnavailable.MembersWithoutVoice]. */
-private fun unavailableText(s: AppStrings, reason: VoiceUnavailable, members: List<String>): String = when (reason) {
+internal fun unavailableText(s: AppStrings, reason: VoiceUnavailable, members: List<String>): String = when (reason) {
     VoiceUnavailable.ChatOff -> s.voiceUnavailableChatOff
     VoiceUnavailable.HostTooOld -> s.voiceUnavailableHostTooOld
     VoiceUnavailable.ControlLineLost -> s.voiceUnavailableLineLost

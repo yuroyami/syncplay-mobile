@@ -465,7 +465,6 @@
     <string name="room_track_search">بحث</string>
     <string name="room_seek_go">انتقل</string>
     <string name="room_seek_show_button">إظهار في المشغّل</string>
-    <string name="room_alone">لا أحد آخر هنا بعد.</string>
     <string name="room_aspect_fill">النسبة: ملء (قص)</string>
     <string name="room_aspect_fit">النسبة: احتواء</string>
     <string name="room_aspect_original">النسبة: الأصلية</string>
@@ -494,10 +493,8 @@
     <string name="room_connection_plaintext">اتصال غير مشفّر</string>
     <string name="room_control_panel">أدوات التحكم</string>
     <string name="room_everyone_ready">الجميع جاهز (%1$d)</string>
-    <string name="room_file_different">ملف مختلف</string>
     <string name="room_file_has">لديه ملف</string>
     <string name="room_file_none">لا ملف</string>
-    <string name="room_file_same">الملف نفسه</string>
     <string name="room_full_screen">ملء الشاشة</string>
     <string name="room_full_screen_exit">الخروج من ملء الشاشة</string>
     <string name="room_gestures_panel_title">الإيماءات</string>
@@ -549,8 +546,6 @@
     <string name="room_resume_continue">متابعة</string>
     <string name="room_resume_restart">ابدأ من جديد</string>
     <string name="room_resume_title">أتريد المتابعة؟</string>
-    <string name="room_roster_view_compact">مضغوط</string>
-    <string name="room_roster_view_standard">موسّع</string>
     <string name="room_route_device">من هذا الجهاز</string>
     <string name="room_route_device_note">اختر ملف فيديو أو صوت</string>
     <string name="room_route_link">من رابط</string>
@@ -618,7 +613,6 @@
     <string name="setting_keep_sound_away_summary">عند قفل الهاتف أو مغادرة التطبيق، تستمر الغرفة في تشغيل صوتها هنا. يتبع هذا الهاتف الغرفة عندها ولا يوقفها مؤقتًا أو يحرّكها أبدًا. يتوقف الفيديو أثناء غيابك.</string>
     <string name="room_user_set_ready">علّمه جاهزًا</string>
     <string name="room_user_unmute">إلغاء الكتم</string>
-    <string name="room_user_you">أنت</string>
     <string name="room_volume_label">مستوى الصوت</string>
     <string name="room_waiting_for_many">في انتظار %1$d أشخاص</string>
     <string name="room_waiting_for_one">في انتظار %1$s</string>
@@ -821,6 +815,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">الدردشة الصوتية</string>
     <string name="voice_consent_experimental">الدردشة الصوتية ميزة تجريبية. قد لا تعمل على كل الشبكات، وقد تتغير في الإصدارات القادمة.</string>
+    <string name="voice_panel_hear_help">مستوى صوت الآخرين. عند 0 لن تسمع أحدًا.</string>
+    <string name="voice_panel_speak_help">مستوى صوت الميكروفون لديك. عند 0 يكون الميكروفون مغلقًا.</string>
+    <string name="voice_panel_media_help">مستوى صوت الفيديو. السحب على الجانب الأيمن من الشاشة يغيّر المستوى نفسه.</string>
     <string name="voice_consent_body">تربط الدردشة الصوتية تطبيقات هذه الغرفة مباشرةً. ما دامت الدردشة الصوتية مفعّلة لديك، يستطيع كل من في هذه الغرفة معرفة عنوان IP الخاص بك، ومنهم مستخدمو Syncplay PC. ويراه أيضًا خادم البحث عن العنوان.</string>
     <string name="voice_consent_yes">تشغيل الدردشة الصوتية</string>
     <string name="voice_consent_no">ليس الآن</string>

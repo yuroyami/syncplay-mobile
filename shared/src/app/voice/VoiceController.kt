@@ -102,6 +102,7 @@ class VoiceController(
     private val clock: () -> Long,
 ) {
     private val modeNow = MutableStateFlow(VoiceMode.Off)
+    private val hearNobodyNow = MutableStateFlow(false)
     val mode: StateFlow<VoiceMode> = modeNow
 
     private val unavailableNow = MutableStateFlow<VoiceUnavailable?>(null)
@@ -135,7 +136,10 @@ class VoiceController(
             val body = Body.State(modeNow.value, event, timestamp, 0, 0)
             synchronized(linkLock) { links.values.forEach { it.send(body) } }
         }
-    }) { dropped -> modeNow.value = dropped }.also { core ->
+    }) { dropped ->
+        modeNow.value = dropped
+        hearNobodyNow.value = false
+    }.also { core ->
         core.onAudioFailure = { failuresNow.tryEmit(it) }
     }
 
@@ -241,6 +245,7 @@ class VoiceController(
         val before = modeNow.value
         modeNow.value = next
         sound.setMode(next)
+        if (next != VoiceMode.Speak) hearNobodyNow.value = false
         when {
             before == VoiceMode.Off && next != VoiceMode.Off -> startVoice()
             before != VoiceMode.Off && next == VoiceMode.Off -> endVoice()
@@ -270,6 +275,21 @@ class VoiceController(
     // ---- Settings ----
 
     fun setVoiceVolume(percent: Int) { sound.voiceVolume = percent }
+
+    /** The level of the own microphone, in percent. */
+    fun setMicGain(percent: Int) { sound.micGain = percent }
+
+    /**
+     * True while the user speaks but hears nobody: the Hear slider of the voice panel is at 0 in
+     * speak mode. Any mode other than speak turns it off.
+     */
+    val hearNobody: StateFlow<Boolean> = hearNobodyNow
+
+    fun setHearNobody(value: Boolean) {
+        val next = value && modeNow.value == VoiceMode.Speak
+        sound.hearNobody = next
+        hearNobodyNow.value = next
+    }
 
     /** The volume of all voices now, in percent. */
     val voiceVolume: Int get() = sound.voiceVolume

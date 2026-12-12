@@ -668,9 +668,13 @@ Chat:
 - The landscape chat sits at the start edge. It pads that edge by the deeper side of the cutout
   (`mirroredCutoutInsets`), so its keys keep clear of the screen corner whichever way the phone is
   turned. The rail and the side panels use the same insets on both sides.
-- The voice key sits before the GIF key in both composers. A room without chat has no composer,
-  so there the voice key stays on the bottom bar of the landscape room and at the end of the
-  portrait tab row.
+- The GIF key comes first in both composers, then the voice key. A room without chat has no
+  composer, so there the voice key stays on the bottom bar of the landscape room and at the end of
+  the portrait tab row.
+- The voice key opens the voice panel (`VoicePanel.kt`) with three sliders: Hear, Speak and the
+  media volume. Hear and Speak also set the voice mode, so keep that rule in `applyHearLevel` and
+  `applySpeakLevel`, where `VoiceRegressionTest` covers it. The consent card shows only until the
+  first yes.
 - Wrap the sender and the message body in separate first-strong isolates. Event lines are not
   wrapped as a whole, but each name inside them goes through `isolated()`. The name colouring finds
   names by those isolates.

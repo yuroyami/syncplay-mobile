@@ -25,6 +25,7 @@ class RoomVoice(
         scope.launch { Preferences.VOICE_SPEAK_STYLE.flow().collect { controller.setForcedStyle(forcedStyle(it)) } }
         scope.launch { Preferences.VOICE_MIC_SENSITIVITY.flow().collect(controller::setSensitivity) }
         scope.launch { Preferences.VOICE_VOLUME.flow().collect(controller::setVoiceVolume) }
+        scope.launch { Preferences.VOICE_MIC_GAIN.flow().collect(controller::setMicGain) }
         scope.launch { Preferences.VOICE_LOWER_MOVIE.flow().collect(controller::setLowerMovie) }
         scope.launch { Preferences.VOICE_NOISE_SUPPRESSION.flow().collect(controller::setNoiseSuppression) }
     }

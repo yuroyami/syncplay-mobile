@@ -14,7 +14,11 @@ import app.voice.net.UdpAddress
 import app.voice.protocol.Candidate
 import app.voice.protocol.CandidateOrigin
 import app.voice.protocol.VoiceMode
+import app.voice.ui.applyHearLevel
+import app.voice.ui.applySpeakLevel
+import app.voice.ui.hearLevel
 import app.voice.ui.pickVoiceMode
+import app.voice.ui.speakLevel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +29,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -35,8 +40,13 @@ class VoiceRegressionTest {
 
     private class Encoder : VoiceEncoder {
         override var bitrate = 32_000
-        override fun encode(frame: FloatArray, out: ByteArray): Int { out[0] = 7; return 1 }
+
+        /** The loudest sample of the last frame that went to the encoder. */
+        var lastPeak = 0f
+        override fun encode(frame: FloatArray, out: ByteArray): Int { lastPeak = frame.max(); out[0] = 7; return 1 }
     }
+
+    private val encoders = mutableMapOf<String, Encoder>()
 
     private class Decoder : VoiceDecoder {
         override fun decode(packet: ByteArray, length: Int, out: FloatArray) = out.fill(0.1f)
@@ -132,7 +142,7 @@ class VoiceRegressionTest {
             },
             newTransport = { Transport(net, address) },
             newSound = { out: SoundOut, dropped: (VoiceMode) -> Unit ->
-                VoiceSoundCore(backgroundScope, Encoder(), { Decoder() }, capture, Playout().also { streams[name] = it }, MovieSilence { null }, {}, { testScheduler.currentTime * 1000 }, out, dropped)
+                VoiceSoundCore(backgroundScope, Encoder().also { encoders[name] = it }, { Decoder() }, capture, Playout().also { streams[name] = it }, MovieSilence { null }, {}, { testScheduler.currentTime * 1000 }, out, dropped)
             },
             clock = { testScheduler.currentTime },
         )
@@ -330,5 +340,92 @@ class VoiceRegressionTest {
         val voice = RoomVoice(b, MutableStateFlow(OutputRoute.Unknown), askMicrophone = { true }, release = {})
         pickVoiceMode(voice, VoiceMode.Speak, consented = { true }, onScreen = { false }, askConsent = {}, refused = {})
         assertEquals(VoiceMode.Hear, b.mode.value)
+    }
+
+    // ---- The voice panel ----
+
+    private fun TestScope.panelVoice(c: VoiceController) =
+        RoomVoice(c, MutableStateFlow(OutputRoute.WiredHeadphones), askMicrophone = { true }, release = {})
+
+    private suspend fun pickFor(voice: RoomVoice, next: VoiceMode) =
+        pickVoiceMode(voice, next, consented = { true }, onScreen = { true }, askConsent = {}, refused = {})
+
+    @Test
+    fun speakingWhileHearingNobodyPlaysTheVoicesSilent() = runTest {
+        val (_, b) = call()
+        b.setRoute(OutputRoute.WiredHeadphones)
+        b.setMode(VoiceMode.Speak)
+        b.setHearNobody(true)
+        assertTrue(b.hearNobody.value)
+        assertEquals(0f, pullFirstAudio(), "the Hear slider at 0 silences the voices")
+        b.setMode(VoiceMode.Hear)
+        assertFalse(b.hearNobody.value, "only speak mode can hear nobody")
+    }
+
+    @Test
+    fun hearNobodyNeedsSpeakMode() = runTest {
+        val b = client("bob", 2)
+        b.setMode(VoiceMode.Hear)
+        b.setHearNobody(true)
+        assertFalse(b.hearNobody.value)
+    }
+
+    @Test
+    fun theSlidersSetTheVoiceMode() = runTest {
+        val a = client("alice", 1)
+        val voice = panelVoice(a)
+        val saved = mutableListOf<Int>()
+        // Speak from off: the microphone opens, and the Hear slider stays at 0.
+        applySpeakLevel(a, 80, { saved += it }, { pickFor(voice, it) })
+        assertEquals(VoiceMode.Speak, a.mode.value)
+        assertTrue(a.hearNobody.value)
+        assertEquals(0, hearLevel(a.mode.value, a.hearNobody.value, 100))
+        assertEquals(80, speakLevel(a.mode.value, 80))
+        // Hear above 0 while speaking: the voices play again, at the new volume.
+        applyHearLevel(a, 60, { saved += it }, { pickFor(voice, it) })
+        assertEquals(VoiceMode.Speak, a.mode.value)
+        assertFalse(a.hearNobody.value)
+        assertEquals(60, a.voiceVolume)
+        // Speak to 0: the microphone closes, hearing stays.
+        applySpeakLevel(a, 0, { saved += it }, { pickFor(voice, it) })
+        assertEquals(VoiceMode.Hear, a.mode.value)
+        // Hear to 0 without speak: voice turns off.
+        applyHearLevel(a, 0, { saved += it }, { pickFor(voice, it) })
+        assertEquals(VoiceMode.Off, a.mode.value)
+        assertEquals(listOf(80, 60), saved, "a 0 is never saved as a level")
+    }
+
+    @Test
+    fun bothSlidersAtZeroTurnVoiceOff() = runTest {
+        val a = client("alice", 1)
+        val voice = panelVoice(a)
+        applySpeakLevel(a, 50, {}, { pickFor(voice, it) })
+        assertTrue(a.hearNobody.value)
+        applySpeakLevel(a, 0, {}, { pickFor(voice, it) })
+        assertEquals(VoiceMode.Off, a.mode.value, "speak at 0 while hearing nobody leaves both at 0")
+    }
+
+    @Test
+    fun hearAboveZeroFromOffStartsHearMode() = runTest {
+        val a = client("alice", 1)
+        val voice = panelVoice(a)
+        applyHearLevel(a, 120, {}, { pickFor(voice, it) })
+        assertEquals(VoiceMode.Hear, a.mode.value)
+        assertEquals(120, a.voiceVolume)
+    }
+
+    @Test
+    fun theMicrophoneLevelScalesWhatIsSent() = runTest {
+        val (a, _) = call()
+        a.setMicGain(50)
+        repeat(4) { captures.getValue("alice").onFrame!!(FloatArray(960) { 0.5f }) }
+        assertEquals(0.25f, encoders.getValue("alice").lastPeak, 0.0001f)
+    }
+
+    @Test
+    fun aLevelAbove100IsClippedToTheSampleRange() {
+        val frame = floatArrayOf(0.5f, -0.8f, 0.1f)
+        VoiceSoundCore.applyGain(frame, 200)
+        assertEquals(listOf(1f, -1f, 0.2f), frame.toList())
     }
 }

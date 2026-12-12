@@ -7,17 +7,11 @@ import app.voice.ui.VoiceMark
 import app.voice.ui.VoiceMemberActions
 import app.voice.ui.linkName
 import app.voice.ui.rememberRosterVoice
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -25,62 +19,48 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.ViewCompact
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import app.LocalRoomUiState
 import app.LocalRoomViewmodel
 import app.i18n.strings
 import app.player.models.MediaFile
-import app.preferences.Preferences.USER_INFO_VIEW
-import app.preferences.set
-import app.preferences.watchPref
 import app.protocol.WireMessage
 import app.protocol.models.User
+import app.theme.AutoSize
 import app.theme.Radius
-import app.theme.Motion
 import app.theme.Space
 import app.theme.Type
 import app.theme.palette
-import app.uicomponents.controls.Chevron
-import app.uicomponents.controls.ChevronDirection
-import app.uicomponents.controls.GlyphButton
 import app.uicomponents.controls.Icon
 import app.uicomponents.controls.ListRow
 import app.uicomponents.controls.RowGap
 import app.uicomponents.controls.Rule
 import app.uicomponents.controls.SecondaryAction
+import app.uicomponents.controls.FontSizeRange
 import app.uicomponents.controls.Text
 import app.uicomponents.frames.PanelFrame
 import app.uicomponents.frames.ScrollbarHost
-import app.utils.FileComparison
 import app.utils.timestampFromMillis
-import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
 
 object CardUserInfo {
@@ -90,8 +70,6 @@ object CardUserInfo {
         val ui = LocalRoomUiState.current
         val users by vm.session.userList.collectAsState()
         val myFile by vm.playerManager.media.collectAsState()
-        val viewKey by USER_INFO_VIEW.watchPref()
-        val scope = rememberCoroutineScope()
         val me = vm.session.currentUsername
         // Only when the server lets controllers set the readiness of other users, and the local
         // user is a controller.
@@ -100,9 +78,6 @@ object CardUserInfo {
             users = users,
             me = me,
             myFile = myFile,
-            // A saved "files" value, or any unknown value, falls back to the standard view.
-            compact = viewKey == "compact",
-            onCompactChange = { compact -> scope.launch { USER_INFO_VIEW.set(if (compact) "compact" else "standard") } },
             mutedUsers = ui.mutedUsers,
             onToggleMute = ui::toggleMute,
             onSetReady = if (canSetReady) { user ->
@@ -116,17 +91,15 @@ object CardUserInfo {
 }
 
 /**
- * The roster panel: the list of users in the room, in two densities (compact and standard). A
- * room is the group of people watching together. The details and the row actions show
- * independently of each other.
+ * The roster panel: the list of users in the room. A room is the group of people watching
+ * together. Each row shows the name, the duration and the size of the file on one line, and the
+ * file name on a second line. A tap on another person shows the actions for that person.
  */
 @Composable
 internal fun UserRosterPanel(
     users: List<User>,
     me: String,
     myFile: MediaFile?,
-    compact: Boolean,
-    onCompactChange: (Boolean) -> Unit,
     mutedUsers: Set<String> = emptySet(),
     onToggleMute: (String) -> Unit = {},
     onSetReady: ((User) -> Unit)? = null,
@@ -134,30 +107,26 @@ internal fun UserRosterPanel(
     shape: Shape = Radius.panelShape,
     onClose: (() -> Unit)? = null,
 ) {
-    var selectedUser by remember(compact) { mutableStateOf<String?>(null) }
+    var selectedUser by remember { mutableStateOf<String?>(null) }
     PanelFrame(
         title = strings.roomCardTitleUserInfo,
         modifier = Modifier.fillMaxSize(),
         shape = shape,
         scrollable = false,
         onClose = onClose,
-        actions = { RosterViewSwitcher(compact, onCompactChange) },
     ) {
         val scroll = rememberRoomScroll("userInfo")
         ScrollbarHost(scroll, Modifier.weight(1f).fillMaxWidth()) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                if (users.size <= 1) {
-                    Text(strings.roomAlone, color = palette.inkDim,
-                        modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.gapTight))
-                }
+            // The list itself takes focus, so a remote can enter the panel and scroll it even when
+            // no row has an action (a room with only the user).
+            Column(Modifier.fillMaxSize().focusable().verticalScroll(scroll)) {
                 users.forEach { user ->
                     key(user.name) {
                         val isSelf = user.name == me
                         val selected = selectedUser == user.name
                         RosterUserRow(
-                            user = user, isSelf = isSelf, myFile = myFile, compact = compact,
-                            expanded = selected, voice = voice?.members?.get(user.name),
-                            onClick = if (compact || !isSelf) ({ selectedUser = if (selected) null else user.name }) else null,
+                            user = user, isSelf = isSelf, expanded = selected, voice = voice?.members?.get(user.name),
+                            onClick = if (!isSelf) ({ selectedUser = if (selected) null else user.name }) else null,
                         )
                         if (selected && !isSelf) {
                             FlowRow(
@@ -180,57 +149,25 @@ internal fun UserRosterPanel(
     }
 }
 
-/** The small view switch in the header: one icon for the two densities, and no second user count. */
 @Composable
-private fun RosterViewSwitcher(compact: Boolean, onCompactChange: (Boolean) -> Unit) {
-    AnimatedContent(
-        targetState = compact,
-        transitionSpec = {
-            (scaleIn(Motion.move(), initialScale = 0.6f) + fadeIn(Motion.move()))
-                .togetherWith(scaleOut(Motion.quick(), targetScale = 0.6f) + fadeOut(Motion.quick()))
-        },
-        label = "rosterView",
-    ) { isCompact ->
-        val current = if (isCompact) strings.roomRosterViewCompact else strings.roomRosterViewStandard
-        GlyphButton(
-            icon = if (isCompact) Icons.Filled.ViewCompact else Icons.AutoMirrored.Filled.ViewList,
-            name = if (isCompact) strings.roomRosterViewStandard else strings.roomRosterViewCompact,
-            modifier = Modifier.semantics { stateDescription = current },
-            tint = palette.accent,
-            onClick = { onCompactChange(!compact) },
-        )
-    }
-}
-
-@Composable
-private fun RosterUserRow(user: User, isSelf: Boolean, myFile: MediaFile?, compact: Boolean, expanded: Boolean, voice: MemberVoice? = null, onClick: (() -> Unit)?) {
+private fun RosterUserRow(user: User, isSelf: Boolean, expanded: Boolean, voice: MemberVoice? = null, onClick: (() -> Unit)?) {
     val p = palette
     // Small text, so a short panel shows more people. The name uses the value size, and the
     // details use the group size, which is the smallest text in the room.
     val nameStyle = Type.label.copy(fontSize = Type.value.fontSize, lineHeight = Type.value.lineHeight)
-    val detailSize = Type.group.fontSize
-    // A file name can wrap, so its line height is a little larger than that of the group style.
-    val filenameStyle = Type.note.copy(fontSize = detailSize, lineHeight = lerp(Type.group.lineHeight, Type.note.lineHeight, 0.2f))
-    val metadataStyle = Type.value.copy(fontSize = detailSize, lineHeight = Type.group.lineHeight)
+    val floor = Type.group.fontSize
+    val metadataStyle = Type.value.copy(fontSize = floor, lineHeight = Type.group.lineHeight)
     val file = user.file
-    val myDuration = myFile?.fileDuration?.takeIf { it.isFinite() && it > 0.0 }
-    val peerDuration = file?.fileDuration?.takeIf { it.isFinite() && it > 0.0 }
-    val sameFile = file != null && myFile != null && FileComparison.sameFilename(myFile.fileName, file.fileName) &&
-        FileComparison.sameFilesize(myFile.fileSize, file.fileSize) &&
-        (myDuration == null || peerDuration == null || FileComparison.sameFileduration(myDuration, peerDuration))
-    val fileState = when {
-        file == null -> strings.roomFileNone
-        myFile == null -> strings.roomFileHas
-        sameFile -> strings.roomFileSame
-        else -> strings.roomFileDifferent
-    }
+    val duration = file?.fileDuration?.takeIf { it.isFinite() && it > 0.0 }?.let { timestampFromMillis((it * 1000).toLong()) } ?: "—"
+    val size = file?.let { rosterFileSize(it.fileSize) } ?: "—"
     val ready = (if (user.readiness) strings.roomUserReadyLabel else strings.roomUserNotReadyLabel)(user.name)
     val controller = if (user.isController) strings.roomUserController else ""
-    val self = if (isSelf) strings.roomUserYou else ""
     val filename = file?.fileName ?: strings.roomFileNone
     val expansion = if (onClick != null) if (expanded) strings.roomUserDetailsShown else strings.roomUserDetailsHidden else ""
     val voiceState = voice?.let { linkName(strings, it.link) }.orEmpty()
-    val state = listOf(ready, self, controller, voiceState, fileState, expansion).filter { it.isNotEmpty() }.joinToString(", ")
+    val state = listOf(ready, controller, voiceState, expansion).filter { it.isNotEmpty() }.joinToString(", ")
+    val durationName = strings.roomRosterDuration(duration)
+    val sizeName = strings.roomRosterSize(size)
     ListRow(
         modifier = Modifier.background(if (isSelf) p.ink.copy(alpha = 0.045f) else Color.Transparent)
             .semantics(mergeDescendants = true) { stateDescription = state },
@@ -239,64 +176,38 @@ private fun RosterUserRow(user: User, isSelf: Boolean, myFile: MediaFile?, compa
         minHeight = Space.touchMin,
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = Space.gapTight), verticalArrangement = Arrangement.spacedBy(Space.gapTight)) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                // With large text, the compact row splits into two lines before either column
-                // gets too narrow.
-                val stacked = maxWidth < 260.dp * LocalDensity.current.fontScale
-                val nameWidth = maxWidth * 0.36f
-                val identity: @Composable () -> Unit = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ReadinessDot(user.readiness)
-                        RowGap(Space.gapTight + 2.dp)
-                        FullRosterText(user.name, modifier = Modifier.weight(1f), style = nameStyle, preferredLines = 1)
-                        if (user.isController) {
-                            RowGap(Space.gapTight)
-                            Icon(Icons.Filled.Star, contentDescription = controller, tint = p.accent, modifier = Modifier.size(12.dp))
-                        }
-                        if (voice != null) {
-                            RowGap(Space.gapTight)
-                            VoiceMark(voice)
-                        }
+            // The name, the duration and the size each get a third of the line, and shrink to fit it.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    ReadinessDot(user.readiness)
+                    RowGap(Space.gapTight + 2.dp)
+                    Text(
+                        user.name, style = nameStyle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        autoSize = FontSizeRange(nameStyle.fontSize, LINE_FLOOR), modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (user.isController) {
+                        RowGap(Space.gapTight)
+                        Icon(Icons.Filled.Star, contentDescription = controller, tint = p.accent, modifier = Modifier.size(12.dp))
+                    }
+                    if (voice != null) {
+                        RowGap(Space.gapTight)
+                        VoiceMark(voice)
                     }
                 }
-                if (compact && !stacked) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(nameWidth)) { identity() }
-                        RowGap(Space.gap)
-                        CompactFilename(filename, file != null, Modifier.weight(1f))
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.gapTight)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f)) { identity() }
-                            if (isSelf && !compact) {
-                                RowGap(Space.gap)
-                                Text(self, style = metadataStyle, color = p.inkDim)
-                            }
-                            if (onClick != null && !compact) {
-                                RowGap(Space.gap)
-                                Chevron(if (expanded) ChevronDirection.Up else ChevronDirection.Down, size = 12.dp)
-                            }
-                        }
-                        if (compact) CompactFilename(filename, file != null, Modifier.fillMaxWidth().padding(start = 15.dp))
-                    }
-                }
+                RowGap(Space.gapTight)
+                Text(
+                    duration, style = metadataStyle, color = p.inkDim, textAlign = TextAlign.Center, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, autoSize = FontSizeRange(floor, LINE_FLOOR),
+                    modifier = Modifier.weight(1f).semantics { contentDescription = durationName },
+                )
+                RowGap(Space.gapTight)
+                Text(
+                    size, style = metadataStyle, color = p.inkDim, textAlign = TextAlign.End, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, autoSize = FontSizeRange(floor, LINE_FLOOR),
+                    modifier = Modifier.weight(1f).semantics { contentDescription = sizeName },
+                )
             }
-            if (!compact || expanded) {
-                Column(Modifier.padding(start = 15.dp), verticalArrangement = Arrangement.spacedBy(Space.gapTight)) {
-                    FullRosterText(filename, style = filenameStyle)
-                    if (file != null) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.gap), verticalArrangement = Arrangement.spacedBy(Space.gapTight)) {
-                            val duration = peerDuration?.let { timestampFromMillis((it * 1000).toLong()) } ?: "—"
-                            Text(strings.roomRosterDuration(duration), style = metadataStyle, color = p.inkDim)
-                            Text(strings.roomRosterSize(rosterFileSize(file.fileSize)), style = metadataStyle, color = p.inkDim)
-                            if (!isSelf && myFile != null) {
-                                Text(fileState, style = metadataStyle, color = if (sameFile) p.ok else p.warn)
-                            }
-                        }
-                    }
-                }
-            }
+            RosterFileLine(filename, Modifier.fillMaxWidth().padding(start = 15.dp))
         }
     }
 }
@@ -308,48 +219,14 @@ private fun ReadinessDot(ready: Boolean) {
         .background(if (ready) color else color.copy(alpha = 0.2f), CircleShape))
 }
 
+/** The file name on one line. A long name shrinks until it fits whole, and never loses a part. */
 @Composable
-private fun CompactFilename(filename: String, hasFile: Boolean, modifier: Modifier) {
-    val cleaned = remember(filename, hasFile) { if (hasFile) compactRosterFileName(filename) else filename }
-    val measurer = rememberTextMeasurer()
-    val style = Type.note
-    val minSize = Type.group.fontSize
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier) {
-        val width = with(density) { maxWidth.roundToPx() }.coerceAtLeast(0)
-        val (display, fontSize) = remember(cleaned, width, density, style, minSize, measurer) {
-            val size = (0..2).map { lerp(style.fontSize, minSize, it / 2f) }.firstOrNull { size ->
-                measurer.measure(cleaned, style.copy(fontSize = size), softWrap = false, maxLines = 1).size.width <= width
-            } ?: minSize
-            // The platforms do not all draw MiddleEllipsis the same way. Measure the real string of
-            // head, ellipsis and tail, so the episode suffix stays on every platform.
-            abbreviateRosterFileName(cleaned) { candidate ->
-                measurer.measure(candidate, style.copy(fontSize = size), softWrap = false, maxLines = 1).size.width <= width
-            } to size
-        }
-        Text(display, modifier = Modifier.fillMaxWidth().semantics { contentDescription = filename },
-            style = style.copy(fontSize = fontSize), color = palette.inkDim, maxLines = 1, softWrap = false)
-    }
-}
-
-/**
- * Shrinks the text in steps until it fits in [preferredLines] lines. A longer text stays at the
- * smallest readable size and makes the row taller.
- */
-@Composable
-private fun FullRosterText(filename: String, modifier: Modifier = Modifier, style: TextStyle = Type.note, preferredLines: Int = 2) {
-    val measurer = rememberTextMeasurer()
-    val minSize = Type.group.fontSize
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val width = with(density) { maxWidth.roundToPx() }.coerceAtLeast(1)
-        val size = remember(filename, width, density, style, minSize, measurer, preferredLines) {
-            (0..2).map { step -> lerp(style.fontSize, minSize, step / 2f) }.firstOrNull { size ->
-                !measurer.measure(filename, style.copy(fontSize = size), maxLines = preferredLines, constraints = Constraints(maxWidth = width)).hasVisualOverflow
-            } ?: minSize
-        }
-        Text(filename, style = style.copy(fontSize = size), modifier = Modifier.fillMaxWidth())
-    }
+private fun RosterFileLine(filename: String, modifier: Modifier) {
+    Text(
+        filename, style = Type.note, color = palette.inkDim, maxLines = 1, softWrap = false,
+        autoSize = FontSizeRange(Type.note.fontSize, AutoSize.lowest),
+        modifier = modifier.semantics { contentDescription = filename },
+    )
 }
 
 /**
@@ -369,3 +246,9 @@ internal fun rosterFileSize(raw: String): String {
     val value = if (tenths % 10L == 0L) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"
     return "$value $suffix"
 }
+
+/**
+ * The smallest size of the first line of a roster row. A part draws at its normal size and
+ * shrinks only when it would pass its third of the line, so a long name never loses its end.
+ */
+private val LINE_FLOOR = AutoSize.lowest

@@ -1,47 +1,5 @@
 package app.room.ui.rightcards
 
-import app.utils.mediaExs
-
-/**
- * Returns the title that the compact roster (the list of users in the room) shows for a file
- * name. A room is the group of people watching together. The function drops a media extension
- * and the release group tags in brackets at the start. Only the display changes: file comparison
- * and the detailed row still use the real file name. Shortening to a width belongs to the text
- * layout, so a wider panel can show more of the title.
- */
-internal fun compactRosterFileName(filename: String): String {
-    var title = filename.trim()
-    val extensionAt = title.lastIndexOf('.')
-    if (extensionAt > 0) {
-        val extension = title.substring(extensionAt + 1).lowercase()
-        if (extension in mediaExs) {
-            title = title.substring(0, extensionAt).trimEnd()
-        }
-    }
-
-    // Release group tags can be adjacent, repeated or nested. Keep unmatched brackets, and keep a
-    // title made only of bracket tags, so the only useful name is not removed.
-    while (title.startsWith('[')) {
-        var depth = 0
-        var closingAt = -1
-        for (index in title.indices) {
-            when (title[index]) {
-                '[' -> depth++
-                ']' -> depth--
-            }
-            if (depth == 0) {
-                closingAt = index
-                break
-            }
-        }
-        if (closingAt < 0) break
-        val remainder = title.substring(closingAt + 1).trimStart()
-        if (remainder.isBlank()) break
-        title = remainder
-    }
-    return title
-}
-
 /**
  * Shortens [title] to its beginning and its ending, joined by an ellipsis, so that it fits a
  * measured text width. [fits] must measure the whole candidate with the font that draws it,

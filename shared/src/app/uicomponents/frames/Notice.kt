@@ -39,6 +39,7 @@ import app.theme.Motion
 import app.theme.Palette
 import app.theme.Radius
 import app.theme.Space
+import androidx.compose.ui.text.TextStyle
 import app.theme.Type
 import app.theme.palette
 import app.theme.readableOn
@@ -108,6 +109,7 @@ fun Notice(
     severity: NoticeSeverity,
     modifier: Modifier = Modifier,
     overVideo: Boolean = true,
+    textStyle: TextStyle = Type.note,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val p = palette
@@ -136,7 +138,7 @@ fun Notice(
         Box(Modifier.padding(start = Space.gap).size(6.dp).background(mark, Radius.tightShape))
         Text(
             text = text,
-            style = Type.note,
+            style = textStyle,
             color = ink,
             modifier = Modifier.weight(1f, fill = false).padding(start = Space.gapTight + 2.dp, end = Space.gap, top = Space.gapTight + 2.dp, bottom = Space.gapTight + 2.dp),
         )

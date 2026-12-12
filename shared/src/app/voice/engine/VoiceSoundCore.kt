@@ -103,6 +103,16 @@ class VoiceSoundCore(
     /** The volume of all voices, in percent. Each member's own volume applies on top. */
     @Volatile var voiceVolume = 100
 
+    /** The level of the own microphone, in percent, applied after the voice gate. */
+    @Volatile var micGain = 100
+
+    /** True while the user hears nobody in speak mode: the voices play silent and never lower the movie. */
+    var hearNobody = false
+        set(value) {
+            field = value
+            applyMovieLevel()
+        }
+
     val style get() = speakStyleFor(route, forced)
 
     private var held = false
@@ -164,7 +174,10 @@ class VoiceSoundCore(
      */
     fun setMode(next: VoiceMode) {
         mode = next
-        if (next != VoiceMode.Speak) held = false
+        if (next != VoiceMode.Speak) {
+            held = false
+            hearNobody = false
+        }
         reconcile()
         if (next == VoiceMode.Off) {
             if (speakerOn) playout.stop()
@@ -335,6 +348,7 @@ class VoiceSoundCore(
             // The key never shows a microphone that does not work: speak drops to hear.
             mode = VoiceMode.Hear
             held = false
+            hearNobody = false
             reconcile()
             onModeDropped(VoiceMode.Hear)
             onAudioFailure(AudioFailure.Microphone)
@@ -345,7 +359,7 @@ class VoiceSoundCore(
         val othersTalk = synchronized(receiveLock) { talkersNow.value.any { it !in peerMutes } }
         val wanted = when {
             mutedForTalk -> 0
-            lowerMovieWhileOthersTalk && mode != VoiceMode.Off && othersTalk -> DUCK_PERCENT
+            lowerMovieWhileOthersTalk && mode != VoiceMode.Off && !hearNobody && othersTalk -> DUCK_PERCENT
             else -> null
         }
         if (wanted == movieLevel) return
@@ -398,6 +412,7 @@ class VoiceSoundCore(
             sending = level != SendLevel.Paused && (holdToTalk || gate.shouldSend(frame))
             if (sending) {
                 if (!wasSending) out.sendState(StateEvent.TalkStart, timestamp)
+                applyGain(frame, micGain)
                 val encodeStart = nowMicros()
                 val length = encoder.encode(frame, encoded)
                 encodeTimes.record(nowMicros() - encodeStart)
@@ -438,10 +453,17 @@ class VoiceSoundCore(
                 heard += sound.frame
             }
         }
-        if (heard.isEmpty() || mutedForTalk || mode == VoiceMode.Off) frame.fill(0f, 0, FRAME) else VoiceMixer.mix(heard, FRAME, frame)
+        if (heard.isEmpty() || mutedForTalk || mode == VoiceMode.Off || hearNobody) frame.fill(0f, 0, FRAME) else VoiceMixer.mix(heard, FRAME, frame)
     }
 
     companion object {
+        /** Scales [frame] by [percent] and keeps each sample in the -1 to 1 range. */
+        internal fun applyGain(frame: FloatArray, percent: Int) {
+            if (percent == 100) return
+            val scale = percent / 100f
+            for (i in frame.indices) frame[i] = (frame[i] * scale).coerceIn(-1f, 1f)
+        }
+
         const val FRAME = 960
         const val SAMPLE_RATE = 48_000L
         const val MAX_OPUS = 1275

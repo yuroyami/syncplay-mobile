@@ -664,7 +664,6 @@
     <string name="room_undo_seek">Undo seek</string>
     <string name="room_tracks">Audio and subtitles</string>
     <string name="room_tracks_none">No tracks</string>
-    <string name="room_user_you">You</string>
     <string name="room_user_details_shown">Expanded</string>
     <string name="room_user_details_hidden">Collapsed</string>
     <string name="room_user_controller">Room operator</string>
@@ -672,8 +671,6 @@
     <string name="room_roster_duration">Duration: %1$s</string>
     <!-- %1$s is a file size, such as 1.4 GB. -->
     <string name="room_roster_size">Size: %1$s</string>
-    <string name="room_roster_view_compact">Compact</string>
-    <string name="room_roster_view_standard">Expanded</string>
     <string name="room_rail_more">More</string>
     <string name="room_seek_toposition_hint">Type a time, for example 1:23:45 or 12:30.</string>
     <!-- %1$s is the name of an audio track, as the file names it. -->
@@ -703,9 +700,6 @@
     <string name="room_command_needs_media">Open a file first.</string>
     <string name="room_connecting">Connecting</string>
     <string name="room_reconnecting">Reconnecting</string>
-    <string name="room_alone">Nobody else is here yet.</string>
-    <string name="room_file_same">Same file</string>
-    <string name="room_file_different">Different file</string>
     <string name="room_file_none">No file</string>
     <string name="room_file_has">Has a file</string>
     <!-- Chat (design overhaul) -->
@@ -984,6 +978,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Voice chat</string>
     <string name="voice_consent_experimental">Voice chat is experimental. It may not work on every network, and it can change in later versions.</string>
+    <string name="voice_panel_hear_help">How loud the voices of the others are. At 0 you hear nobody.</string>
+    <string name="voice_panel_speak_help">How loud your microphone is. At 0 your microphone is off.</string>
+    <string name="voice_panel_media_help">The volume of the video. The swipe on the right side of the screen changes the same volume.</string>
     <string name="voice_consent_body">Voice connects the apps of this room directly. While your voice is on, everyone in this room can find out your IP address, Syncplay PC users included. An address lookup server also sees it.</string>
     <string name="voice_consent_yes">Turn on voice</string>
     <string name="voice_consent_no">Not now</string>

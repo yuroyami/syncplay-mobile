@@ -128,21 +128,33 @@ val VoiceSpeakGlyph: ImageVector by lazy {
 }
 
 /**
- * Hear mode on the voice key: the microphone, with a small faint ear in its bottom end corner. The
- * key keeps the microphone in every mode, so it always reads as voice chat.
+ * Hear mode on the voice key: the microphone, with a small ear in its bottom end corner. The
+ * microphone leaves a gap around the ear, so the ear reads as a badge. The key keeps the
+ * microphone in every mode, so it always reads as voice chat.
  */
 val VoiceMicHearGlyph: ImageVector by lazy {
     glyph("voice-mic-hear") {
-        mic()
-        // A third of a full ear. Its stroke draws at about 1.3 units after the scale.
-        group(scaleX = EAR_MARK_SCALE, scaleY = EAR_MARK_SCALE, translationX = 15.6f, translationY = 15.4f) {
-            ear(width = 1.3f / EAR_MARK_SCALE, alpha = FAINT + 0.2f)
+        group(clipPathData = AroundEarMark) { mic() }
+        // Its stroke draws at 1.7 units after the scale, a little thinner than the microphone.
+        group(scaleX = EAR_MARK_SCALE, scaleY = EAR_MARK_SCALE, translationX = 12.5f, translationY = 13.1f) {
+            ear(width = 1.7f / EAR_MARK_SCALE)
         }
     }
 }
 
 /** The scale of the small ear on the voice key, against a full-size ear. */
-private const val EAR_MARK_SCALE = 0.34f
+private const val EAR_MARK_SCALE = 0.46f
+
+/** The whole box without its bottom end corner, where the small ear of the voice key sits. */
+private val AroundEarMark = PathData {
+    moveTo(0f, 0f)
+    lineTo(24f, 0f)
+    lineTo(24f, 13.5f)
+    lineTo(14f, 13.5f)
+    lineTo(14f, 24f)
+    lineTo(0f, 24f)
+    close()
+}
 
 /** A member who talks right now: three level bars. They are heavier, because the roster draws them small. */
 val VoiceTalkingGlyph: ImageVector by lazy {

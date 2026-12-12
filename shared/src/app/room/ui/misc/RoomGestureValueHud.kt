@@ -27,6 +27,7 @@ import app.i18n.strings
 import app.room.roomTopInsets
 import app.theme.Motion
 import app.theme.Space
+import app.theme.Type
 import app.theme.palette
 import app.uicomponents.controls.ProgressBar
 import app.uicomponents.controls.formatTimecode
@@ -95,8 +96,10 @@ private fun ReadoutNotice(readout: GestureReadout) {
         is GestureReadout.Level -> {
             val label = if (readout.kind == GestureValueKind.VOLUME) strings.roomVolume else strings.roomBrightness
             Notice(
-                text = "$label ${readout.display}%",
+                text = levelText(label, readout.display),
                 severity = NoticeSeverity.Quiet,
+                // Digits of one width, so the notice keeps its size from 0 to 100 and beyond.
+                textStyle = Type.note.copy(fontFeatureSettings = "tnum"),
                 trailing = { LevelBars(readout.fraction, readout.gain, Modifier.width(72.dp)) },
             )
         }
@@ -110,6 +113,14 @@ private fun ReadoutNotice(readout: GestureReadout) {
         }
     }
 }
+
+/**
+ * The level readout text. The number is padded with figure spaces (spaces as wide as a digit) to
+ * [LEVEL_DIGITS] digits, so the notice does not grow when the level reaches 100.
+ */
+internal fun levelText(label: String, display: Int): String = "$label ${display.toString().padStart(LEVEL_DIGITS, '\u2007')}%"
+
+private const val LEVEL_DIGITS = 3
 
 /**
  * Draws the base level as a 4dp bar in the ink color. When [gain] is not null, a second 4dp bar

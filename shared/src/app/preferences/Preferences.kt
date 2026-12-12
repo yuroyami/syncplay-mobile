@@ -197,6 +197,9 @@ object Preferences {
     }
 
     /** The volume of all voices, in percent. */
+    /** The level of the own microphone in percent, set by the Speak slider of the voice panel. It keeps the last level above 0. */
+    val VOICE_MIC_GAIN = Pref("voice_mic_gain", 100)
+
     val VOICE_VOLUME = Pref("voice_volume", 100) {
         title = { it.voiceSettingVolume }
         icon = VoiceVolumeGlyph
@@ -876,12 +879,6 @@ object Preferences {
 
         extraConfig = PrefExtraConfig.Slider(maxValue = 30, minValue = 0, unit = "s", zeroMeansOff = true)
     }
-
-    /**
-     * The roster view: "compact", or "standard" for the expanded view. Any other saved value,
-     * such as the old "files", shows the expanded view.
-     */
-    val USER_INFO_VIEW = Pref("pref_inroom_user_info_view", "standard")
 
     /**
      * Whether to show the audio visualizer. The key keeps its old KitePlayer name, so that saved

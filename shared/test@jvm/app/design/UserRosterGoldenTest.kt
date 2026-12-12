@@ -1,9 +1,6 @@
 package app.design
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,7 +12,6 @@ import androidx.compose.ui.unit.Density
 import app.player.models.MediaFile
 import app.protocol.models.User
 import app.room.ui.rightcards.UserRosterPanel
-import app.room.ui.rightcards.compactRosterFileName
 import app.theme.TRINITY
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -23,142 +19,102 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Real roster rows, including the actions that must stay out of the information at rest. */
 class UserRosterGoldenTest {
+    /**
+     * One view: the name, the duration and the size share the first line, and the file name fills
+     * the second. The roster has no "You", no file match words, no alone line and no view switch.
+     */
     @Test
-    fun expandedRowsShowWholeFilenamesAndMetadataAtNarrowWidthsAndLargeText() {
-        for (width in listOf(280, 320, 420)) {
+    fun eachRowShowsNameDurationAndSizeOnOneLineAndTheFileNameBelow() {
+        for (width in listOf(320, 420)) {
             for (scale in listOf(1f, 2f)) {
-                Roster(width, scale, compact = false).use { roster ->
-                    roster.save("expanded").assertAllTextFits()
-                    assertTrue(roster.labels().containsAll(listOf(MY_FILE, PEER_FILE, "Duration: 24:35", "Size: 650 MB", "Size: 1.7 GB", "No file")))
-                    assertFalse(roster.labels().any { it.startsWith("At ") || it.startsWith("at ") })
+                Roster(width, scale).use { roster ->
+                    roster.save("rows").assertAllTextFits()
+                    val labels = roster.labels()
+                    assertTrue(labels.containsAll(listOf(SELF, PEER, FILELESS, "24:35", "650 MB", "1.7 GB", "No file")), labels.toString())
+                    assertTrue(labels.containsAll(listOf(MY_FILE, PEER_FILE)), "File names show whole, shrunk to fit: $labels")
+                    for (gone in listOf("You", "Same file", "Different file", "Nobody else is here yet.", "Compact", "Expanded")) {
+                        assertFalse(gone in labels, "$gone must not show: $labels")
+                    }
+                    assertFalse(labels.any { it.startsWith("Duration:") || it.startsWith("Size:") }, labels.toString())
                     roster.assertNoModeration()
-                    roster.assertViewSwitcher(destination = "Compact", current = "Expanded")
-                    val self = roster.userNode(SELF)
-                    val state = self.config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
-                    assertTrue(state.contains("ready") && state.contains("You") && state.contains("Room operator"), state)
-                    assertNull(self.config.getOrNull(SemanticsActions.OnClick), "The expanded self row must not offer moderation")
+                    // The first line: the three parts are side by side, in thirds.
+                    val name = roster.bounds(PEER)
+                    val duration = roster.bounds("24:35", index = 1)
+                    val size = roster.bounds("1.7 GB")
+                    for (part in listOf(duration, size)) {
+                        assertTrue(part.top < name.bottom && name.top < part.bottom, "$part shares the line of $name")
+                    }
+                    assertTrue(name.right <= duration.left + 1f && duration.right <= size.left + 1f, "$name, $duration, $size")
+                    // The second line: the file name, one line, under the first.
+                    val file = roster.fileLine(PEER_FILE)
+                    assertTrue(file.top >= name.bottom - 1f, "The file name is under the name: $file, $name")
+                    assertEquals(1, roster.lineCount(PEER_FILE), "The file name takes one line")
                 }
             }
         }
     }
 
     @Test
-    fun compactRowsUseCleanedTitlesAndMiddleEllipsisWithoutMetadata() {
-        for (width in listOf(280, 320, 420)) {
-            for (scale in listOf(1f, 2f)) {
-                Roster(width, scale, compact = true).use { roster ->
-                    val result = roster.save("compact")
-                    val titleLayouts = result.textLayouts.filter { it.layoutInput.text.text.startsWith("Dand") }
-                    assertEquals(2, titleLayouts.size, "Every user with a file must have a compact title")
-                    assertFalse(roster.labels().contains(MY_FILE))
-                    assertFalse(roster.labels().contains(PEER_FILE))
-                    assertFalse(roster.labels().any { it.startsWith("Duration:") || it.startsWith("Size:") })
-                    roster.assertNoModeration()
-                    roster.assertViewSwitcher(destination = "Expanded", current = "Compact")
-                    titleLayouts.forEachIndexed { index, layout ->
-                        val displayed = layout.layoutInput.text.text
-                        val cleaned = compactRosterFileName(if (index == 0) MY_FILE else PEER_FILE)
-                        assertTrue(displayed.endsWith("03"), "The episode ending must remain visible: $displayed")
-                        if ('…' in displayed) {
-                            val parts = displayed.split('…')
-                            assertTrue(cleaned.startsWith(parts[0]) && cleaned.endsWith(parts[1]), displayed)
-                        } else {
-                            assertEquals(cleaned, displayed)
-                        }
-                    }
-                    assertTrue('…' in titleLayouts[1].layoutInput.text.text, "The long title must abbreviate at ${width}dp / $scale")
-                    // The literal middle abbreviation must fit without a second renderer truncation.
-                    result.assertAllTextFits()
-                }
-            }
+    fun aRoomWithOnlyYouHasNoAloneLine() {
+        Roster(320, 1f, people = users.take(1)).use { roster ->
+            roster.advance()
+            assertFalse("Nobody else is here yet." in roster.labels())
+            assertTrue(SELF in roster.labels())
         }
     }
 
     @Test
     fun tappingPeopleRevealsOneActionStripAndFilelessPeersHaveWorkingActions() {
-        for (compact in listOf(false, true)) {
-            for (scale in listOf(1f, 2f)) {
-                Roster(320, scale, compact).use { roster ->
-                    roster.advance()
-                    roster.tap(SELF)
-                    roster.assertNoModeration()
-                    roster.tap(PEER)
-                    roster.assertOneModerationStrip()
-                    assertTrue(roster.labels().contains(PEER_FILE), "Selected compact rows must reveal the full filename")
-                    roster.save(if (compact) "compact-selected" else "expanded-selected").assertAllTextFits()
-                    roster.tap("Mute")
-                    assertEquals(listOf(PEER), roster.muteCalls)
-                    roster.assertOneModerationStrip(muted = true)
-
-                    roster.tap(FILELESS)
-                    roster.assertOneModerationStrip()
-                    if (compact) assertFalse(roster.labels().contains(PEER_FILE), "Opening a second person must close the first")
-                    roster.tap("Mute")
-                    assertEquals(listOf(PEER, FILELESS), roster.muteCalls)
-                    roster.tap("Mark ready")
-                    assertEquals(listOf(FILELESS), roster.readyCalls)
-                    roster.save(if (compact) "compact-fileless-selected" else "expanded-fileless-selected")
-
-                    roster.tap(FILELESS)
-                    roster.assertNoModeration()
-                    roster.tap(SELF)
-                    roster.assertNoModeration()
-                }
+        for (scale in listOf(1f, 2f)) {
+            Roster(320, scale).use { roster ->
+                roster.advance()
+                roster.assertNoModeration()
+                roster.tap(PEER)
+                roster.assertOneModerationStrip()
+                roster.save("selected").assertAllTextFits()
+                roster.tap("Mute")
+                assertEquals(listOf(PEER), roster.muteCalls)
+                roster.assertOneModerationStrip(muted = true)
+                roster.tap(FILELESS)
+                roster.assertOneModerationStrip()
+                roster.tap("Mute")
+                assertEquals(listOf(PEER, FILELESS), roster.muteCalls)
+                roster.tap("Mark ready")
+                assertEquals(listOf(FILELESS), roster.readyCalls)
+                roster.tap(FILELESS)
+                roster.assertNoModeration()
+                roster.tap(SELF)
+                roster.assertNoModeration()
             }
         }
     }
 
     @Test
-    fun changingDensityClosesTheSelectedPersonsActions() {
-        Roster(320, 1f, compact = false).use { roster ->
-            roster.advance()
-            roster.tap(PEER)
-            roster.assertOneModerationStrip()
-            roster.tapViewSwitcher("Compact")
-            roster.assertNoModeration()
-            assertFalse(roster.labels().contains(PEER_FILE))
-            roster.assertViewSwitcher(destination = "Expanded", current = "Compact")
-            roster.tapViewSwitcher("Expanded")
-            roster.assertNoModeration()
-            assertTrue(roster.labels().contains(PEER_FILE))
-            roster.assertViewSwitcher(destination = "Compact", current = "Expanded")
-        }
-    }
-
-    @Test
-    fun shortRoomPanelsScrollToTheLastPeerAndKeepTheIconSwitcherVisible() {
-        for ((width, height) in listOf(320 to 260, 420 to 340)) {
+    fun shortRoomPanelsScrollToTheLastPeer() {
+        for ((width, height) in listOf(320 to 200, 420 to 260)) {
             for (scale in listOf(1f, 2f)) {
-                Roster(width, scale, compact = false, height = height).use { roster ->
-                    roster.save("short-expanded").assertAllTextFits()
+                Roster(width, scale, height = height).use { roster ->
+                    roster.save("short").assertAllTextFits()
                     roster.scrollToBottom()
                     roster.assertVisible(FILELESS)
-                    roster.assertViewSwitcher(destination = "Compact", current = "Expanded")
                     roster.tap(FILELESS)
                     roster.scrollToBottom()
                     roster.assertOneModerationStrip()
                     roster.tap("Mark ready")
                     assertEquals(listOf(FILELESS), roster.readyCalls)
-                    roster.save("short-expanded-scrolled").assertAllTextFits()
-                }
-                Roster(width, scale, compact = true, height = height).use { roster ->
-                    roster.save("short-compact").assertAllTextFits()
-                    roster.assertViewSwitcher(destination = "Expanded", current = "Compact")
                 }
             }
         }
     }
 
-    private class Roster(val width: Int, val scale: Float, compact: Boolean, val height: Int = if (scale == 1f) 700 else 1200) : AutoCloseable {
+    private class Roster(val width: Int, val scale: Float, val height: Int = if (scale == 1f) 700 else 1200, people: List<User> = users) : AutoCloseable {
         val muteCalls = mutableListOf<String>()
         val readyCalls = mutableListOf<String>()
         private val muted = mutableStateSetOf<String>()
-        private var compactMode by mutableStateOf(compact)
         private var frame = 0L
         private val scene: ImageComposeScene
 
@@ -167,8 +123,7 @@ class UserRosterGoldenTest {
             scene = ImageComposeScene(width = width * 2, height = height * 2, density = Density(2f, scale)) {
                 DesignHarness.Frame(TRINITY, overVideo = true) {
                     UserRosterPanel(
-                        users = users, me = SELF, myFile = users.first().file,
-                        compact = compactMode, onCompactChange = { compactMode = it }, mutedUsers = muted,
+                        users = people, me = SELF, myFile = people.first().file, mutedUsers = muted,
                         onToggleMute = { username ->
                             muteCalls += username
                             if (!muted.remove(username)) muted.add(username)
@@ -209,23 +164,21 @@ class UserRosterGoldenTest {
             assertTrue(bounds.height > 0 && bounds.top >= 0 && bounds.bottom <= height * 2, "$label is outside the visible panel: $bounds")
         }
 
-        private fun viewSwitcher(destination: String): SemanticsNode = assertNotNull(allNodes().firstOrNull {
-            it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(destination) == true &&
-                it.config.getOrNull(SemanticsActions.OnClick) != null
-        }, "No icon switcher for $destination")
+        /** The bounds of the [index]-th text that reads [label]. */
+        fun bounds(label: String, index: Int = 0): androidx.compose.ui.geometry.Rect =
+            allNodes().filter { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true }
+                .getOrNull(index)?.boundsInRoot ?: error("No text $label at $index in ${labels()}")
 
-        fun assertViewSwitcher(destination: String, current: String) {
-            val switcher = viewSwitcher(destination)
-            assertVisible(switcher, "$destination icon switcher")
-            assertEquals(current, switcher.config.getOrNull(SemanticsProperties.StateDescription))
-            val stray = labels().filter { it == "Compact" || it == "Expanded" || it == users.size.toString() }
-            assertTrue(stray.isEmpty(), "View mode and user count must not add text to the roster header: $stray in ${labels()}")
-        }
+        /** The bounds of the file line, found by its spoken full name. */
+        fun fileLine(filename: String): androidx.compose.ui.geometry.Rect = assertNotNull(allNodes().firstOrNull {
+            it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(filename) == true
+        }, "No file line for $filename").boundsInRoot
 
-        fun tapViewSwitcher(destination: String) {
-            val switcher = viewSwitcher(destination)
-            assertVisible(switcher, "$destination icon switcher")
-            tapNode(switcher)
+        /** How many lines the file line of [filename] takes. */
+        fun lineCount(filename: String): Int {
+            val node = assertNotNull(allNodes().firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(filename) == true })
+            val layouts = buildList { val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) }
+            return layouts.single().lineCount
         }
 
         fun scrollToBottom() {
