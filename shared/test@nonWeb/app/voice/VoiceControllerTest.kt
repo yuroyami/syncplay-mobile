@@ -47,7 +47,7 @@ class VoiceControllerTest {
     }
 
     private class Playout : VoicePlayout {
-        override fun start(pull: (FloatArray) -> Unit) {}
+        override fun start(pull: (FloatArray) -> Unit, onLost: () -> Unit) {}
         override fun stop() {}
     }
 

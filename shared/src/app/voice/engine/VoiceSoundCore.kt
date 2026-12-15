@@ -17,8 +17,10 @@ import app.voice.protocol.VoiceMode
 import app.voice.speakStyleFor
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +75,12 @@ class VoiceSoundCore(
     private val out: SoundOut,
     /** The core dropped from speak to hear by itself, because the microphone did not start. */
     private val onModeDropped: (VoiceMode) -> Unit,
+    /**
+     * Where the microphone starts and stops, one call after the other. Opening the microphone can
+     * take seconds on iOS with Bluetooth, so the app passes a background thread. Null runs the
+     * calls on the caller's thread.
+     */
+    private val micDispatcher: CoroutineDispatcher? = null,
 ) {
     /** Called on the caller's thread of the setters when the microphone or the sound output does not start. */
     var onAudioFailure: (AudioFailure) -> Unit = {}
@@ -117,6 +125,11 @@ class VoiceSoundCore(
 
     private var held = false
     private var speakerOn = false
+    private var speakerGeneration = 0
+    private var speakerRetry: Job? = null
+
+    // Its own scope, so a stop or close of the microphone still runs while the room scope ends.
+    private val micScope = micDispatcher?.let { CoroutineScope(SupervisorJob() + it) }
     private var guardPassed = false
     private var guardJob: Job? = null
     private var movieLevel: Int? = null
@@ -133,6 +146,12 @@ class VoiceSoundCore(
     /** The current sending level, for the voice details. */
     val sendLevel get() = level
     private var gate = VoiceGate()
+
+    // The open microphone keeps the last frames under the gate, so a word start is sent with the word.
+    private val preRollFrames = Array(PRE_ROLL) { FloatArray(FRAME) }
+    private val preRollTimes = LongArray(PRE_ROLL)
+    private var preRollStart = 0
+    private var preRollCount = 0
     private val encoded = ByteArray(MAX_OPUS)
     val encodeTimes = TimingStats()
     var missedDeadlines = 0
@@ -180,21 +199,53 @@ class VoiceSoundCore(
         }
         reconcile()
         if (next == VoiceMode.Off) {
+            speakerRetry?.cancel()
+            speakerRetry = null
+            speakerGeneration++
             if (speakerOn) playout.stop()
             speakerOn = false
         } else if (!speakerOn) {
-            speakerOn = try {
-                playout.start(::pull)
-                true
-            } catch (_: Exception) {
-                false
-            }
+            speakerRetry?.cancel()
+            speakerRetry = null
+            speakerOn = startSpeaker()
             if (!speakerOn) onAudioFailure(AudioFailure.Speaker)
         }
     }
 
+    private fun startSpeaker(): Boolean {
+        val started = ++speakerGeneration
+        return try {
+            playout.start(::pull) { scope.launch { speakerLost(started) } }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * The system ended the voice output, for example when iOS changed the audio session for the
+     * microphone. The output starts again, so the voices do not go silent for good.
+     */
+    private fun speakerLost(generation: Int) {
+        if (generation != speakerGeneration || mode == VoiceMode.Off || speakerRetry != null) return
+        playout.stop()
+        speakerOn = false
+        speakerRetry = scope.launch {
+            for (wait in SPEAKER_RETRY_MS) {
+                delay(wait)
+                if (mode == VoiceMode.Off || speakerOn) break
+                if (startSpeaker()) {
+                    speakerOn = true
+                    break
+                }
+            }
+            speakerRetry = null
+            if (!speakerOn && mode != VoiceMode.Off) onAudioFailure(AudioFailure.Speaker)
+        }
+    }
+
     /** The voice detection level of the open microphone, in dB. Lower is more sensitive. */
-    var gateOpenDb = -40f
+    var gateOpenDb = VoiceGate.DEFAULT_OPEN_DB
         set(value) {
             field = value
             synchronized(sendLock) { gate = VoiceGate(openDb = value) }
@@ -244,7 +295,7 @@ class VoiceSoundCore(
 
     fun close() {
         setMode(VoiceMode.Off)
-        capture.close()
+        onMicThread { capture.close() }
         synchronized(receiveLock) {
             peers.clear()
             peerVolumes.clear()
@@ -337,22 +388,27 @@ class VoiceSoundCore(
         }
         val wantMic = speak && (style == SpeakStyle.OpenMicrophone || (holding && guardPassed))
         val open = synchronized(sendLock) {
-            holdToTalk = style == SpeakStyle.HoldToTalk
+            val nextHold = style == SpeakStyle.HoldToTalk
+            // Frames kept under the open microphone belong to that opening only.
+            if (nextHold != holdToTalk) preRollCount = 0
+            holdToTalk = nextHold
             micOpen
         }
         // The microphone closes before the movie comes back, so the movie never reaches it.
         if (open && !wantMic) closeMic()
         mutedForTalk = holding
         applyMovieLevel()
-        if (wantMic && !open && !openMic()) {
-            // The key never shows a microphone that does not work: speak drops to hear.
-            mode = VoiceMode.Hear
-            held = false
-            hearNobody = false
-            reconcile()
-            onModeDropped(VoiceMode.Hear)
-            onAudioFailure(AudioFailure.Microphone)
-        }
+        if (wantMic && !open && !openMic()) micFailed()
+    }
+
+    /** The key never shows a microphone that does not work: speak drops to hear. */
+    private fun micFailed() {
+        mode = VoiceMode.Hear
+        held = false
+        hearNobody = false
+        reconcile()
+        onModeDropped(VoiceMode.Hear)
+        onAudioFailure(AudioFailure.Microphone)
     }
 
     private fun applyMovieLevel() {
@@ -368,25 +424,47 @@ class VoiceSoundCore(
         if (wanted != null) silence.begin(wanted)
     }
 
-    /** False when the microphone did not start. The state is then closed again, so a later try opens it. */
+    /**
+     * False when the microphone did not start. The state is then closed again, so a later try opens
+     * it. With a [micDispatcher], the start runs there and this returns true: a failed start drops
+     * speak to hear later, on the caller's thread.
+     */
     private fun openMic(): Boolean {
         val opened = synchronized(sendLock) {
             generation++
             micOpen = true
             sending = false
             gate.reset()
+            preRollCount = 0
             nextTimestamp = maxOf(nextTimestamp, nowMicros() * SAMPLE_RATE / 1_000_000)
             generation
         }
-        microphoneOpen(true)
-        try {
-            capture.start(micSource) { frame -> captured(opened, frame) }
-            return true
-        } catch (_: Exception) {
+        val source = micSource
+        fun start(): Boolean {
+            microphoneOpen(true)
+            return try {
+                capture.start(source) { frame -> captured(opened, frame) }
+                true
+            } catch (_: Exception) {
+                microphoneOpen(false)
+                false
+            }
+        }
+        if (micScope == null) {
+            if (start()) return true
             synchronized(sendLock) { micOpen = false }
-            microphoneOpen(false)
             return false
         }
+        micScope.launch {
+            if (start()) return@launch
+            scope.launch {
+                val current = synchronized(sendLock) {
+                    (opened == generation && micOpen).also { if (it) micOpen = false }
+                }
+                if (current && mode == VoiceMode.Speak) micFailed()
+            }
+        }
+        return true
     }
 
     private fun closeMic() {
@@ -397,8 +475,14 @@ class VoiceSoundCore(
                 out.sendState(StateEvent.TalkEnd, nextTimestamp and 0xFFFF_FFFFL)
             }
         }
-        capture.stop()
-        microphoneOpen(false)
+        onMicThread {
+            capture.stop()
+            microphoneOpen(false)
+        }
+    }
+
+    private fun onMicThread(block: () -> Unit) {
+        if (micScope == null) block() else micScope.launch { block() }
     }
 
     // The capture thread. A frame of an older opening, or after the close, is dropped.
@@ -409,19 +493,48 @@ class VoiceSoundCore(
             val timestamp = nextTimestamp and 0xFFFF_FFFFL
             nextTimestamp += FRAME
             val wasSending = sending
+            // The level applies before the gate, so a higher Speak level also opens the gate sooner.
+            applyGain(frame, micGain)
             sending = level != SendLevel.Paused && (holdToTalk || gate.shouldSend(frame))
             if (sending) {
-                if (!wasSending) out.sendState(StateEvent.TalkStart, timestamp)
-                applyGain(frame, micGain)
-                val encodeStart = nowMicros()
-                val length = encoder.encode(frame, encoded)
-                encodeTimes.record(nowMicros() - encodeStart)
-                out.sendSound(timestamp, encoded, length)
-            } else if (wasSending) {
-                out.sendState(StateEvent.TalkEnd, timestamp)
+                if (!wasSending) {
+                    out.sendState(StateEvent.TalkStart, if (preRollCount > 0) preRollTimes[preRollStart] else timestamp)
+                    sendPreRoll()
+                }
+                send(timestamp, frame)
+            } else {
+                if (wasSending) out.sendState(StateEvent.TalkEnd, timestamp)
+                // A paused sender keeps nothing, so no frame from the pause goes out later.
+                if (level == SendLevel.Paused) preRollCount = 0 else if (!holdToTalk) keepPreRoll(timestamp, frame)
             }
             if (nowMicros() - started > FRAME_MICROS) missedDeadlines++
         }
+    }
+
+    // The capture thread, under sendLock.
+    private fun send(timestamp: Long, frame: FloatArray) {
+        val encodeStart = nowMicros()
+        val length = encoder.encode(frame, encoded)
+        encodeTimes.record(nowMicros() - encodeStart)
+        out.sendSound(timestamp, encoded, length)
+    }
+
+    // The capture thread, under sendLock. The oldest frame goes when the store is full.
+    private fun keepPreRoll(timestamp: Long, frame: FloatArray) {
+        val slot = (preRollStart + preRollCount) % PRE_ROLL
+        frame.copyInto(preRollFrames[slot], 0, 0, FRAME)
+        preRollTimes[slot] = timestamp
+        if (preRollCount < PRE_ROLL) preRollCount++ else preRollStart = (preRollStart + 1) % PRE_ROLL
+    }
+
+    // The capture thread, under sendLock. The kept frames go out oldest first, with their own timestamps.
+    private fun sendPreRoll() {
+        repeat(preRollCount) { i ->
+            val slot = (preRollStart + i) % PRE_ROLL
+            send(preRollTimes[slot], preRollFrames[slot])
+        }
+        preRollStart = 0
+        preRollCount = 0
     }
 
     // The audio thread. The buffers keep playing while muted, so no old sound waits for the release.
@@ -468,6 +581,12 @@ class VoiceSoundCore(
         const val SAMPLE_RATE = 48_000L
         const val MAX_OPUS = 1275
         const val DUCK_PERCENT = 40
+
+        /** The frames from before the gate opens that go out with a word: 80 ms, about one syllable start. */
+        const val PRE_ROLL = 4
+
+        /** The waits before each new start of a lost voice output. */
+        private val SPEAKER_RETRY_MS = longArrayOf(200, 1_000, 3_000)
         private const val MIC_GUARD_MS = 100L
         private const val FRAME_MICROS = 20_000L
         private const val TALK_TIMEOUT_MICROS = 600_000L

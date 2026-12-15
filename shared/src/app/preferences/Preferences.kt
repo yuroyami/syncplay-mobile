@@ -190,7 +190,7 @@ object Preferences {
     }
 
     /** The open microphone sends at this level and above, in dB. Lower is more sensitive. */
-    val VOICE_MIC_SENSITIVITY = Pref("voice_mic_sensitivity", -40) {
+    val VOICE_MIC_SENSITIVITY = Pref("voice_mic_sensitivity", -50) {
         title = { it.voiceSettingSensitivity }
         icon = VoiceSensitivityGlyph
         extraConfig = PrefExtraConfig.Slider(minValue = -60, maxValue = -20, unit = "dB")

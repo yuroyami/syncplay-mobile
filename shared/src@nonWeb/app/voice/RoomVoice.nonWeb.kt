@@ -14,6 +14,7 @@ import app.voice.net.VoiceNetwork
 import app.voice.net.collectCandidates
 import app.voice.protocol.Candidate
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.TimeSource
@@ -23,6 +24,8 @@ actual fun createRoomVoice(scope: CoroutineScope, room: VoiceRoom, silence: Movi
     val platform = VoicePlatform()
     val capture = KiteVoiceCapture()
     val playout = KiteVoicePlayout()
+    // The microphone starts and stops on one background thread. On iOS with Bluetooth a start can take seconds.
+    val micThread = Dispatchers.Default.limitedParallelism(1)
     // A steady clock that starts at the wall time, so timestamps never go back after a restart.
     val startMicros = Clock.System.now().toEpochMilliseconds() * 1000
     val started = TimeSource.Monotonic.markNow()
@@ -43,6 +46,7 @@ actual fun createRoomVoice(scope: CoroutineScope, room: VoiceRoom, silence: Movi
                 nowMicros = { startMicros + started.elapsedNow().inWholeMicroseconds },
                 out = out,
                 onModeDropped = dropped,
+                micDispatcher = micThread,
             )
         },
         clock = { started.elapsedNow().inWholeMilliseconds },

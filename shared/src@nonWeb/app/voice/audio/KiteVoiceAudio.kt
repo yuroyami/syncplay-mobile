@@ -8,6 +8,7 @@ import io.github.yuroyami.kiteaudio.input.AudioInput
 import io.github.yuroyami.kiteaudio.input.AudioInputSource
 import io.github.yuroyami.kiteaudio.input.openAudioInput
 import io.github.yuroyami.kiteaudio.output.AudioOutput
+import io.github.yuroyami.kiteaudio.output.AudioOutputEvent
 import io.github.yuroyami.kiteaudio.output.openAudioOutput
 
 private const val FRAME = 960
@@ -72,9 +73,12 @@ class KiteVoicePlayout : VoicePlayout {
     private val block = FloatArray(FRAME)
     private var used = FRAME
 
-    override fun start(pull: (FloatArray) -> Unit) {
+    override fun start(pull: (FloatArray) -> Unit, onLost: () -> Unit) {
         stop()
-        val opened = openAudioOutput(format = AudioFormat(SAMPLE_RATE, 1), bufferFrames = 1920)
+        // A lost device or a failed stream ends the output for good. The sound core starts a new one.
+        val opened = openAudioOutput(format = AudioFormat(SAMPLE_RATE, 1), bufferFrames = 1920) { event ->
+            if (event is AudioOutputEvent.DeviceLost || event is AudioOutputEvent.Failed) onLost()
+        }
         output = opened
         used = FRAME
         try {

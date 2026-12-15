@@ -11,6 +11,8 @@ import app.voice.net.SendLevel
 import app.voice.protocol.StateEvent
 import app.voice.protocol.VoiceMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -61,10 +63,12 @@ class VoiceSoundCoreTest {
         private var pull: ((FloatArray) -> Unit)? = null
         var fails = false
         var starts = 0
-        override fun start(pull: (FloatArray) -> Unit) {
+        var lost: (() -> Unit)? = null
+        override fun start(pull: (FloatArray) -> Unit, onLost: () -> Unit) {
             starts++
             if (fails) throw IllegalStateException("The output is taken")
             this.pull = pull
+            lost = onLost
         }
         override fun stop() { pull = null }
         fun next(): FloatArray = FloatArray(960).also { pull?.invoke(it) }
@@ -88,7 +92,7 @@ class VoiceSoundCoreTest {
     private val out = Out()
     private val modes = mutableListOf<VoiceMode>()
 
-    private fun TestScope.core(): VoiceSoundCore = VoiceSoundCore(
+    private fun TestScope.core(micDispatcher: CoroutineDispatcher? = null): VoiceSoundCore = VoiceSoundCore(
         scope = backgroundScope,
         encoder = FakeEncoder(),
         newDecoder = { FakeDecoder() },
@@ -99,6 +103,7 @@ class VoiceSoundCoreTest {
         nowMicros = { testScheduler.currentTime * 1000 },
         out = out,
         onModeDropped = { modes += it },
+        micDispatcher = micDispatcher,
     )
 
     private fun VoiceSoundCore.peerSays(peer: String, level: Float, frames: Int, from: Long = 0) =
@@ -157,8 +162,98 @@ class VoiceSoundCoreTest {
         capture.emit(0f)
         assertTrue(out.sounds.isEmpty(), "silence is not sent")
         capture.emit(0.5f)
-        assertEquals(1, out.sounds.size)
+        assertEquals(listOf(StateEvent.TalkStart), out.events)
+        assertEquals(listOf(out.sounds[0] + 960), out.sounds.drop(1), "the frame before the voice goes with it")
         assertEquals(80, gain.level, "the movie is not touched")
+    }
+
+    /** A word starts quieter than its middle, so the frames just under the gate go out with it. */
+    @Test
+    fun theFramesBeforeAWordGoOutWithIt() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        repeat(6) { capture.emit(0.001f) }
+        assertTrue(out.sounds.isEmpty(), "sound under the gate alone is not sent")
+        capture.emit(0.5f)
+        assertEquals(VoiceSoundCore.PRE_ROLL + 1, out.sounds.size)
+        assertEquals(out.sounds.sorted(), out.sounds, "oldest first")
+        assertEquals((0 until VoiceSoundCore.PRE_ROLL + 1).map { out.sounds[0] + it * 960L }, out.sounds, "one frame apart, with their own timestamps")
+    }
+
+    /** The default gate opens for speech at -45 dB, which the old -40 dB gate cut. */
+    @Test
+    fun quietSpeechOpensTheDefaultGate() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        capture.emit(0.0056f)
+        assertEquals(1, out.sounds.size)
+    }
+
+    /** The Speak level applies before the gate, so a higher level opens it for a quiet voice. */
+    @Test
+    fun aHigherSpeakLevelOpensTheGateSooner() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        capture.emit(0.002f)
+        assertTrue(out.sounds.isEmpty(), "-54 dB stays under the gate")
+        c.micGain = 200
+        capture.emit(0.002f)
+        assertEquals(2, out.sounds.size, "-48 dB at twice the level opens it, with the frame before")
+    }
+
+    /** iOS ends the voice output when it changes the audio session for the microphone. */
+    @Test
+    fun aLostSoundOutputStartsAgain() = runTest {
+        val c = core()
+        c.setMode(VoiceMode.Hear)
+        assertEquals(1, playout.starts)
+        playout.lost!!.invoke()
+        runCurrent()
+        advanceTimeBy(201); runCurrent()
+        assertEquals(2, playout.starts)
+        c.peerSays("bob", 0.25f, 5)
+        repeat(3) { playout.next() }
+        assertEquals(0.25f, playout.next()[0], "the voices play again")
+    }
+
+    @Test
+    fun theLostNoticeOfAnOldOutputIsIgnored() = runTest {
+        val c = core()
+        c.setMode(VoiceMode.Hear)
+        val old = playout.lost!!
+        c.setMode(VoiceMode.Off)
+        c.setMode(VoiceMode.Hear)
+        old()
+        advanceTimeBy(5_000); runCurrent()
+        assertEquals(2, playout.starts)
+    }
+
+    /** Opening the microphone can take seconds on iOS, so it never runs on the caller's thread. */
+    @Test
+    fun theMicrophoneStartsOnItsOwnThread() = runTest {
+        val c = core(micDispatcher = StandardTestDispatcher(testScheduler))
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        assertFalse(capture.open, "the caller does not wait for the microphone")
+        runCurrent()
+        assertTrue(capture.open)
+        c.setMode(VoiceMode.Hear)
+        runCurrent()
+        assertFalse(capture.open)
+    }
+
+    @Test
+    fun aMicrophoneThatFailsOnItsThreadDropsToHear() = runTest {
+        val c = core(micDispatcher = StandardTestDispatcher(testScheduler))
+        c.setRoute(OutputRoute.WiredHeadphones)
+        capture.fails = true
+        c.setMode(VoiceMode.Speak)
+        runCurrent()
+        assertEquals(VoiceMode.Hear, c.mode)
+        assertEquals(listOf(VoiceMode.Hear), modes)
     }
 
     @Test

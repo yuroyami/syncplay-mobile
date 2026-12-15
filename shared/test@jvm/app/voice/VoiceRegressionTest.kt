@@ -62,7 +62,7 @@ class VoiceRegressionTest {
     private val streams = mutableMapOf<String, Playout>()
     private class Playout : VoicePlayout {
         var sink: ((FloatArray) -> Unit)? = null
-        override fun start(pull: (FloatArray) -> Unit) { sink = pull }
+        override fun start(pull: (FloatArray) -> Unit, onLost: () -> Unit) { sink = pull }
         override fun stop() { sink = null }
     }
 

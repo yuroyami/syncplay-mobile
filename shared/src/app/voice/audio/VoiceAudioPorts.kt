@@ -14,6 +14,7 @@ interface VoiceCapture {
 
 /** The speaker side. [start] asks for one 960-sample frame each 20 ms on the audio thread. [start] throws when the output cannot start. */
 interface VoicePlayout {
-    fun start(pull: (FloatArray) -> Unit)
+    /** [onLost] runs on any thread when the system ends the stream, for example at a change of the audio session. */
+    fun start(pull: (FloatArray) -> Unit, onLost: () -> Unit)
     fun stop()
 }

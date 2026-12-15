@@ -22,10 +22,17 @@ class VoiceGateTest {
     }
 
     @Test
-    fun itHoldsFor300MsAfterTheVoice() {
+    fun itHoldsFor500MsAfterTheVoice() {
         val gate = VoiceGate()
         assertTrue(gate.shouldSend(tone(0.3f)))
-        repeat(15) { assertTrue(gate.shouldSend(FloatArray(960)), "frame ${it + 1} after the voice") }
+        repeat(25) { assertTrue(gate.shouldSend(FloatArray(960)), "frame ${it + 1} after the voice") }
         assertFalse(gate.shouldSend(FloatArray(960)))
+    }
+
+    /** A -45 dB voice, which the old -40 dB default cut, opens the gate. Room noise at -60 dB does not. */
+    @Test
+    fun theDefaultOpensForQuietSpeech() {
+        assertTrue(VoiceGate().shouldSend(tone(0.0080f)))
+        assertFalse(VoiceGate().shouldSend(tone(0.0014f)))
     }
 }
