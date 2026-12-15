@@ -3,6 +3,7 @@ package app.voice
 import app.preferences.Preferences
 import app.preferences.value
 import app.utils.LocalNetworkAccess
+import app.utils.loggy
 import app.voice.crypto.platformVoiceCrypto
 import app.voice.engine.KiteVoiceDecoder
 import app.voice.engine.KiteVoiceEncoder
@@ -47,9 +48,12 @@ actual fun createRoomVoice(scope: CoroutineScope, room: VoiceRoom, silence: Movi
                 out = out,
                 onModeDropped = dropped,
                 micDispatcher = micThread,
+                bluetoothRawMic = platform.bluetoothRawMic,
+                log = ::voiceLog,
             )
         },
         clock = { started.elapsedNow().inWholeMilliseconds },
+        log = ::voiceLog,
     )
     platform.start()
     val watch = scope.launch { platform.route.collect(controller::setRoute) }
@@ -63,6 +67,9 @@ actual fun createRoomVoice(scope: CoroutineScope, room: VoiceRoom, silence: Movi
         },
     )
 }
+
+/** Voice lines of the app log. The log hides names and addresses by itself. */
+private fun voiceLog(line: String) = loggy("VOICE: $line")
 
 /** The real UDP side: [VoiceNetwork] with the STUN servers from the settings. */
 private class NetworkTransport : VoiceTransport {

@@ -11,6 +11,8 @@ actual class VoicePlatform actual constructor() {
 
     actual fun microphoneOpen(open: Boolean) {}
 
+    actual val bluetoothRawMic: Boolean = false
+
     actual fun start() {}
 
     actual fun stop() {}

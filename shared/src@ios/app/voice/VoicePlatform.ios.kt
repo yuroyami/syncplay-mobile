@@ -1,6 +1,7 @@
 package app.voice
 
 import app.player.AudioSessionManager
+import app.utils.loggy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -55,6 +56,9 @@ actual class VoicePlatform actual constructor() {
 
     actual fun microphoneOpen(open: Boolean) = AudioSessionManager.setMicrophoneOpen(open)
 
+    // Voice processing cannot play to A2DP, so it moves the sound to the phone speaker.
+    actual val bluetoothRawMic: Boolean = true
+
     actual fun start() {
         update()
         if (observer != null) return
@@ -72,6 +76,8 @@ actual class VoicePlatform actual constructor() {
 
     private fun update() {
         val outputs = AVAudioSession.sharedInstance().currentRoute.outputs.filterIsInstance<AVAudioSessionPortDescription>()
-        routeNow.value = routeOfPorts(outputs.map { it.portType })
+        val ports = outputs.map { it.portType }
+        loggy("Voice route: $ports")
+        routeNow.value = routeOfPorts(ports)
     }
 }

@@ -5,6 +5,7 @@ import app.voice.protocol.RelayKind
 import app.voice.crypto.VoiceCrypto
 import app.voice.crypto.VoiceKeyPair
 import app.voice.engine.AudioFailure
+import app.voice.engine.SoundCounts
 import app.voice.engine.SoundOut
 import app.voice.engine.VoiceSoundCore
 import app.voice.net.LinkState
@@ -100,6 +101,8 @@ class VoiceController(
     private val newTransport: () -> VoiceTransport,
     newSound: (SoundOut, (VoiceMode) -> Unit) -> VoiceSoundCore,
     private val clock: () -> Long,
+    /** One line for the app log at each change of the mode, a link or the send level, and a count line every 10 seconds. */
+    private val log: (String) -> Unit = {},
 ) {
     private val modeNow = MutableStateFlow(VoiceMode.Off)
     private val hearNobodyNow = MutableStateFlow(false)
@@ -121,6 +124,7 @@ class VoiceController(
     val portWarning: StateFlow<Boolean> = portWarningNow
 
     private val failuresNow = MutableSharedFlow<AudioFailure>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private var lastCounts: SoundCounts? = null
 
     /** The microphone or the sound output did not start. The room shows a warning for each. */
     val audioFailures: SharedFlow<AudioFailure> = failuresNow
@@ -137,6 +141,7 @@ class VoiceController(
             synchronized(linkLock) { links.values.forEach { it.send(body) } }
         }
     }) { dropped ->
+        log("mode ${modeNow.value} -> $dropped, the microphone does not work")
         modeNow.value = dropped
         hearNobodyNow.value = false
     }.also { core ->
@@ -199,6 +204,8 @@ class VoiceController(
         // The connection change turned the sound off. The chosen mode comes back with the new session.
         if (modeNow.value != VoiceMode.Off) {
             sound.setMode(modeNow.value)
+            // The sound core forgot it with the sound, and the panel still shows the Hear slider at 0.
+            sound.hearNobody = hearNobodyNow.value
             startVoice()
         }
         refreshUnavailable()
@@ -243,6 +250,7 @@ class VoiceController(
 
     fun setMode(next: VoiceMode) {
         val before = modeNow.value
+        if (before != next) log("mode $before -> $next")
         modeNow.value = next
         sound.setMode(next)
         if (next != VoiceMode.Speak) hearNobodyNow.value = false
@@ -349,6 +357,7 @@ class VoiceController(
             var (found, portChanges) = t.candidates()
             // No address at all: voice tries again while it stays on, so a network that comes back works.
             while (found.isEmpty() && modeNow.value != VoiceMode.Off) {
+                log("no own address found, next try in $CANDIDATE_RETRY_MS ms")
                 unavailableNow.value = VoiceUnavailable.NetworkBlocked
                 delay(CANDIDATE_RETRY_MS)
                 val again = t.candidates()
@@ -358,6 +367,7 @@ class VoiceController(
             candidates = found
             portWarningNow.value = portChanges
             starting = null
+            log("voice starts with ${found.size} own addresses" + if (portChanges) ", the router changes ports" else "")
             if (modeNow.value == VoiceMode.Off) return@launch
             synchronized(signalLock) { signalling?.voiceOn(found) }
             startTicker()
@@ -413,8 +423,30 @@ class VoiceController(
                     publishMembers()
                 }
                 if (step % 40 == 0) sendLossReports()
+                if (step % COUNT_TICKS == 0) logCounts()
             }
         }
+    }
+
+    /** What the microphone, the sound output and each link did since the last line. A frame is 20 ms. */
+    private fun logCounts() {
+        if (modeNow.value == VoiceMode.Off) return
+        val now = sound.counts()
+        val before = lastCounts
+        lastCounts = now
+        val members = synchronized(linkLock) {
+            links.values.joinToString("") { link ->
+                val (got, lost) = now.members[link.peer] ?: (0 to 0)
+                val (gotBefore, lostBefore) = before?.members?.get(link.peer) ?: (0 to 0)
+                " | ${link.peer}: ${link.state}, ${link.roundTripMs} ms, got ${(got - gotBefore).coerceAtLeast(0)}, " +
+                    "lost ${(lost - lostBefore).coerceAtLeast(0)}, reports ${lastLoss[link.peer] ?: 0}% lost"
+            }
+        }
+        log(
+            "${modeNow.value}, ${sound.style}, send level ${sound.sendLevel}: microphone ${now.mic - (before?.mic ?: 0)} frames, " +
+                "sent ${now.sent - (before?.sent ?: 0)}, output ${now.pulled - (before?.pulled ?: 0)}, " +
+                "with a voice ${now.audible - (before?.audible ?: 0)}$members",
+        )
     }
 
     private fun sendLossReports() {
@@ -489,7 +521,7 @@ class VoiceController(
         when (body) {
             is Body.Sound -> sound.receiveSound(name, body.timestamp, body.opus)
             is Body.State -> {
-                sound.receiveState(name, body.event)
+                sound.receiveState(name, body.event, body.timestamp)
                 val rate = rates[name]
                 if (rate != null && body.event == StateEvent.None) {
                     rate.report(body.received, body.lost)
@@ -527,7 +559,10 @@ class VoiceController(
             worst to active.size
         }
         val cap = if (listeners >= REDUCED_FROM_LISTENERS) SendLevel.Reduced.ordinal else 0
-        sound.setSendLevel(SendLevel.entries[maxOf(worst, cap)])
+        val next = SendLevel.entries[maxOf(worst, cap)]
+        val before = sound.sendLevel
+        sound.setSendLevel(next)
+        if (next != before) log("send level $before -> $next")
     }
 
     // ---- Groups: sealed descriptors ----
@@ -607,11 +642,18 @@ class VoiceController(
 
     private fun publishMembers() {
         val talking = sound.talkers.value
-        membersNow.value = synchronized(linkLock) {
+        val next = synchronized(linkLock) {
             links.mapValues { (name, link) ->
                 MemberVoice(link.state, name in talking, muted[name] == true, volumes[name] ?: 100)
             }
         }
+        val before = membersNow.value
+        membersNow.value = next
+        for ((name, member) in next) {
+            val was = before[name]?.link
+            if (was != member.link) log("link to $name: ${was ?: "new"} -> ${member.link}")
+        }
+        for (name in before.keys - next.keys) log("link to $name: closed")
     }
 
     private companion object {
@@ -622,6 +664,9 @@ class VoiceController(
         const val REDUCED_FROM_LISTENERS = 3
 
         const val TICK_MS = 50L
+
+        /** The count line of the log goes out every 10 seconds. */
+        const val COUNT_TICKS = 200
 
         /** How long voice waits before it looks for its addresses again after it found none. */
         const val CANDIDATE_RETRY_MS = 15_000L

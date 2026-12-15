@@ -55,7 +55,7 @@ class VoiceRegressionTest {
 
     private class Capture : VoiceCapture {
         var onFrame: ((FloatArray) -> Unit)? = null
-        override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) { this.onFrame = onFrame }
+        override fun start(source: MicSource, onLost: (String) -> Unit, onFrame: (FloatArray) -> Unit) { this.onFrame = onFrame }
         override fun stop() { onFrame = null }
     }
 
@@ -122,6 +122,9 @@ class VoiceRegressionTest {
     private val room = Room()
     private val captures = mutableMapOf<String, Capture>()
 
+    /** The voice log lines of each client. */
+    private val logs = mutableMapOf<String, MutableList<String>>()
+
     /** The check that each client handed over with each control line, in order. The real writer runs it before the write. */
     private val lineChecks = mutableMapOf<String, MutableList<() -> Boolean>>()
 
@@ -145,6 +148,7 @@ class VoiceRegressionTest {
                 VoiceSoundCore(backgroundScope, Encoder().also { encoders[name] = it }, { Decoder() }, capture, Playout().also { streams[name] = it }, MovieSilence { null }, {}, { testScheduler.currentTime * 1000 }, out, dropped)
             },
             clock = { testScheduler.currentTime },
+            log = { logs.getOrPut(name) { mutableListOf() } += it },
         )
         room.members[name] = c
         room.entries[name] = c.newConnection()
@@ -197,6 +201,39 @@ class VoiceRegressionTest {
         assertEquals(LinkState.Connected, b.members.value["alice"]?.link)
         assertEquals(VoiceMode.Hear, b.mode.value)
         assertNotNull(streams.getValue("bob").sink)
+    }
+
+    /** Before the fix the sound core forgot it at the reconnect, and the voices played while the Hear slider showed 0. */
+    @Test
+    fun hearingNobodyStaysAfterAReconnect() = runTest {
+        val (_, b) = call()
+        b.setRoute(OutputRoute.WiredHeadphones)
+        b.setMode(VoiceMode.Speak)
+        b.setHearNobody(true)
+        b.onDisconnected()
+        room.entries["bob"] = b.newConnection()
+        b.onLoggedIn("bob", true, 150)
+        room.list()
+        advanceTimeBy(3_000)
+        assertEquals(LinkState.Connected, b.members.value["alice"]?.link)
+        assertTrue(b.hearNobody.value)
+        assertEquals(0f, pullFirstAudio(), "the Hear slider is still at 0")
+    }
+
+    /** The count line is what a failed phone test is read from, so its numbers must be right. */
+    @Test
+    fun theLogCountsWhatEachSideSentAndGot() = runTest {
+        call()
+        talk(25_000, "bob")
+        val tenSeconds = 499..501
+        val sender = logs.getValue("alice").last { "microphone" in it }
+        val sent = assertNotNull(Regex("Speak, OpenMicrophone, send level Full: microphone (\\d+) frames, sent (\\d+),").find(sender), sender)
+        assertTrue(sent.groupValues[1].toInt() in tenSeconds && sent.groupValues[2].toInt() in tenSeconds, sender)
+        val listener = logs.getValue("bob").last { "microphone" in it }
+        val got = assertNotNull(Regex("with a voice (\\d+) \\| alice: Connected, \\d+ ms, got (\\d+), lost 0,").find(listener), listener)
+        assertTrue(got.groupValues[1].toInt() in tenSeconds && got.groupValues[2].toInt() in tenSeconds, listener)
+        assertTrue("mode Off -> Hear" in logs.getValue("bob"))
+        assertTrue(logs.getValue("bob").any { it.startsWith("link to alice: ") && it.endsWith("-> Connected") }, logs.getValue("bob").toString())
     }
 
     @Test

@@ -42,7 +42,7 @@ class VoiceControllerTest {
 
     private class Capture : VoiceCapture {
         var onFrame: ((FloatArray) -> Unit)? = null
-        override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) { this.onFrame = onFrame }
+        override fun start(source: MicSource, onLost: (String) -> Unit, onFrame: (FloatArray) -> Unit) { this.onFrame = onFrame }
         override fun stop() { onFrame = null }
     }
 

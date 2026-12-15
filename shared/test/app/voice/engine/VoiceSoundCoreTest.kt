@@ -47,16 +47,31 @@ class VoiceSoundCoreTest {
     private class FakeCapture : VoiceCapture {
         var open = false
         private var onFrame: ((FloatArray) -> Unit)? = null
+        private var onLost: ((String) -> Unit)? = null
         var fails = false
+
+        /** How many more starts fail. */
+        var failsLeft = 0
+        var starts = 0
         val sources = mutableListOf<MicSource>()
-        override fun start(source: MicSource, onFrame: (FloatArray) -> Unit) {
-            if (fails) throw IllegalStateException("The microphone is taken")
+        override fun start(source: MicSource, onLost: (String) -> Unit, onFrame: (FloatArray) -> Unit) {
+            starts++
+            if (fails || failsLeft-- > 0) throw IllegalStateException("The microphone is taken")
             sources += source
             open = true
             this.onFrame = onFrame
+            this.onLost = onLost
         }
-        override fun stop() { open = false; onFrame = null }
+        override fun stop() { open = false; onFrame = null; onLost = null }
+        override fun close() = stop()
         fun emit(level: Float) = onFrame?.invoke(FloatArray(960) { level })
+
+        /** The system ends the stream, as at an audio session change of iOS. */
+        fun lose() {
+            val told = onLost
+            stop()
+            told?.invoke("the system ended the stream")
+        }
     }
 
     private class FakePlayout : VoicePlayout {
@@ -92,19 +107,30 @@ class VoiceSoundCoreTest {
     private val out = Out()
     private val modes = mutableListOf<VoiceMode>()
 
-    private fun TestScope.core(micDispatcher: CoroutineDispatcher? = null): VoiceSoundCore = VoiceSoundCore(
+    /** Each change of the audio session: true asks for recording, false gives it back. */
+    private val session = mutableListOf<Boolean>()
+
+    private fun TestScope.core(
+        micDispatcher: CoroutineDispatcher? = null,
+        bluetoothRawMic: Boolean = false,
+        startMicros: Long = 0,
+    ): VoiceSoundCore = VoiceSoundCore(
         scope = backgroundScope,
         encoder = FakeEncoder(),
         newDecoder = { FakeDecoder() },
         capture = capture,
         playout = playout,
         silence = MovieSilence { gain },
-        microphoneOpen = {},
-        nowMicros = { testScheduler.currentTime * 1000 },
+        microphoneOpen = { session += it },
+        nowMicros = { startMicros + testScheduler.currentTime * 1000 },
         out = out,
         onModeDropped = { modes += it },
         micDispatcher = micDispatcher,
+        bluetoothRawMic = bluetoothRawMic,
     )
+
+    /** Longer than all the waits between the starts of a microphone that fails. */
+    private val allMicTries = VoiceSoundCore.MIC_RETRY_MS.sum() + 100
 
     private fun VoiceSoundCore.peerSays(peer: String, level: Float, frames: Int, from: Long = 0) =
         repeat(frames) { receiveSound(peer, from + it * 960L, FakeEncoder().let { e -> ByteArray(4).also { b -> e.encode(FloatArray(960) { level }, b) } }) }
@@ -165,6 +191,59 @@ class VoiceSoundCoreTest {
         assertEquals(listOf(StateEvent.TalkStart), out.events)
         assertEquals(listOf(out.sounds[0] + 960), out.sounds.drop(1), "the frame before the voice goes with it")
         assertEquals(80, gain.level, "the movie is not touched")
+    }
+
+    /** iOS moves the sound to the speaker for a moment when the microphone opens. That blip must not close the microphone. */
+    @Test
+    fun aShortSpeakerBlipKeepsTheOpenMicrophone() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.BluetoothHeadphones)
+        c.setMode(VoiceMode.Speak)
+        assertEquals(1, capture.sources.size)
+        c.setRoute(OutputRoute.Loudspeaker)
+        capture.emit(0.5f)
+        assertTrue(out.sounds.isEmpty(), "nothing is sent while the route settles")
+        advanceTimeBy(VoiceSoundCore.ROUTE_SETTLE_MS / 2); runCurrent()
+        c.setRoute(OutputRoute.BluetoothHeadphones)
+        advanceTimeBy(VoiceSoundCore.ROUTE_SETTLE_MS * 2); runCurrent()
+        assertTrue(capture.open)
+        assertEquals(1, capture.sources.size, "the microphone never opened again")
+        assertEquals(SpeakStyle.OpenMicrophone, c.style)
+        capture.emit(0.5f)
+        assertEquals(1, out.sounds.size)
+    }
+
+    @Test
+    fun aSpeakerThatStaysClosesTheOpenMicrophone() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        c.setRoute(OutputRoute.Loudspeaker)
+        assertTrue(capture.open, "the route has not settled yet")
+        advanceTimeBy(VoiceSoundCore.ROUTE_SETTLE_MS + 1); runCurrent()
+        assertFalse(capture.open)
+        assertEquals(SpeakStyle.HoldToTalk, c.style)
+    }
+
+    /** iOS voice processing cannot play to AirPods, so with Bluetooth the microphone opens without it. */
+    @Test
+    fun bluetoothOpensThePlainMicrophoneWhereVoiceProcessingLeavesIt() = runTest {
+        val c = core(bluetoothRawMic = true)
+        c.setRoute(OutputRoute.BluetoothHeadphones)
+        c.setMode(VoiceMode.Speak)
+        assertEquals(listOf(MicSource.Raw), capture.sources)
+        c.setRoute(OutputRoute.WiredHeadphones)
+        assertEquals(listOf(MicSource.Raw, MicSource.Voice), capture.sources, "wired headphones get voice processing again")
+        c.micSource = MicSource.Voice
+        assertEquals(2, capture.sources.size, "no reopen for the same source")
+    }
+
+    @Test
+    fun bluetoothKeepsVoiceProcessingElsewhere() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.BluetoothHeadphones)
+        c.setMode(VoiceMode.Speak)
+        assertEquals(listOf(MicSource.Voice), capture.sources)
     }
 
     /** A word starts quieter than its middle, so the frames just under the gate go out with it. */
@@ -252,17 +331,25 @@ class VoiceSoundCoreTest {
         capture.fails = true
         c.setMode(VoiceMode.Speak)
         runCurrent()
+        assertEquals(VoiceMode.Speak, c.mode, "the microphone gets more tries first")
+        advanceTimeBy(allMicTries); runCurrent()
         assertEquals(VoiceMode.Hear, c.mode)
         assertEquals(listOf(VoiceMode.Hear), modes)
+        assertEquals(1 + VoiceSoundCore.MIC_RETRY_MS.size, capture.starts)
     }
 
     @Test
-    fun removedHeadphonesCloseTheMicAtOnce() = runTest {
+    fun removedHeadphonesStopTheTalkAtOnce() = runTest {
         val c = core()
         c.setRoute(OutputRoute.WiredHeadphones)
         c.setMode(VoiceMode.Speak)
         capture.emit(0.5f)
         c.setRoute(OutputRoute.Loudspeaker)
+        assertEquals(StateEvent.TalkEnd, out.events.last(), "the talk ends before the route settles")
+        val sent = out.sounds.size
+        capture.emit(0.5f)
+        assertEquals(sent, out.sounds.size, "the movie on the speaker is not sent")
+        advanceTimeBy(VoiceSoundCore.ROUTE_SETTLE_MS + 1); runCurrent()
         assertFalse(capture.open)
         assertEquals(SpeakStyle.HoldToTalk, c.style)
         assertEquals(VoiceMode.Speak, c.mode, "the mode stays speak")
@@ -277,12 +364,130 @@ class VoiceSoundCoreTest {
         c.setRoute(OutputRoute.WiredHeadphones)
         capture.fails = true
         c.setMode(VoiceMode.Speak)
+        advanceTimeBy(allMicTries); runCurrent()
         assertEquals(VoiceMode.Hear, c.mode, "the key never shows a microphone that does not work")
         assertEquals(listOf(VoiceMode.Hear), modes)
         assertEquals(listOf(AudioFailure.Microphone), failures)
+        assertFalse(session.last(), "the audio session no longer records")
         capture.fails = false
         c.setMode(VoiceMode.Speak)
         assertTrue(capture.open, "the failed opening left nothing behind, so the next try opens the microphone")
+    }
+
+    /** KiteAudio reports a failed start as an event. Before the fix the app showed speak with a dead microphone. */
+    @Test
+    fun aMicrophoneThatFailsOnceStartsOnTheNextTry() = runTest {
+        val c = core()
+        val failures = mutableListOf<AudioFailure>()
+        c.onAudioFailure = { failures += it }
+        c.setRoute(OutputRoute.WiredHeadphones)
+        capture.failsLeft = 1
+        c.setMode(VoiceMode.Speak)
+        assertFalse(capture.open)
+        advanceTimeBy(VoiceSoundCore.MIC_RETRY_MS[0] + 1); runCurrent()
+        assertTrue(capture.open)
+        capture.emit(0.5f)
+        assertEquals(1, out.sounds.size)
+        assertEquals(VoiceMode.Speak, c.mode)
+        assertEquals(emptyList(), failures)
+    }
+
+    /** iOS ends the microphone at an audio session change. Before the fix nobody noticed, and nothing was sent any more. */
+    @Test
+    fun aMicrophoneThatTheSystemEndedStartsAgain() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        capture.emit(0.5f)
+        assertEquals(1, out.sounds.size)
+        capture.lose()
+        runCurrent()
+        assertEquals(StateEvent.TalkEnd, out.events.last(), "the talk ends with the microphone")
+        assertFalse(capture.open)
+        advanceTimeBy(VoiceSoundCore.MIC_RETRY_MS[0] + 1); runCurrent()
+        assertTrue(capture.open, "the microphone starts again by itself")
+        capture.emit(0.5f)
+        assertEquals(2, out.sounds.size)
+        assertEquals(VoiceMode.Speak, c.mode)
+        assertEquals(emptyList(), modes)
+    }
+
+    @Test
+    fun aMicrophoneThatKeepsDyingEndsSpeak() = runTest {
+        val c = core()
+        val failures = mutableListOf<AudioFailure>()
+        c.onAudioFailure = { failures += it }
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        repeat(VoiceSoundCore.MIC_RETRY_MS.size) { i ->
+            capture.lose()
+            advanceTimeBy(VoiceSoundCore.MIC_RETRY_MS[i] + 1); runCurrent()
+            assertTrue(capture.open, "start ${i + 2}")
+        }
+        capture.lose()
+        runCurrent()
+        assertEquals(VoiceMode.Hear, c.mode)
+        assertEquals(listOf(AudioFailure.Microphone), failures)
+        assertFalse(session.last())
+    }
+
+    @Test
+    fun aLostMicrophoneStaysClosedWhenSpeakEndsMeanwhile() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        capture.lose()
+        runCurrent()
+        c.setMode(VoiceMode.Hear)
+        advanceTimeBy(allMicTries); runCurrent()
+        assertFalse(capture.open)
+        assertFalse(session.last(), "the audio session no longer records")
+        assertEquals(1, capture.starts)
+    }
+
+    /** Before the fix the wall clock times 48 000 did not fit in 64 bits, and each room started at timestamp 0. */
+    @Test
+    fun theTimestampsFollowTheWallClock() = runTest {
+        val wallMicros = 1_797_309_568_909_226L
+        assertEquals(86_270_859_307_642L, VoiceSoundCore.samplesAt(wallMicros))
+        val c = core(startMicros = wallMicros)
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        capture.emit(0.5f)
+        assertEquals(86_270_859_307_642L and 0xFFFF_FFFFL, out.sounds.single())
+    }
+
+    @Test
+    fun aTalkPauseOfAMemberIsNotCountedAsLoss() = runTest {
+        val c = core()
+        c.setMode(VoiceMode.Hear)
+        c.peerSays("bob", 0.25f, 5)
+        repeat(2) { playout.next() }
+        c.receiveState("bob", StateEvent.TalkEnd)
+        c.receiveState("bob", StateEvent.TalkStart, 9_600)
+        c.peerSays("bob", 0.25f, 3, from = 9_600)
+        repeat(6) { playout.next() }
+        assertEquals(8 to 0, c.takeLossReport("bob"))
+    }
+
+    @Test
+    fun theCountsFollowTheMicrophoneAndTheOutput() = runTest {
+        val c = core()
+        c.setRoute(OutputRoute.WiredHeadphones)
+        c.setMode(VoiceMode.Speak)
+        capture.emit(0.5f)
+        capture.emit(0f)
+        c.peerSays("bob", 0.25f, 3)
+        repeat(3) { playout.next() }
+        c.setPeerMuted("bob", true)
+        c.peerSays("bob", 0.25f, 1, from = 2_880)
+        playout.next()
+        val counts = c.counts()
+        assertEquals(2, counts.mic)
+        assertEquals(2, counts.sent, "the gate holds after a loud frame")
+        assertEquals(4, counts.pulled)
+        assertEquals(3, counts.audible, "the frame of a muted member has no voice in it")
+        assertEquals(4 to 0, counts.members["bob"])
     }
 
     @Test

@@ -5,7 +5,12 @@ enum class MicSource { Voice, Raw }
 
 /** The microphone. [start] delivers 960-sample frames on the capture thread. The array is reused. [start] throws when the microphone cannot start. */
 interface VoiceCapture {
-    fun start(source: MicSource, onFrame: (FloatArray) -> Unit)
+    /**
+     * [onLost] runs on any thread when the system ends a started stream, with the reason for the log.
+     * The stream is over then, and the next [start] opens the microphone again. A [stop] by the app
+     * never calls it.
+     */
+    fun start(source: MicSource, onLost: (String) -> Unit, onFrame: (FloatArray) -> Unit)
     fun stop()
 
     /** Frees the microphone for good. */
