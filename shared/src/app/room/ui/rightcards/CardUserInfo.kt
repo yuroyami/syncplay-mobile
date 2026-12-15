@@ -158,8 +158,8 @@ private fun RosterUserRow(user: User, isSelf: Boolean, expanded: Boolean, voice:
     val floor = Type.group.fontSize
     val metadataStyle = Type.value.copy(fontSize = floor, lineHeight = Type.group.lineHeight)
     val file = user.file
-    val duration = file?.fileDuration?.takeIf { it.isFinite() && it > 0.0 }?.let { timestampFromMillis((it * 1000).toLong()) } ?: "—"
-    val size = file?.let { rosterFileSize(it.fileSize) } ?: "—"
+    val duration = rosterDuration(file)
+    val size = file?.let { rosterFileSize(it.fileSize) }.orEmpty()
     val ready = (if (user.readiness) strings.roomUserReadyLabel else strings.roomUserNotReadyLabel)(user.name)
     val controller = if (user.isController) strings.roomUserController else ""
     val filename = file?.fileName ?: strings.roomFileNone
@@ -198,13 +198,13 @@ private fun RosterUserRow(user: User, isSelf: Boolean, expanded: Boolean, voice:
                 Text(
                     duration, style = metadataStyle, color = p.inkDim, textAlign = TextAlign.Center, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, autoSize = FontSizeRange(floor, LINE_FLOOR),
-                    modifier = Modifier.weight(1f).semantics { contentDescription = durationName },
+                    modifier = Modifier.weight(1f).then(if (duration.isEmpty()) Modifier else Modifier.semantics { contentDescription = durationName }),
                 )
                 RowGap(Space.gapTight)
                 Text(
                     size, style = metadataStyle, color = p.inkDim, textAlign = TextAlign.End, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, autoSize = FontSizeRange(floor, LINE_FLOOR),
-                    modifier = Modifier.weight(1f).semantics { contentDescription = sizeName },
+                    modifier = Modifier.weight(1f).then(if (size.isEmpty()) Modifier else Modifier.semantics { contentDescription = sizeName }),
                 )
             }
             RosterFileLine(filename, Modifier.fillMaxWidth().padding(start = 15.dp))
@@ -227,6 +227,12 @@ private fun RosterFileLine(filename: String, modifier: Modifier) {
         autoSize = FontSizeRange(Type.note.fontSize, AutoSize.lowest),
         modifier = modifier.semantics { contentDescription = filename },
     )
+}
+
+/** The duration of a member's file for the roster. Without a file it is empty, and an unknown duration is a dash. */
+internal fun rosterDuration(file: MediaFile?): String {
+    if (file == null) return ""
+    return file.fileDuration?.takeIf { it.isFinite() && it > 0.0 }?.let { timestampFromMillis((it * 1000).toLong()) } ?: "—"
 }
 
 /**

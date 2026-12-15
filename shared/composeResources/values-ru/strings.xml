@@ -817,9 +817,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Голосовой чат</string>
     <string name="voice_consent_experimental">Голосовой чат экспериментальный. Он может работать не во всех сетях и может измениться в следующих версиях.</string>
-    <string name="voice_panel_hear_help">Громкость голосов других участников. При 0 вы никого не слышите.</string>
-    <string name="voice_panel_speak_help">Громкость вашего микрофона. При 0 микрофон выключен.</string>
-    <string name="voice_panel_media_help">Громкость видео. Свайп по правой стороне экрана меняет ту же громкость.</string>
+    <string name="voice_panel_hear_tip">Громкость прослушивания</string>
+    <string name="voice_panel_speak_tip">Громкость речи</string>
+    <string name="voice_panel_media_tip">Громкость приложения</string>
     <string name="voice_consent_body">Голосовой чат соединяет приложения этой комнаты напрямую. Пока ваш голосовой чат включён, любой в этой комнате может узнать ваш IP-адрес, включая пользователей Syncplay PC. Сервер определения адреса тоже его видит.</string>
     <string name="voice_consent_yes">Включить голосовой чат</string>
     <string name="voice_consent_no">Не сейчас</string>
@@ -865,16 +865,6 @@
     <string name="voice_setting_noise">Шумоподавление</string>
     <string name="voice_setting_servers">Серверы определения адреса</string>
     <string name="voice_setting_servers_note">Эти серверы сообщают приложению его публичный адрес. Запишите каждый как host:port, через пробел.</string>
-    <string name="voice_details">Подробности</string>
-    <string name="voice_details_addresses">Ваши адреса</string>
-    <string name="voice_details_none">Пока нет</string>
-    <string name="voice_details_sending">Отправка</string>
-    <string name="voice_level_full">Полное качество</string>
-    <string name="voice_level_reduced">Сниженное качество</string>
-    <string name="voice_level_paused">Пауза, слабое соединение</string>
-    <string name="voice_details_round_trip">%1$s мс</string>
-    <string name="voice_details_lost">Потеряно %1$s%</string>
-    <string name="voice_details_copy">Копировать подробности</string>
     <string name="voice_desktop_key">Удерживайте клавишу `, чтобы говорить.</string>
     <string-array name="tips">
         <item>Для работы общих списков воспроизведения %1$s необходимо знать, где хранятся ваши медиафайлы. Добавьте свои медиапапки в 'Настройки > Общие > Папки с медиа для общего списка воспроизведения'.</item>

@@ -832,9 +832,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Chat vocal</string>
     <string name="voice_consent_experimental">Le chat vocal est expérimental. Il peut ne pas fonctionner sur tous les réseaux et peut changer dans les prochaines versions.</string>
-    <string name="voice_panel_hear_help">Le volume des voix des autres. À 0, vous n'entendez personne.</string>
-    <string name="voice_panel_speak_help">Le volume de votre micro. À 0, votre micro est coupé.</string>
-    <string name="voice_panel_media_help">Le volume de la vidéo. Le glissement sur le côté droit de l'écran change le même volume.</string>
+    <string name="voice_panel_hear_tip">Volume d'écoute</string>
+    <string name="voice_panel_speak_tip">Volume de parole</string>
+    <string name="voice_panel_media_tip">Volume de l'appli</string>
     <string name="voice_consent_body">Le chat vocal relie directement les applications de cette salle. Tant que votre chat vocal est activé, tout le monde dans cette salle peut connaître votre adresse IP, y compris les utilisateurs de Syncplay PC. Un serveur de recherche d'adresse la voit aussi.</string>
     <string name="voice_consent_yes">Activer le chat vocal</string>
     <string name="voice_consent_no">Pas maintenant</string>
@@ -880,16 +880,6 @@
     <string name="voice_setting_noise">Réduction du bruit</string>
     <string name="voice_setting_servers">Serveurs de recherche d'adresse</string>
     <string name="voice_setting_servers_note">Ces serveurs indiquent à l'application son adresse publique. Écrivez chacun sous la forme host:port, avec un espace entre les serveurs.</string>
-    <string name="voice_details">Détails</string>
-    <string name="voice_details_addresses">Vos adresses</string>
-    <string name="voice_details_none">Aucune pour l'instant</string>
-    <string name="voice_details_sending">Envoi</string>
-    <string name="voice_level_full">Qualité maximale</string>
-    <string name="voice_level_reduced">Qualité réduite</string>
-    <string name="voice_level_paused">En pause, connexion faible</string>
-    <string name="voice_details_round_trip">%1$s ms</string>
-    <string name="voice_details_lost">%1$s pour cent perdus</string>
-    <string name="voice_details_copy">Copier les détails</string>
     <string name="voice_desktop_key">Maintenez la touche ` pour parler.</string>
     <string-array name="tips">
         <item>Pour que les playlists partagées fonctionnent, %1$s doit savoir où sont stockés vos fichiers multimédias. Ajoutez vos dossiers dans 'Paramètres > Général > Répertoires multimédias pour la playlist partagée'.</item>

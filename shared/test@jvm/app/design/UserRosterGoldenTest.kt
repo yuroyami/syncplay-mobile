@@ -40,6 +40,7 @@ class UserRosterGoldenTest {
                         assertFalse(gone in labels, "$gone must not show: $labels")
                     }
                     assertFalse(labels.any { it.startsWith("Duration:") || it.startsWith("Size:") }, labels.toString())
+                    assertFalse("—" in labels, "A member with no file shows no duration and no size: $labels")
                     roster.assertNoModeration()
                     // The first line: the three parts are side by side, in thirds.
                     val name = roster.bounds(PEER)

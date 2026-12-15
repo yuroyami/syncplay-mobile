@@ -805,9 +805,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">语音聊天</string>
     <string name="voice_consent_experimental">语音聊天是实验性功能。它可能无法在所有网络上使用，并可能在以后的版本中改变。</string>
-    <string name="voice_panel_hear_help">其他人语音的音量。设为 0 时你听不到任何人。</string>
-    <string name="voice_panel_speak_help">你的麦克风音量。设为 0 时麦克风关闭。</string>
-    <string name="voice_panel_media_help">视频的音量。在屏幕右侧滑动会改变同一个音量。</string>
+    <string name="voice_panel_hear_tip">收听音量</string>
+    <string name="voice_panel_speak_tip">说话音量</string>
+    <string name="voice_panel_media_tip">应用音量</string>
     <string name="voice_consent_body">语音聊天会让本房间的应用直接相连。在你的语音聊天开启期间，本房间里的每个人都能得知你的 IP 地址，包括 Syncplay PC 用户。地址查询服务器也会看到它。</string>
     <string name="voice_consent_yes">开启语音聊天</string>
     <string name="voice_consent_no">暂不</string>
@@ -853,16 +853,6 @@
     <string name="voice_setting_noise">降噪</string>
     <string name="voice_setting_servers">地址查询服务器</string>
     <string name="voice_setting_servers_note">这些服务器会告诉应用它的公网地址。每个服务器写成 host:port，服务器之间用空格分隔。</string>
-    <string name="voice_details">详情</string>
-    <string name="voice_details_addresses">你的地址</string>
-    <string name="voice_details_none">暂无</string>
-    <string name="voice_details_sending">发送</string>
-    <string name="voice_level_full">完整音质</string>
-    <string name="voice_level_reduced">降低音质</string>
-    <string name="voice_level_paused">已暂停，连接较弱</string>
-    <string name="voice_details_round_trip">%1$s 毫秒</string>
-    <string name="voice_details_lost">丢失 %1$s%</string>
-    <string name="voice_details_copy">复制详情</string>
     <string name="voice_desktop_key">按住 ` 键说话。</string>
     <string-array name="tips">
         <item>要使共享播放列表正常工作，%1$s需要知道您的媒体文件存储位置。在"设置 > 常规 > 共享播放列表的媒体目录"中添加您的媒体文件夹。</item>

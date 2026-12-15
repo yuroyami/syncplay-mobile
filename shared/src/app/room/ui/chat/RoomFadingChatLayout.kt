@@ -82,7 +82,7 @@ fun FadingMessageLayout() {
         overVideoStyle(minOf(fontSize, MSG_FONTSIZE.default), outlineThickness, shadowOn, maxOf(bgOpacity, PIP_PLATE), showTime = false)
     } else {
         overVideoStyle(maxOf(fontSize, noticeSize), outlineThickness, shadowOn, if (hasVideo) bgOpacity else 0, showTime = false)
-    }
+    }.copy(widePlate = false) // These lines float over the picture, so each plate stays as small as its text.
     val maxCount = if (isInPiPMode) minOf(maxCountPreference, PIP_LINES) else maxCountPreference
 
     val messages by viewmodel.session.messageSequence.collectAsState()

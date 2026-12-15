@@ -813,9 +813,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Sprachchat</string>
     <string name="voice_consent_experimental">Der Sprachchat ist experimentell. Er funktioniert vielleicht nicht in jedem Netzwerk und kann sich in späteren Versionen ändern.</string>
-    <string name="voice_panel_hear_help">Wie laut die Stimmen der anderen sind. Bei 0 hörst du niemanden.</string>
-    <string name="voice_panel_speak_help">Wie laut dein Mikrofon ist. Bei 0 ist dein Mikrofon aus.</string>
-    <string name="voice_panel_media_help">Die Lautstärke des Videos. Das Wischen am rechten Bildschirmrand ändert dieselbe Lautstärke.</string>
+    <string name="voice_panel_hear_tip">Hörlautstärke</string>
+    <string name="voice_panel_speak_tip">Sprechlautstärke</string>
+    <string name="voice_panel_media_tip">App-Lautstärke</string>
     <string name="voice_consent_body">Der Sprachchat verbindet die Apps dieses Raums direkt. Solange dein Sprachchat an ist, kann jeder in diesem Raum deine IP-Adresse herausfinden, auch Nutzer von Syncplay PC. Ein Server zur Adresssuche sieht sie ebenfalls.</string>
     <string name="voice_consent_yes">Sprachchat einschalten</string>
     <string name="voice_consent_no">Nicht jetzt</string>
@@ -861,16 +861,6 @@
     <string name="voice_setting_noise">Rauschunterdrückung</string>
     <string name="voice_setting_servers">Server zur Adresssuche</string>
     <string name="voice_setting_servers_note">Diese Server teilen der App ihre öffentliche Adresse mit. Schreibe jeden als host:port, mit einem Leerzeichen zwischen den Servern.</string>
-    <string name="voice_details">Details</string>
-    <string name="voice_details_addresses">Deine Adressen</string>
-    <string name="voice_details_none">Noch keine</string>
-    <string name="voice_details_sending">Senden</string>
-    <string name="voice_level_full">Volle Qualität</string>
-    <string name="voice_level_reduced">Reduzierte Qualität</string>
-    <string name="voice_level_paused">Pausiert, schwache Verbindung</string>
-    <string name="voice_details_round_trip">%1$s ms</string>
-    <string name="voice_details_lost">%1$s Prozent verloren</string>
-    <string name="voice_details_copy">Details kopieren</string>
     <string name="voice_desktop_key">Halte die Taste ` gedrückt, um zu sprechen.</string>
     <string-array name="tips">
         <item>Damit gemeinsame Playlists funktionieren, muss %1$s wissen, wo Ihre Mediendateien gespeichert sind. Fügen Sie Ihre Medienordner unter 'Einstellungen > Allgemein > Medienverzeichnisse für gemeinsame Playlist' hinzu.</item>

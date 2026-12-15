@@ -1,10 +1,18 @@
 package app.room
 
+import app.player.models.MediaFile
+import app.room.ui.rightcards.rosterDuration
 import app.room.ui.rightcards.rosterFileSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class RosterFileSizeTest {
+    /** A member with no file shows an empty duration, not a dash. */
+    @Test
+    fun `no file shows no duration`() {
+        assertEquals("", rosterDuration(null))
+        assertEquals("—", rosterDuration(MediaFile(fileName = "a.mkv")))
+    }
     @Test
     fun `unknown private and invalid sizes stay unknown`() {
         listOf("", "0", "-1", "deadbeefabcd", "NaN", "Infinity", "42.5").forEach { raw ->

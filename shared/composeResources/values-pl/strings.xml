@@ -826,9 +826,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Czat głosowy</string>
     <string name="voice_consent_experimental">Czat głosowy jest eksperymentalny. Może nie działać w każdej sieci i może się zmienić w kolejnych wersjach.</string>
-    <string name="voice_panel_hear_help">Głośność głosów innych osób. Przy 0 nikogo nie słyszysz.</string>
-    <string name="voice_panel_speak_help">Głośność twojego mikrofonu. Przy 0 mikrofon jest wyłączony.</string>
-    <string name="voice_panel_media_help">Głośność wideo. Przesunięcie palcem po prawej stronie ekranu zmienia tę samą głośność.</string>
+    <string name="voice_panel_hear_tip">Głośność słuchania</string>
+    <string name="voice_panel_speak_tip">Głośność mówienia</string>
+    <string name="voice_panel_media_tip">Głośność aplikacji</string>
     <string name="voice_consent_body">Czat głosowy łączy aplikacje w tym pokoju bezpośrednio. Gdy twój czat głosowy jest włączony, każdy w tym pokoju może poznać twój adres IP, także użytkownicy Syncplay PC. Serwer wyszukiwania adresu też go widzi.</string>
     <string name="voice_consent_yes">Włącz czat głosowy</string>
     <string name="voice_consent_no">Nie teraz</string>
@@ -874,16 +874,6 @@
     <string name="voice_setting_noise">Tłumienie szumów</string>
     <string name="voice_setting_servers">Serwery wyszukiwania adresu</string>
     <string name="voice_setting_servers_note">Te serwery podają aplikacji jej publiczny adres. Wpisz każdy jako host:port, ze spacją między serwerami.</string>
-    <string name="voice_details">Szczegóły</string>
-    <string name="voice_details_addresses">Twoje adresy</string>
-    <string name="voice_details_none">Jeszcze brak</string>
-    <string name="voice_details_sending">Wysyłanie</string>
-    <string name="voice_level_full">Pełna jakość</string>
-    <string name="voice_level_reduced">Obniżona jakość</string>
-    <string name="voice_level_paused">Wstrzymano, słabe połączenie</string>
-    <string name="voice_details_round_trip">%1$s ms</string>
-    <string name="voice_details_lost">Utracono %1$s procent</string>
-    <string name="voice_details_copy">Kopiuj szczegóły</string>
     <string name="voice_desktop_key">Przytrzymaj klawisz `, aby mówić.</string>
     <string-array name="tips">
         <item>Aby wspólne listy odtwarzania działały, %1$s musi wiedzieć, gdzie przechowywane są twoje pliki multimedialne. Dodaj swoje foldery z mediami w 'Ustawienia > Ogólne > Katalogi mediów dla wspólnej listy odtwarzania'.</item>

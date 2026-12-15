@@ -1,10 +1,5 @@
 package app.voice.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +9,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -135,10 +136,10 @@ private class AboveOrBelow(private val gapPx: Int) : PopupPositionProvider {
 
 /**
  * The voice panel. Place it next to the voice key: it opens as a popup at the key. A tap outside
- * closes it. [onDetails] opens the voice details, [onSettings] the voice settings.
+ * closes it. [onSettings] opens the voice settings.
  */
 @Composable
-fun VoicePanel(onDismiss: () -> Unit, onDetails: () -> Unit, onSettings: () -> Unit) {
+fun VoicePanel(onDismiss: () -> Unit, onSettings: () -> Unit) {
     val viewmodel = LocalRoomViewmodel.current
     val voice = viewmodel.voice ?: return
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -148,17 +149,18 @@ fun VoicePanel(onDismiss: () -> Unit, onDetails: () -> Unit, onSettings: () -> U
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true),
     ) {
-        VoicePanelContent(viewmodel, voice, onDetails, onSettings)
+        VoicePanelContent(viewmodel, voice, onSettings)
     }
 }
 
 @Composable
-internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onDetails: () -> Unit, onSettings: () -> Unit) {
+internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onSettings: () -> Unit) {
     val controller = voice.controller
     val mode by controller.mode.collectAsState()
     val hearNobody by controller.hearNobody.collectAsState()
     val unavailable by controller.unavailable.collectAsState()
     val waitingFor by controller.waitingFor.collectAsState()
+    val portWarning by controller.portWarning.collectAsState()
     val volume by Preferences.VOICE_VOLUME.watchPref()
     val gain by Preferences.VOICE_MIC_GAIN.watchPref()
     val scope = rememberCoroutineScope()
@@ -184,7 +186,7 @@ internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onDet
         LevelRow(
             icon = VoiceHearGlyph,
             name = s.voiceModeHear,
-            help = s.voicePanelHearHelp,
+            tip = s.voicePanelHearTip,
             value = hearLevel(mode, hearNobody, volume),
             max = VOICE_MAX,
             onLive = { controller.setVoiceVolume(it.coerceAtLeast(1)) },
@@ -193,7 +195,7 @@ internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onDet
         LevelRow(
             icon = VoiceSpeakGlyph,
             name = s.voiceModeSpeak,
-            help = s.voicePanelSpeakHelp,
+            tip = s.voicePanelSpeakTip,
             value = speakLevel(mode, gain),
             max = VOICE_MAX,
             onLive = {},
@@ -202,7 +204,7 @@ internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onDet
         LevelRow(
             icon = Icons.AutoMirrored.Filled.VolumeUp,
             name = s.roomVolume,
-            help = s.voicePanelMediaHelp,
+            tip = s.voicePanelMediaTip,
             value = mediaLevel,
             max = media.ladder.max,
             onLive = { v ->
@@ -220,6 +222,10 @@ internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onDet
             Text(unavailableText(s, it, waitingFor), color = palette.warn, style = Type.note,
                 modifier = Modifier.padding(horizontal = Space.gap, vertical = Space.gapTight))
         }
+        if (portWarning && mode != VoiceMode.Off) {
+            Text(s.voicePortWarning, color = palette.inkDim, style = Type.note,
+                modifier = Modifier.padding(horizontal = Space.gap, vertical = Space.gapTight))
+        }
         if (platform == Platform.Desktop && mode == VoiceMode.Speak) {
             Text(s.voiceDesktopKey, color = palette.inkDim, style = Type.note,
                 modifier = Modifier.padding(horizontal = Space.gap, vertical = Space.gapTight))
@@ -228,81 +234,76 @@ internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onDet
             Modifier.fillMaxWidth().padding(horizontal = Space.gapTight),
             horizontalArrangement = Arrangement.spacedBy(Space.gapTight, Alignment.End),
         ) {
-            if (mode != VoiceMode.Off) SecondaryAction(s.voiceDetails, onClick = onDetails)
             SecondaryAction(s.voiceSettings, onClick = onSettings)
         }
     }
 }
 
 /**
- * One slider of the voice panel: the glyph, the track and the value. A tap on the glyph shows
- * what the slider does, under the row. [onLive] follows the finger, [onCommit] gets the final value.
+ * One slider of the voice panel: the glyph, the track and the value. A tap on the glyph shows a
+ * tooltip that names the slider. [onLive] follows the finger, [onCommit] gets the final value.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LevelRow(
     icon: ImageVector,
     name: String,
-    help: String,
+    tip: String,
     value: Int,
     max: Int,
     onLive: (Int) -> Unit,
     onCommit: (Int) -> Unit,
 ) {
     val p = palette
-    var helpShown by remember { mutableStateOf(false) }
-    LaunchedEffect(helpShown) {
-        if (helpShown) {
-            delay(HELP_MS)
-            helpShown = false
-        }
-    }
+    val tipState = rememberTooltipState()
+    val scope = rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
     var preview by remember { mutableIntStateOf(value) }
     val shown = if (dragging) preview else value
     val span = max.coerceAtLeast(1)
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Space.gapTight)) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Space.gapTight)) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+            tooltip = { PlainTooltip { Text(tip, style = Type.note) } },
+            state = tipState,
+            enableUserInput = false,
+        ) {
             GlyphButton(
                 icon = icon,
                 name = name,
                 tint = if (shown > 0) p.accent else p.inkDim,
-                onClick = { helpShown = !helpShown },
-            )
-            ScrubTrack(
-                value = shown.toFloat() / span,
-                onValueChange = { f ->
-                    dragging = true
-                    preview = (f * span).roundToInt().coerceIn(0, span)
-                    onLive(preview)
-                },
-                onValueChangeFinished = {
-                    dragging = false
-                    onCommit(preview)
-                },
-                keyStep = KEY_STEP.toFloat() / span,
-                describe = { f -> "${(f * span).roundToInt()} %" },
-                name = name,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                "$shown%",
-                style = Type.value,
-                color = if (shown > 0) p.ink else p.inkDim,
-                textAlign = TextAlign.End,
-                modifier = Modifier.width(VALUE_WIDTH).padding(end = Space.gapTight),
+                onClick = { scope.launch { tipState.show() } },
             )
         }
-        AnimatedVisibility(helpShown, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Text(help, style = Type.note, color = p.inkDim,
-                modifier = Modifier.padding(start = Space.touchMin + Space.gapTight, end = Space.gap, bottom = Space.gapTight))
-        }
+        ScrubTrack(
+            value = shown.toFloat() / span,
+            onValueChange = { f ->
+                dragging = true
+                preview = (f * span).roundToInt().coerceIn(0, span)
+                onLive(preview)
+            },
+            onValueChangeFinished = {
+                dragging = false
+                onCommit(preview)
+            },
+            keyStep = KEY_STEP.toFloat() / span,
+            describe = { f -> "${(f * span).roundToInt()} %" },
+            name = name,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            "$shown%",
+            style = Type.value,
+            color = if (shown > 0) p.ink else p.inkDim,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(VALUE_WIDTH).padding(end = Space.gapTight),
+        )
     }
 }
 
 private const val VOICE_MAX = 200
 private const val KEY_STEP = 5
 private const val MEDIA_REFRESH_MS = 500L
-private const val HELP_MS = 4_000L
 private val PANEL_MIN_WIDTH: Dp = 260.dp
 private val PANEL_MAX_WIDTH: Dp = 340.dp
 private val VALUE_WIDTH: Dp = 52.dp

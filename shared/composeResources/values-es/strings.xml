@@ -817,9 +817,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">Chat de voz</string>
     <string name="voice_consent_experimental">El chat de voz es experimental. Puede que no funcione en todas las redes y puede cambiar en versiones futuras.</string>
-    <string name="voice_panel_hear_help">El volumen de las voces de los demás. En 0 no oyes a nadie.</string>
-    <string name="voice_panel_speak_help">El volumen de tu micrófono. En 0 tu micrófono está apagado.</string>
-    <string name="voice_panel_media_help">El volumen del vídeo. Deslizar en el lado derecho de la pantalla cambia el mismo volumen.</string>
+    <string name="voice_panel_hear_tip">Volumen de escucha</string>
+    <string name="voice_panel_speak_tip">Volumen de voz</string>
+    <string name="voice_panel_media_tip">Volumen de la app</string>
     <string name="voice_consent_body">El chat de voz conecta directamente las aplicaciones de esta sala. Mientras tu chat de voz esté activado, todos en esta sala pueden averiguar tu dirección IP, incluidos los usuarios de Syncplay PC. Un servidor de búsqueda de direcciones también la ve.</string>
     <string name="voice_consent_yes">Activar el chat de voz</string>
     <string name="voice_consent_no">Ahora no</string>
@@ -865,16 +865,6 @@
     <string name="voice_setting_noise">Supresión de ruido</string>
     <string name="voice_setting_servers">Servidores de búsqueda de direcciones</string>
     <string name="voice_setting_servers_note">Estos servidores le dicen a la aplicación su dirección pública. Escribe cada uno como host:port, con un espacio entre servidores.</string>
-    <string name="voice_details">Detalles</string>
-    <string name="voice_details_addresses">Tus direcciones</string>
-    <string name="voice_details_none">Ninguna todavía</string>
-    <string name="voice_details_sending">Envío</string>
-    <string name="voice_level_full">Calidad completa</string>
-    <string name="voice_level_reduced">Calidad reducida</string>
-    <string name="voice_level_paused">En pausa, conexión débil</string>
-    <string name="voice_details_round_trip">%1$s ms</string>
-    <string name="voice_details_lost">%1$s por ciento perdido</string>
-    <string name="voice_details_copy">Copiar detalles</string>
     <string name="voice_desktop_key">Mantén pulsada la tecla ` para hablar.</string>
     <string-array name="tips">
         <item>Para que las listas de reproducción compartidas funcionen, %1$s necesita saber dónde se almacenan tus archivos multimedia. Añade tus carpetas de medios en 'Configuración > General > Directorios de medios para lista de reproducción compartida'.</item>

@@ -99,8 +99,10 @@ data class MessageStyle(
     val shadow: Boolean,
     /** Whether a tap on a line shows its time. */
     val showTime: Boolean,
-    /** The dark shape behind each line, only as wide as its text, or null for none. */
+    /** The dark shape behind each line, or null for none. */
     val plate: Color? = null,
+    /** True when each [plate] fills the width of the chat box, so the plates line up. False keeps a plate as wide as its text. */
+    val widePlate: Boolean = true,
     /** True for chat that sits over the video or the room artwork, not on a ground of its own. */
     val overVideo: Boolean = false,
 ) {
@@ -175,7 +177,7 @@ private val PlateEnd = Space.gap
 private val PlateRise = 1.dp
 
 /**
- * The plate of a line: [color] behind the content, as wide as the content and [PlateEnd]. It draws
+ * The plate of a line: [color] behind the content and [PlateEnd]. It draws
  * [PlateRise] outside the line at the top and the bottom, so the line keeps its height with and
  * without a plate.
  */
@@ -312,9 +314,10 @@ fun MessageRow(
         if (sender == null) {
             EventLine(message, chatPalette, style)
         } else {
-            // The inner column is as wide as its text, so a plate ends where the text ends.
+            // A wide plate fills the line. Otherwise the inner column is as wide as its text, so the plate ends with the text.
+            val plate = style.plate.takeUnless { onlyName }
             Box {
-                Column(Modifier.plate(style.plate.takeUnless { onlyName }).padding(start = DashWidth + DashGap)) {
+                Column(Modifier.then(if (plate != null && style.widePlate) Modifier.fillMaxWidth() else Modifier).plate(plate).padding(start = DashWidth + DashGap)) {
                     if (!grouped) {
                         OutlinedText(
                             text = AnnotatedString(BIDI_ISOLATE_START + sender + BIDI_ISOLATE_END),
@@ -455,9 +458,13 @@ internal fun EventLine(message: Message, chatPalette: MessagePalette, style: Mes
         if (message.isError) AnnotatedString(message.content)
         else eventText(message.content, message.people) { person, self -> chatPalette.nameColor(person, self, shades) }
     }
-    // The inner row is as wide as its text, so a plate ends where the text ends.
+    // A wide plate fills the line. Otherwise the inner row is as wide as its text, so the plate ends with the text.
     Box(modifier) {
-        Row(Modifier.height(IntrinsicSize.Min).plate(style.plate), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.then(if (style.plate != null && style.widePlate) Modifier.fillMaxWidth() else Modifier)
+                .height(IntrinsicSize.Min).plate(style.plate),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(Modifier.width(DashWidth).fillMaxHeight().background(tone))
             OutlinedText(
                 text = text,

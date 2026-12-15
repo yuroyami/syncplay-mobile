@@ -74,11 +74,11 @@ class VoicePanelTest {
     }
 
     @Test
-    fun aTapOnASliderGlyphShowsWhatTheSliderDoes() = withConsent(RoomVoice.CONSENT_YES) {
+    fun aTapOnASliderGlyphShowsItsNameInATooltip() = withConsent(RoomVoice.CONSENT_YES) {
         RoomRig.drive(solo = false, television = false, withVideo = true) {
             driver.frames(20)
             pressVoiceKey()
-            assertFalse(driver.shows(EnAppStrings.voicePanelSpeakHelp))
+            assertFalse(driver.shows(EnAppStrings.voicePanelSpeakTip))
             val glyph = assertNotNull(allNodes().firstOrNull {
                 it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.contains(EnAppStrings.voiceModeSpeak) == true &&
                     it.config.getOrNull(SemanticsActions.OnClick) != null &&
@@ -86,8 +86,8 @@ class VoicePanelTest {
             }, "The Speak glyph is a button")
             DesignHarness.onUiThread { glyph.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() }
             driver.frames(30)
-            assertTrue(driver.shows(EnAppStrings.voicePanelSpeakHelp), "The glyph explains the Speak slider")
-            driver.save("voice-panel-help")
+            assertTrue(driver.shows(EnAppStrings.voicePanelSpeakTip), "The glyph names the Speak slider in a tooltip")
+            driver.save("voice-panel-tooltip")
         }
     }
 }

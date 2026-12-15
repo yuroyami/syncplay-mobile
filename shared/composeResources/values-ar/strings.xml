@@ -815,9 +815,9 @@
     <!-- Voice chat -->
     <string name="voice_consent_title">الدردشة الصوتية</string>
     <string name="voice_consent_experimental">الدردشة الصوتية ميزة تجريبية. قد لا تعمل على كل الشبكات، وقد تتغير في الإصدارات القادمة.</string>
-    <string name="voice_panel_hear_help">مستوى صوت الآخرين. عند 0 لن تسمع أحدًا.</string>
-    <string name="voice_panel_speak_help">مستوى صوت الميكروفون لديك. عند 0 يكون الميكروفون مغلقًا.</string>
-    <string name="voice_panel_media_help">مستوى صوت الفيديو. السحب على الجانب الأيمن من الشاشة يغيّر المستوى نفسه.</string>
+    <string name="voice_panel_hear_tip">مستوى صوت الاستماع</string>
+    <string name="voice_panel_speak_tip">مستوى صوت التحدث</string>
+    <string name="voice_panel_media_tip">مستوى صوت التطبيق</string>
     <string name="voice_consent_body">تربط الدردشة الصوتية تطبيقات هذه الغرفة مباشرةً. ما دامت الدردشة الصوتية مفعّلة لديك، يستطيع كل من في هذه الغرفة معرفة عنوان IP الخاص بك، ومنهم مستخدمو Syncplay PC. ويراه أيضًا خادم البحث عن العنوان.</string>
     <string name="voice_consent_yes">تشغيل الدردشة الصوتية</string>
     <string name="voice_consent_no">ليس الآن</string>
@@ -863,16 +863,6 @@
     <string name="voice_setting_noise">تقليل الضوضاء</string>
     <string name="voice_setting_servers">خوادم البحث عن العنوان</string>
     <string name="voice_setting_servers_note">تخبر هذه الخوادم التطبيق بعنوانه العام. اكتب كل خادم بالشكل host:port، مع مسافة بين الخوادم.</string>
-    <string name="voice_details">التفاصيل</string>
-    <string name="voice_details_addresses">عناوينك</string>
-    <string name="voice_details_none">لا يوجد بعد</string>
-    <string name="voice_details_sending">الإرسال</string>
-    <string name="voice_level_full">جودة كاملة</string>
-    <string name="voice_level_reduced">جودة منخفضة</string>
-    <string name="voice_level_paused">متوقف مؤقتًا، الاتصال ضعيف</string>
-    <string name="voice_details_round_trip">%1$s مللي ثانية</string>
-    <string name="voice_details_lost">فُقد %1$s بالمئة</string>
-    <string name="voice_details_copy">نسخ التفاصيل</string>
     <string name="voice_desktop_key">اضغط باستمرار على مفتاح ` للتحدث.</string>
     <string-array name="tips">
         <item>لكي تعمل قوائم التشغيل المشتركة، يحتاج %1$s لمعرفة مكان تخزين ملفات الوسائط. أضف مجلدات الوسائط في 'الإعدادات > عام > مجلدات الوسائط لقائمة التشغيل المشتركة'.</item>
