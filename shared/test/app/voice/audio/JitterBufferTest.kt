@@ -121,4 +121,47 @@ class JitterBufferTest {
         }
         assertEquals(10, buffer.delayFrames)
     }
+
+    /** The gate closed for 100 ms and opened again while the first spurt still played. */
+    @Test
+    fun aShortTalkPauseIsNotCountedAsLoss() {
+        val buffer = JitterBuffer()
+        buffer.add(0, 960, 1920, 2880, 3840)
+        assertEquals(listOf(0, 1), List(2) { buffer.pop().frame() })
+        buffer.talkEnded()
+        buffer.talkStarted(9_600)
+        buffer.add(9_600, 10_560, 11_520)
+        assertEquals(listOf(2, 3, 4, 10, 11, 12), List(6) { buffer.pop().frame() })
+        assertEquals(0, buffer.lostCount, "the sender sent nothing in the pause")
+    }
+
+    @Test
+    fun aLostPacketAfterATalkPauseStillCounts() {
+        val buffer = JitterBuffer()
+        buffer.add(0, 960, 1920)
+        assertEquals(0, buffer.pop().frame())
+        buffer.talkEnded()
+        buffer.talkStarted(9_600)
+        buffer.add(10_560, 11_520)
+        val pops = List(5) { buffer.pop() }
+        assertEquals(listOf(1, 2), pops.take(2).map { it.frame() })
+        assertEquals(Playout.Lost, pops[2], "the first packet of the new spurt is missing")
+        assertEquals(listOf(11, 12), pops.drop(3).map { it.frame() })
+        assertEquals(1, buffer.lostCount)
+    }
+
+    /** Before the fix the old talk end stayed in force, and the first late packet of the new spurt ended it. */
+    @Test
+    fun anOldTalkEndDoesNotEndTheNewSpurt() {
+        val buffer = JitterBuffer()
+        buffer.add(0, 960, 1920, 2880)
+        assertEquals(0, buffer.pop().frame())
+        buffer.talkEnded()
+        buffer.talkStarted(4_800)
+        buffer.add(4_800)
+        assertEquals(listOf(1, 2, 3, 5), List(4) { buffer.pop().frame() })
+        assertEquals(Playout.Lost, buffer.pop(), "a late packet of a running spurt is concealed")
+        buffer.add(5_760, 6_720)
+        assertEquals(6, buffer.pop().frame())
+    }
 }

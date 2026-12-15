@@ -37,6 +37,9 @@ class JitterBuffer(
     private var spurtUnderruns = 0
     private var emptyPops = 0
 
+    // The first timestamp of the sender's new talk spurt, until the player reaches it.
+    private var spurtStart: Long? = null
+
     var delayFrames: Int = startFrames
         private set
 
@@ -70,6 +73,15 @@ class JitterBuffer(
         if (playing || packets.isNotEmpty()) ended = true
     }
 
+    /**
+     * The sender talks again, from [timestamp]. It sent nothing between its talk end and [timestamp],
+     * so those frames are not lost, and the earlier talk end no longer ends the spurt.
+     */
+    fun talkStarted(timestamp: Long) {
+        ended = false
+        spurtStart = timestamp
+    }
+
     fun pop(): Playout {
         if (!playing) {
             if (packets.isEmpty() || (packets.size < delayFrames && !ended)) return Playout.Silent
@@ -84,6 +96,12 @@ class JitterBuffer(
         if (first != null && (first - next > maxFrames.toLong() * frameSamples || (first - next) % frameSamples != 0L)) {
             skipTo(first)
             ended = false
+        }
+        val start = spurtStart
+        if (start != null) {
+            // Nothing older than the new talk start waits, so the player jumps the pause without a loss.
+            if (first != null && next < start && first >= start) skipTo(start)
+            if (next >= start) spurtStart = null
         }
         val at = packets.indexOfFirst { it.first == next }
         if (at >= 0) {
@@ -108,6 +126,7 @@ class JitterBuffer(
         played = null
         spurtUnderruns = 0
         emptyPops = 0
+        spurtStart = null
         delayFrames = startFrames
         lostCount = 0
     }
