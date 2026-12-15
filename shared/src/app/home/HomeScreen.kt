@@ -136,7 +136,6 @@ import app.uicomponents.MediaDropTarget
 import app.uicomponents.dropRefusal
 import app.uicomponents.mediaDropTarget
 import app.i18n.Localization
-import app.utils.ExitRoomMode
 import app.utils.Platform
 import app.utils.availablePlatformPlayerEngines
 import app.utils.consumePendingShortcut
@@ -215,7 +214,6 @@ private class FormMetrics(val compact: Boolean) {
  */
 @Composable
 fun HomeScreenUI(viewmodel: HomeViewmodel) {
-    ExitRoomMode()
     val p = palette
     val globalViewmodel = LocalGlobalViewmodel.current
     val focusManager = LocalFocusManager.current

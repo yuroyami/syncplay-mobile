@@ -30,6 +30,7 @@ import app.preferences.settings.SettingsScreenUI
 import app.uicomponents.GlassBackdrop
 import app.uicomponents.LocalNetworkNotice
 import app.uicomponents.messagePalette
+import app.utils.ExitRoomMode
 import app.utils.createWeakRef
 import app.home.HomeScreenUI
 import app.home.HomeViewmodel
@@ -56,6 +57,7 @@ import app.uicomponents.TvSafeArea
 import app.uicomponents.LocalWidthClass
 import app.uicomponents.currentWidthClass
 import app.utils.isTelevision
+import app.utils.mayExitRoomMode
 import app.utils.rememberScreenReaderActive
 import app.utils.reducedMotion
 import app.utils.get
@@ -185,6 +187,8 @@ fun AdamScreen(onGlobalViewmodel: (SyncplayViewmodel) -> Unit) {
                             factory = viewModelFactory { initializer { HomeViewmodel(backStack = globalviewmodel.backstack) } }
                         )
 
+                        // A back swipe in the room draws this page as a preview. The preview must not turn the room.
+                        if (mayExitRoomMode(currentScreen)) ExitRoomMode()
                         TvSafeArea { HomeScreenUI(viewmodel) }
                     }
 

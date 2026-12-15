@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalView
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.documentfile.provider.DocumentFile
 import app.player.PlayerEngine
 import app.player.exo.ExoEngine
@@ -37,6 +38,9 @@ import app.protocol.network.NettyNetworkManager
 import app.protocol.network.NetworkManager
 import app.room.RoomViewmodel
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.time.Duration.Companion.milliseconds
 import io.github.vinceglb.filekit.path
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -190,11 +194,35 @@ actual fun EnterRoomMode(rotation: RoomRotation) {
 
     LaunchedEffect(rotation) {
         activity?.hideSystemUI()
-        activity?.requestedOrientation = when (rotation) {
-            RoomRotation.Landscape -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            RoomRotation.Portrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        activity?.requestedOrientation = rotation.activityOrientation()
+    }
+
+    /* A call screen in portrait can leave the display in portrait after the call while the room
+     * still draws in landscape, and then no touch reaches the room. Asking for the same value again
+     * does nothing, so the room first locks the display where it is and then asks again. */
+    LaunchedEffect(activity, rotation) {
+        val owner = activity ?: return@LaunchedEffect
+        val reassert = RoomOrientationReassert()
+        owner.lifecycle.currentStateFlow.collectLatest { state ->
+            when (state) {
+                Lifecycle.State.CREATED -> reassert.onStop()
+                Lifecycle.State.RESUMED -> if (reassert.onResume()) {
+                    // A normal turn back to the room ends first, so the lock below changes nothing then.
+                    delay(ORIENTATION_REASSERT_DELAY)
+                    owner.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                    owner.requestedOrientation = rotation.activityOrientation()
+                }
+                else -> Unit
+            }
         }
     }
+}
+
+private val ORIENTATION_REASSERT_DELAY = 600.milliseconds
+
+private fun RoomRotation.activityOrientation(): Int = when (this) {
+    RoomRotation.Landscape -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    RoomRotation.Portrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 }
 
 @Composable
