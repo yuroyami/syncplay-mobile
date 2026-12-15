@@ -4,7 +4,6 @@ Written for people who use the app. The full engineering history is in the commi
 
 ## 0.28.0
 
-- Voice chat, which is experimental: up to five people in a room can now talk to each other while they watch. Only Synkplay 0.28.0 and later can join voice chat, so Syncplay PC users cannot. Voice chat needs every person in the room on Synkplay 0.28.0 or later, except on a server that a Synkplay user hosts with Host mine. While voice chat is on, the room stays connected when you leave the app or lock the phone.
 - Chat messages no longer show their time at the end of the line. Tap a message to see its time, and tap it again to hide it. A long press still copies the message.
 - GIFs in chat now keep their own shape instead of a square. They all have the same height.
 - A GIF without its own loop setting now loops, as in other chat apps. Before, it played once and stopped.

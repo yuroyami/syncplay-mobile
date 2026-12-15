@@ -19,6 +19,9 @@ import kotlin.test.assertTrue
 
 /** The voice key asks for consent once, and after a yes every tap opens the voice panel. */
 class VoicePanelTest {
+    // Releases may ship without voice. These tests check voice, so their rooms build it.
+    init { app.voice.roomVoiceEnabled = true }
+
     private fun withConsent(value: String, block: () -> Unit) {
         DesignHarness.initDatastore()
         runBlocking {

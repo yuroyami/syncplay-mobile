@@ -295,7 +295,8 @@ val VOICE_SETTINGS = SettingCategory(
     +VOICE_STUN_SERVERS
 }
 
-private val voiceCategories = if (platform == Platform.Web) emptyList() else listOf(VOICE_SETTINGS)
+private val voiceCategories =
+    if (platform == Platform.Web || !app.voice.VOICE_IN_RELEASE) emptyList() else listOf(VOICE_SETTINGS)
 
 val SETTINGS_GLOBAL: List<SettingCategory> =
     listOf(GLOBAL_GENERAL, GLOBAL_LANGUAGE, GLOBAL_SYNCING, GLOBAL_NETWORK) + voiceCategories + GLOBAL_ADVANCED

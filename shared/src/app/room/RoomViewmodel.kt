@@ -129,8 +129,8 @@ class RoomViewmodel(
     /** The [app.protocol.WireMessageHandler] that routes incoming wire messages. */
     val serverHandler: RoomServerMessageHandler by lazy { RoomServerMessageHandler(this) }
 
-    /** Voice chat of the room. Null in solo mode and where the platform has no voice (the web). */
-    private val voiceHolder = lazy { if (isSoloMode) null else buildVoice() }
+    /** Voice chat of the room. Null in solo mode, where the platform has no voice (the web), and while [app.voice.roomVoiceEnabled] is false. */
+    private val voiceHolder = lazy { if (isSoloMode || !app.voice.roomVoiceEnabled) null else buildVoice() }
     val voice: RoomVoice? by voiceHolder
 
     /** [voice] when the room already built it. A setting reads this, so it never starts voice in a closed room. */

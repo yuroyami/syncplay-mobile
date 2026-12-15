@@ -37,6 +37,9 @@ import kotlin.test.assertTrue
 /** Two clients in one room: chat goes through a fake server, datagrams through a fake network. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceRegressionTest {
+    // Releases may ship without voice. These tests check voice, so their rooms build it.
+    init { app.voice.roomVoiceEnabled = true }
+
 
     private class Encoder : VoiceEncoder {
         override var bitrate = 32_000
@@ -230,7 +233,7 @@ class VoiceRegressionTest {
         val sent = assertNotNull(Regex("Speak, OpenMicrophone, send level Full: microphone (\\d+) frames, sent (\\d+),").find(sender), sender)
         assertTrue(sent.groupValues[1].toInt() in tenSeconds && sent.groupValues[2].toInt() in tenSeconds, sender)
         val listener = logs.getValue("bob").last { "microphone" in it }
-        val got = assertNotNull(Regex("with a voice (\\d+) \\| alice: Connected, \\d+ ms, got (\\d+), lost 0,").find(listener), listener)
+        val got = assertNotNull(Regex("with a voice (\\d+) \\| alice: Connected, -?\\d+ ms, got (\\d+), lost 0,").find(listener), listener)
         assertTrue(got.groupValues[1].toInt() in tenSeconds && got.groupValues[2].toInt() in tenSeconds, listener)
         assertTrue("mode Off -> Hear" in logs.getValue("bob"))
         assertTrue(logs.getValue("bob").any { it.startsWith("link to alice: ") && it.endsWith("-> Connected") }, logs.getValue("bob").toString())

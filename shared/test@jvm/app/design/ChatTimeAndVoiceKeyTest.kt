@@ -21,6 +21,9 @@ import kotlin.test.assertTrue
  * the voice key stays on the bottom bar or the tab row.
  */
 class ChatTimeAndVoiceKeyTest {
+    // Releases may ship without voice. These tests check voice, so their rooms build it.
+    init { app.voice.roomVoiceEnabled = true }
+
     private fun RoomRig.Room.send(sender: String, content: String) {
         viewmodel.session.messageSequence.value = viewmodel.session.messageSequence.value +
             Message(sender = sender, content = content, timestamp = DesignHarness.CHAT_TIME)

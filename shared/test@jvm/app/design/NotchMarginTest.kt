@@ -11,6 +11,9 @@ import kotlin.test.assertNotNull
  * phone is turned, and they never touch the screen corner on the side without the notch.
  */
 class NotchMarginTest {
+    // Releases may ship without voice. These tests check voice, so their rooms build it.
+    init { app.voice.roomVoiceEnabled = true }
+
     /**
      * The left edge of the first composer key and the right edge of the rail, in scene pixels.
      * [render] names a screenshot of the room, for a look by eye.

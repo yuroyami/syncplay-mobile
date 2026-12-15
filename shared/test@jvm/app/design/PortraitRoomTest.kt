@@ -55,6 +55,9 @@ import kotlin.test.assertTrue
  * has its least height.
  */
 class PortraitRoomTest {
+    // Releases may ship without voice. These tests check voice, so their rooms build it.
+    init { app.voice.roomVoiceEnabled = true }
+
     private val widthDp = 390
     private val heightDp = 844
 
