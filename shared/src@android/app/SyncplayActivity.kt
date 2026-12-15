@@ -374,10 +374,9 @@ class SyncplayActivity : ComponentActivity() {
 
         // The weak reference outlives the room, so the room screen says itself whether it is there.
         val hasVideo = roomOnScreen && roomViewmodel?.hasVideo?.value == true
-        // A locked room takes no touch, so its window shows no key either.
-        val locked = roomViewmodel?.uiState?.tabLock?.value == true
+        // Locked mode belongs to the full room screen. The window ignores it.
         val builder = PictureInPictureParams.Builder()
-            .setActions(if (hasVideo && !locked) listOf(action) else listOf())
+            .setActions(pipKeys(hasVideo, action))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Always set, also to false. The system merges new parameters into the old ones, so
             // a value left out keeps the last true, and Home on the home screen would open PiP.
@@ -484,8 +483,6 @@ class SyncplayActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             intent?.let { intnt ->
                 if (intnt.action == PIP_ACTION) {
-                    // The window of a locked room shows no key, and a late press changes nothing.
-                    if (roomViewmodel?.uiState?.tabLock?.value == true) return
                     val pausePlayValue = intnt.getIntExtra("pause_zero_play_one", -1)
 
                     if (pausePlayValue == 1) {
@@ -699,6 +696,9 @@ private val HEADSET_KEYS = setOf(
     KeyEvent.KEYCODE_MEDIA_REWIND,
     KeyEvent.KEYCODE_HEADSETHOOK,
 )
+
+/** The keys of the PiP window: its play or pause [key] whenever a video is loaded. Locked mode plays no part. */
+internal fun <T> pipKeys(hasVideo: Boolean, key: T): List<T> = if (hasVideo) listOf(key) else listOf()
 
 /** The label of the window's play or pause key, in the app's language at this moment. */
 internal fun pipActionLabel(playing: Boolean): String =

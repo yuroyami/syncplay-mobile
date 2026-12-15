@@ -34,7 +34,6 @@ Written for people who use the app. The full engineering history is in the commi
 - Android: picking a file in the room no longer shrinks the room into picture-in-picture.
 - Android: leaving the app no longer opens picture-in-picture for a file that holds only sound or that failed to open.
 - Android: when you lock the phone while the picture-in-picture window shows, your video now pauses as it does when you leave the app. The room keeps playing. Before, your video played on behind the lock screen. This does not apply when "Keep the sound in the background" is on.
-- Android: the picture-in-picture window of a locked room now has no play or pause key. Before, that key worked although the room was locked.
 - Android: a question such as Leave room no longer covers the picture-in-picture window. It shows again when you open the room in full.
 - Picture-in-picture now shows only the newest chat message, and a GIF there takes at most a quarter of the window, so the small window stays clear.
 - Android, ExoPlayer: a video link now keeps about five minutes around the playhead on the device, so a seek back in that time needs no new download. This works with servers that send parts of a file on request, which most servers do. Nothing is downloaded ahead on a metered network, such as mobile data. The app deletes these copies when you leave the room. (#179, contributed by @mukulhase)

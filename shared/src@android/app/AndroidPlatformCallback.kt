@@ -101,11 +101,11 @@ internal class AndroidPlatformCallback(
             }
             app.player.AwayListening.watchHeadphones(appContext, viewmodel)
             // A new picture shape reshapes the picture-in-picture window. A moved picture (a turn
-            // of the device) moves the window's start, and a locked room shows no key in it.
+            // of the device) moves the window's start.
             viewmodel.viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
                 @OptIn(kotlinx.coroutines.FlowPreview::class)
                 val moves = app.room.VideoBounds.changes.debounce(BOUNDS_SETTLE)
-                combine(viewmodel.playerManager.videoAspect, moves, viewmodel.uiState.tabLock) { _, _, _ -> }
+                combine(viewmodel.playerManager.videoAspect, moves) { _, _ -> }
                     .collect { activity?.updatePiPParams() }
             }
         }

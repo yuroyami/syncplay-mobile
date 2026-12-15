@@ -32,6 +32,13 @@ class PipShapeTest {
         assertTrue(t > 0 && b < 1080)
     }
 
+    /** The window has its play key whenever a video is loaded, also when the room screen was locked. */
+    @Test
+    fun theWindowHasItsKeyWithAVideo() {
+        assertEquals(listOf("play"), pipKeys(hasVideo = true, key = "play"))
+        assertEquals(emptyList(), pipKeys(hasVideo = false, key = "play"))
+    }
+
     /** The window's key speaks the app's language of this moment, also after a change in the room. */
     @Test
     fun theKeyLabelFollowsTheAppLanguage() {
