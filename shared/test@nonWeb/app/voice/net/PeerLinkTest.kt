@@ -48,15 +48,35 @@ class PeerLinkTest {
     private val a = peer("a", alicePrivate, alicePublic, bobPublic)
     private val b = peer("b", bobPrivate, bobPublic, alicePublic)
 
+    /** Where each one's packets come from and arrive now. A test changes one to move that side to a new address. */
+    private var aliceNow = aliceAddress
+    private var bobNow = bobAddress
+
+    /** True while nothing that side A sends arrives. */
+    private var aliceUnheard = false
+
     /** Delivers what was sent to a live address, and drops the rest. */
     private fun deliver(drop: (ByteArray) -> Boolean = { false }) {
         while (sent.isNotEmpty()) {
             val (from, to, bytes) = sent.removeAt(0)
-            if (drop(bytes)) continue
+            if (drop(bytes) || (from == "a" && aliceUnheard)) continue
             when {
-                from == "a" && to == bobAddress -> b.onDatagram(aliceAddress, bytes, bytes.size)
-                from == "b" && to == aliceAddress -> a.onDatagram(bobAddress, bytes, bytes.size)
+                from == "a" && to == bobNow -> b.onDatagram(aliceNow, bytes, bytes.size)
+                from == "b" && to == aliceNow -> a.onDatagram(bobNow, bytes, bytes.size)
             }
+        }
+    }
+
+    /** Both sides send a state every 2 seconds, as the loss reports of the controller do. */
+    private fun runWithReports(untilMs: Long) {
+        while (now < untilMs) {
+            now += 50
+            a.tick(); b.tick()
+            if (now % 2_000 == 0L) {
+                val _ = a.send(Body.State(VoiceMode.Hear, StateEvent.None, 0, 0, 0))
+                val _ = b.send(Body.State(VoiceMode.Hear, StateEvent.None, 0, 0, 0))
+            }
+            deliver()
         }
     }
 
@@ -119,6 +139,62 @@ class PeerLinkTest {
         assertNull(a.path)
         run(80_000)
         assertEquals(LinkState.Connected, a.state, "found again by the slow probes")
+    }
+
+    @Test
+    fun sideAFollowsAMemberThatMovedToANewAddress() {
+        a.setCandidates(listOf(bobAddress))
+        b.setCandidates(listOf(aliceAddress))
+        runWithReports(3_000)
+        assertTrue(a.isSideA)
+        // The network of side B gives it a new address. Its packets still reach side A.
+        bobNow = UdpAddress(byteArrayOf(198.toByte(), 51, 100, 21), 40_001)
+        runWithReports(8_000)
+        assertEquals(bobNow, a.path, "side A sends to the address that the member's packets come from")
+        bodies.clear()
+        assertTrue(a.send(Body.Sound(0, byteArrayOf(1))))
+        deliver()
+        assertEquals(Body.Sound(0, byteArrayOf(1)), bodies["b"]?.last())
+    }
+
+    @Test
+    fun sideBGetsANewPathWhenSideAMoved() {
+        a.setCandidates(listOf(bobAddress))
+        b.setCandidates(listOf(aliceAddress))
+        runWithReports(3_000)
+        // The network of side A gives it a new address. Its packets still reach side B.
+        aliceNow = UdpAddress(byteArrayOf(203.toByte(), 0, 113, 11), 50_001)
+        runWithReports(8_000)
+        assertEquals(aliceNow, b.path, "side B sends to the address that side A named again")
+        bodies.clear()
+        assertTrue(b.send(Body.Sound(0, byteArrayOf(2))))
+        deliver()
+        assertEquals(Body.Sound(0, byteArrayOf(2)), bodies["a"]?.last())
+    }
+
+    /** Side B lost its path and came back at a new address. Before the fix it never got a path again. */
+    @Test
+    fun aMemberThatLostItsPathAndMovedIsFoundAgain() {
+        a.setCandidates(listOf(bobAddress))
+        b.setCandidates(listOf(aliceAddress))
+        run(3_000)
+        // Nothing from side A arrives for a minute, and side B still reaches side A.
+        aliceUnheard = true
+        run(63_000)
+        assertNull(b.path, "side B lost its path")
+        assertEquals(LinkState.Connected, a.state, "side A still hears side B, so it keeps its path")
+        // The network of side B works again, with a new address.
+        aliceUnheard = false
+        bobNow = UdpAddress(byteArrayOf(198.toByte(), 51, 100, 21), 40_001)
+        run(80_000)
+        assertEquals(LinkState.Connected, b.state)
+        assertEquals(bobNow, a.path, "side A probed the address of the member's new probes")
+        bodies.clear()
+        assertTrue(a.send(Body.Sound(0, byteArrayOf(3))))
+        assertTrue(b.send(Body.Sound(0, byteArrayOf(4))))
+        deliver()
+        assertEquals(Body.Sound(0, byteArrayOf(3)), bodies["b"]?.last())
+        assertEquals(Body.Sound(0, byteArrayOf(4)), bodies["a"]?.last())
     }
 
     @Test
