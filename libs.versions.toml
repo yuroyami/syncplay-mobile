@@ -54,7 +54,7 @@ kiteplayer = "0.4.0"
 # The voice lab. 0.4.0 is not on Maven Central yet, see common.module-template.yaml.
 kiteaudio = "0.4.0"
 # Decodes and plays the GIFs and stickers through Coil (AnimatedImage).
-imagekodec = "0.4.0"
+imagekodec = "0.5.0"
 aboutlibraries = "15.3.0"
 # libmpv for Android. Its artifacts come from a static Maven repository on GitHub Pages, not
 # from Central. shared/module.yaml adds that repository.

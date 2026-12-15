@@ -58,7 +58,7 @@ Written for people who use the app. The full engineering history is in the commi
 - macOS: fullscreen now fills the whole screen. Before, an empty bar stayed across the top of the screen (#251, reported by bigchige).
 
 ### Dependency Updates:
-- GIFs and stickers are now decoded by ImageKodec 0.4.0 on every platform. Before, each platform had its own decoder.
+- GIFs and stickers are now decoded by ImageKodec 0.5.0 on every platform. Before, each platform had its own decoder.
 - Compose Multiplatform is updated to 1.13.0, Media3 (ExoPlayer) to 1.12.0-rc01, Ktor to 3.6.2, Conscrypt to 2.10.0 and SwiftNIO to 2.105.3.
 - iOS: the YouTubeKit library is removed.
 - Android: the app no longer has a build for 32-bit x86 devices. No such phone can run it, and KitePlayer has no decoder for it. 64-bit x86 stays.

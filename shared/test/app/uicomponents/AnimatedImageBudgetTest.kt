@@ -1,7 +1,6 @@
 package app.uicomponents
 
 import app.uicomponents.AnimatedImageBudget.MAX_DECODED_BYTES
-import app.uicomponents.AnimatedImageBudget.MAX_FULL_DECODE_BYTES
 import app.uicomponents.AnimatedImageBudget.MIN_EDGE_PX
 import app.uicomponents.AnimatedImageBudget.Plan
 import app.uicomponents.AnimatedImageBudget.plan
@@ -39,12 +38,12 @@ class AnimatedImageBudgetTest {
         assertTrue(plan.frames.toLong() * plan.width * plan.height * 4 <= MAX_DECODED_BYTES)
     }
 
-    /** ImageKodec holds every frame at full size before it scales them, so the frame count bounds that. */
+    /** ImageKodec 0.5.0 scales each frame while it decodes, so a large source no longer cuts the frame count. */
     @Test
-    fun theFullSizeFramesOfOneDecodeStayUnderTheirBudget() {
+    fun aLargeAnimationKeepsItsFramesBecauseOnlyScaledFramesCount() {
         val plan = plan(1500, 1500, frameCount = 100)!!
-        assertTrue(plan.frames.toLong() * 1500 * 1500 * 4 <= MAX_FULL_DECODE_BYTES, "frames: ${plan.frames}")
-        assertTrue(plan.frames >= 1)
+        assertEquals(100, plan.frames)
+        assertTrue(plan.frames.toLong() * plan.width * plan.height * 4 <= MAX_DECODED_BYTES * 101 / 100)
     }
 
     @Test
@@ -68,16 +67,5 @@ class AnimatedImageBudgetTest {
         assertEquals(0L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.GIF, 1L))
         assertEquals(3L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.GIF, 3L), "an explicit count stays")
         assertEquals(1L, chatLoopCount(io.github.yuroyami.imagekodec.ImageFormat.WEBP, 1L), "other formats keep their count")
-    }
-
-    @Test
-    fun aPhoneWithLittleMemoryDecodesFewerFullSizeFrames() {
-        val mib = 1024L * 1024
-        assertEquals(16 * mib, AnimatedImageBudget.fullDecodeBytes(8 * mib), "a small share still decodes")
-        assertEquals(32 * mib, AnimatedImageBudget.fullDecodeBytes(32 * mib))
-        assertEquals(MAX_FULL_DECODE_BYTES, AnimatedImageBudget.fullDecodeBytes(512 * mib))
-        // A 640 by 360 frame is 900 KiB at full size: 48 MiB holds 54 of them, 16 MiB holds 18.
-        assertEquals(54, plan(640, 360, frameCount = 300)!!.frames)
-        assertEquals(18, plan(640, 360, frameCount = 300, fullDecodeBytes = AnimatedImageBudget.fullDecodeBytes(8 * mib))!!.frames)
     }
 }

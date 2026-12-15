@@ -32,7 +32,6 @@ import io.github.yuroyami.imagekodec.coil.KiteAnimationImage
 import io.github.yuroyami.imagekodec.coil.KiteImageDecoder
 import io.github.yuroyami.imagekodec.coil.maxFrames
 import io.github.yuroyami.imagekodec.compose.toImageBitmap
-import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
@@ -68,11 +67,6 @@ internal object AnimatedImages {
 
     /** How many loads [load] started. A cache hit in composition starts none. */
     internal var loadsStarted = 0
-        private set
-
-    /** The bytes of full-size frames that one decode may hold. The loader sets it from the platform's memory. */
-    @Volatile
-    internal var fullDecodeBytes: Long = AnimatedImageBudget.MAX_FULL_DECODE_BYTES
         private set
 
     /** The loads that run now, by URL, and how many callers wait for each. */
@@ -116,7 +110,6 @@ internal object AnimatedImages {
     private fun build(context: PlatformContext): ImageLoader {
         // Coil works out the share from the platform's memory: the memory class on Android.
         val share = MemoryCache.Builder().maxSizePercent(context, AnimatedImageBudget.MEMORY_CACHE_SHARE).build().maxSize
-        fullDecodeBytes = AnimatedImageBudget.fullDecodeBytes(share)
         return ImageLoader.Builder(context)
             .components {
                 add(NetworkFetcher.Factory({ downloads }))
@@ -208,14 +201,12 @@ internal class BudgetedDecoder(private val source: ImageSource, private val opti
 
     override suspend fun decode(): DecodeResult {
         val info = ImageKodec.probeOrNull(bytesToProbe()) ?: throw ImageOverBudgetException("no readable header")
-        val plan = AnimatedImageBudget.plan(info.displayWidth, info.displayHeight, info.frameCount, AnimatedImages.fullDecodeBytes)
+        val plan = AnimatedImageBudget.plan(info.displayWidth, info.displayHeight, info.frameCount)
             ?: throw ImageOverBudgetException("${info.width}x${info.height}, ${info.frameCount} frames")
-        // Options has no setter for the frame count, so it comes from a request that sets it.
-        val frameLimit = ImageRequest.Builder(options.context).data(null).maxFrames(plan.frames).build().extras
         val planned = options.copy(
             size = Size(plan.width, plan.height),
             scale = Scale.FIT,
-            extras = Extras.Builder(options.extras).setAll(frameLimit).build(),
+            extras = Extras.Builder(options.extras).maxFrames(plan.frames).build(),
         )
         val decoded = KiteImageDecoder(source, planned, maxCacheableAnimationBytes = Long.MAX_VALUE).decode()
         val image = decoded.image
