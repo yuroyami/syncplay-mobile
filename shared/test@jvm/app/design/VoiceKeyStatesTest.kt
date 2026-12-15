@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /** The voice key shows a microphone in every mode, and a green light in speak mode only. */
 class VoiceKeyStatesTest {
     // Releases may ship without voice. These tests check voice, so their rooms build it.
-    init { app.voice.roomVoiceEnabled = true }
+    init { app.voice.voiceEnabled = true }
 
 
     @Suppress("UNCHECKED_CAST")

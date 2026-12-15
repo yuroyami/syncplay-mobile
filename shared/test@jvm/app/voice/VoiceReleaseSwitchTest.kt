@@ -31,9 +31,9 @@ class VoiceReleaseSwitchTest {
         val port = ServerSocket(0).use { it.localPort }
         val field = Class.forName("app.utils.PlatformUtilsKt").getDeclaredField("platformCallback").apply { isAccessible = true }
         val previous = field.get(null)
-        val previousVoice = roomVoiceEnabled
+        val previousVoice = voiceEnabled
         platformCallback = RoomRig.inertPlatform(pictureInPicture = false)
-        roomVoiceEnabled = false
+        voiceEnabled = false
         val store = ViewModelStore()
         try {
             val config = JoinConfig(user = "alice", room = "lobby", ip = "127.0.0.1", port = port)
@@ -42,7 +42,7 @@ class VoiceReleaseSwitchTest {
             assertNull(room.voice, "a room built voice while voice is off")
         } finally {
             store.clear()
-            roomVoiceEnabled = previousVoice
+            voiceEnabled = previousVoice
             field.set(null, previous)
         }
     }

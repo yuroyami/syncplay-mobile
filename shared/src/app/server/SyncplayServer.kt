@@ -498,7 +498,7 @@ class SyncplayServer(
         maxUsernameLength = config.maxUsernameLength,
         maxRoomNameLength = MAX_ROOM_NAME_LENGTH,
         maxFilenameLength = MAX_FILENAME_LENGTH,
-        voiceRelay = true,
+        voiceRelay = app.voice.voiceEnabled,
     )
 
     fun getAllWatchersForUser(watcher: ServerWatcher): List<ServerWatcher> {

@@ -12,7 +12,7 @@ import kotlin.test.assertNotNull
  */
 class NotchMarginTest {
     // Releases may ship without voice. These tests check voice, so their rooms build it.
-    init { app.voice.roomVoiceEnabled = true }
+    init { app.voice.voiceEnabled = true }
 
     /**
      * The left edge of the first composer key and the right edge of the rail, in scene pixels.

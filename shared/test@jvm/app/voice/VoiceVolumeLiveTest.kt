@@ -23,7 +23,7 @@ import kotlin.test.assertNull
 /** The voice volume slider reaches the voices of the room while it moves. */
 class VoiceVolumeLiveTest {
     // Releases may ship without voice. These tests check voice, so their rooms build it.
-    init { app.voice.roomVoiceEnabled = true }
+    init { app.voice.voiceEnabled = true }
 
 
     @Test

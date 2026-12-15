@@ -8,7 +8,7 @@ import kotlin.test.assertNotNull
 /** Talk stays on when the room leaves the screen. The room service keeps the microphone. */
 class VoiceAwayTest {
     // Releases may ship without voice. These tests check voice, so their rooms build it.
-    init { app.voice.roomVoiceEnabled = true }
+    init { app.voice.voiceEnabled = true }
 
 
     @Test

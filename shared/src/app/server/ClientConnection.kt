@@ -288,9 +288,9 @@ class ClientConnection(
         sendList()
     }
 
-    /** A voice descriptor. Only a client with a voice entry may send one, and it never becomes chat. */
+    /** A voice descriptor. Only a client with a voice entry may send one, and it never becomes chat. A server without voice drops it. */
     override suspend fun onVoice(message: WireMessage.Voice) {
-        if (!requireLogged()) return
+        if (!app.voice.voiceEnabled || !requireLogged()) return
         val sender = watcher ?: return
         if (sender.features?.voice == null) return
         val token = message.data.token

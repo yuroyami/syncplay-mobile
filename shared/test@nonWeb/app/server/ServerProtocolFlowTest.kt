@@ -36,6 +36,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalStdlibApi::class)
 class ServerProtocolFlowTest {
 
+    // Releases may ship without voice. Most voice tests here check the relay, so it is on.
+    init { app.voice.voiceEnabled = true }
+
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     @AfterTest
@@ -394,6 +397,28 @@ class ServerProtocolFlowTest {
         val alice = TestClient(srv)
         alice.receive(helloFor("alice", "lobby"))
         assertEquals(true, alice.lastOf<WireMessage.Hello>()?.data?.features?.voiceRelay)
+    }
+
+    @Test
+    fun `a server without voice neither offers nor runs the relay`(): Unit = runBlocking {
+        app.voice.voiceEnabled = false
+        try {
+            val srv = server()
+            val alice = TestClient(srv)
+            val bob = TestClient(srv)
+            val entry = "A" + "B".repeat(43)
+            fun voiceHello(name: String) = helloFor(name, "lobby").let { it.copy(data = it.data.copy(features = RoomFeatures(voice = entry))) }
+            alice.receive(voiceHello("alice"))
+            bob.receive(voiceHello("bob"))
+            assertEquals(false, alice.lastOf<WireMessage.Hello>()?.data?.features?.voiceRelay)
+            listOf(alice, bob).forEach { it.clearSent() }
+
+            alice.receive(WireMessage.voice("AQEAAQAB"))
+
+            assertEquals(0, alice.allOf<WireMessage.Voice>().size + bob.allOf<WireMessage.Voice>().size)
+        } finally {
+            app.voice.voiceEnabled = true
+        }
     }
 
     @Test

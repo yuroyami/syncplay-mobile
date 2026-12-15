@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceRegressionTest {
     // Releases may ship without voice. These tests check voice, so their rooms build it.
-    init { app.voice.roomVoiceEnabled = true }
+    init { app.voice.voiceEnabled = true }
 
 
     private class Encoder : VoiceEncoder {

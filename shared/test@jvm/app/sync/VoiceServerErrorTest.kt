@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 /** A server Error ends the connection for good. The voice links run beside it, so they end too. */
 class VoiceServerErrorTest {
     // Releases may ship without voice. These tests check voice, so their rooms build it.
-    init { app.voice.roomVoiceEnabled = true }
+    init { app.voice.voiceEnabled = true }
 
 
     @Test
