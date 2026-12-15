@@ -1,6 +1,7 @@
 package app.voice.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,12 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -52,6 +48,7 @@ import app.uicomponents.controls.GlyphButton
 import app.uicomponents.controls.ScrubTrack
 import app.uicomponents.controls.SecondaryAction
 import app.uicomponents.controls.Text
+import app.uicomponents.controls.TipPlate
 import app.utils.Platform
 import app.utils.platform
 import app.voice.RoomVoice
@@ -124,7 +121,7 @@ internal suspend fun applySpeakLevel(
     if (mode == VoiceMode.Off && controller.mode.value == VoiceMode.Speak) controller.setHearNobody(true)
 }
 
-/** Opens the panel above [anchor] when it fits there, else under it, and keeps it in the window. */
+/** Opens a popup above its anchor when it fits there, else under it, and keeps it in the window. */
 private class AboveOrBelow(private val gapPx: Int) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val x = (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
@@ -243,7 +240,6 @@ internal fun VoicePanelContent(viewmodel: RoomViewmodel, voice: RoomVoice, onSet
  * One slider of the voice panel: the glyph, the track and the value. A tap on the glyph shows a
  * tooltip that names the slider. [onLive] follows the finger, [onCommit] gets the final value.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LevelRow(
     icon: ImageVector,
@@ -255,25 +251,31 @@ private fun LevelRow(
     onCommit: (Int) -> Unit,
 ) {
     val p = palette
-    val tipState = rememberTooltipState()
-    val scope = rememberCoroutineScope()
+    // Each tap on the glyph shows the tooltip again for [TIP_MS].
+    var tipTaps by remember { mutableIntStateOf(0) }
+    var tipShown by remember { mutableStateOf(false) }
+    LaunchedEffect(tipTaps) {
+        if (tipTaps == 0) return@LaunchedEffect
+        tipShown = true
+        delay(TIP_MS)
+        tipShown = false
+    }
+    val tipGapPx = with(LocalDensity.current) { TIP_GAP.roundToPx() }
     var dragging by remember { mutableStateOf(false) }
     var preview by remember { mutableIntStateOf(value) }
     val shown = if (dragging) preview else value
     val span = max.coerceAtLeast(1)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Space.gapTight)) {
-        TooltipBox(
-            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(tip, style = Type.note) } },
-            state = tipState,
-            enableUserInput = false,
-        ) {
+        Box {
             GlyphButton(
                 icon = icon,
                 name = name,
                 tint = if (shown > 0) p.accent else p.inkDim,
-                onClick = { scope.launch { tipState.show() } },
+                onClick = { tipTaps++ },
             )
+            if (tipShown) {
+                Popup(popupPositionProvider = remember(tipGapPx) { AboveOrBelow(tipGapPx) }) { TipPlate(tip) }
+            }
         }
         ScrubTrack(
             value = shown.toFloat() / span,
@@ -304,6 +306,10 @@ private fun LevelRow(
 private const val VOICE_MAX = 200
 private const val KEY_STEP = 5
 private const val MEDIA_REFRESH_MS = 500L
+
+/** How long the tooltip of a slider glyph stays. */
+private const val TIP_MS = 1_500L
+private val TIP_GAP: Dp = 4.dp
 private val PANEL_MIN_WIDTH: Dp = 260.dp
 private val PANEL_MAX_WIDTH: Dp = 340.dp
 private val VALUE_WIDTH: Dp = 52.dp

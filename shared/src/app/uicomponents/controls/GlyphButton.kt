@@ -99,8 +99,14 @@ fun GlyphButton(
         Icon(icon, contentDescription = null, tint = if (enabled) tint else p.disabled, modifier = Modifier.size(size))
         if (tooltip) {
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, targetPx + 4)) {
-                Text(name, style = Type.note, color = Color.White, modifier = Modifier.chromeSurface(Radius.controlShape).padding(horizontal = Space.gapTight + 2.dp, vertical = 2.dp))
+                TipPlate(name)
             }
         }
     }
+}
+
+/** The plate of a tooltip: one short line on the chrome tier. Place it in a popup. */
+@Composable
+internal fun TipPlate(text: String) {
+    Text(text, style = Type.note, color = Color.White, modifier = Modifier.chromeSurface(Radius.controlShape).padding(horizontal = Space.gapTight + 2.dp, vertical = 2.dp))
 }
