@@ -39,6 +39,7 @@ Written for people who use the app. The full engineering history is in the commi
 - Android, ExoPlayer: a video link now keeps about five minutes around the playhead on the device, so a seek back in that time needs no new download. This works with servers that send parts of a file on request, which most servers do. Nothing is downloaded ahead on a metered network, such as mobile data. The app deletes these copies when you leave the room. (#179, contributed by @mukulhase)
 - Android and iOS: when the device gets its network back, the app now connects again at once. Before, it could wait up to a minute.
 - Android 17: the app now asks for the local network permission before it joins a server on your own network, hosts a server for other devices, or plays a link to a local address. Before, such a connection timed out with no reason. Servers on the internet, such as the official servers, never needed this permission.
+- Android: the vibrations for room events, such as a chat message or someone leaving, now work on a phone with touch feedback switched off. They follow the phone's notification vibration setting now. Before, such a phone never vibrated for them.
 - KitePlayer: the app no longer crashes when a play, pause or seek reaches the player after it has closed.
 - iOS: a GIF or sticker no longer flashes white when the chat hides and shows again.
 - iOS: with AVPlayer, picture-in-picture now opens by itself when you leave the app while the video plays, as it already did with VLCKit.

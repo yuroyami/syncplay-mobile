@@ -12,7 +12,6 @@ import android.media.AudioManager
 import android.media.AudioAttributes
 import android.os.VibratorManager
 import android.os.VibrationAttributes
-import android.view.HapticFeedbackConstants
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -273,27 +272,32 @@ internal class AndroidPlatformCallback(
         a.updatePiPParams()
     }
 
-    override fun performHapticFeedback() {
-        val a = activity ?: return
-        a.runOnUiThread {
-            // The view uses the device's own touch-feedback effect and fallback policy.
-            if (a.window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)) return@runOnUiThread
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                appContext.getSystemService(VibratorManager::class.java)?.defaultVibrator
-            } else appContext.getSystemService(Vibrator::class.java)
-            if (vibrator?.hasVibrator() != true) return@runOnUiThread
-            val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
-            } else VibrationEffect.createOneShot(20, VibrationEffect.DEFAULT_AMPLITUDE)
-            // An unclassified vibration can be treated as an alert and suppressed during playback.
+    override fun performHapticFeedback() = vibrate(HapticKind.Control)
+
+    override fun performEventHaptic() = vibrate(HapticKind.Event)
+
+    /**
+     * Vibrates through the vibrator itself. View.performHapticFeedback returns true for a request,
+     * also when the device drops the pulse, so it cannot tell whether anything vibrated.
+     */
+    private fun vibrate(kind: HapticKind) {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            appContext.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else appContext.getSystemService(Vibrator::class.java)
+        if (vibrator?.hasVibrator() != true) return
+        val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+        } else VibrationEffect.createOneShot(20, VibrationEffect.DEFAULT_AMPLITUDE)
+        // An unclassified vibration can be treated as an alert and suppressed during playback.
+        val _ = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
+                vibrator.vibrate(effect, VibrationAttributes.createForUsage(kind.vibrationUsage))
             } else {
                 vibrator.vibrate(effect, AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setUsage(kind.audioUsage)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             }
-        }
+        }.onFailure { loggy("Vibration failed: ${it.message}") }
     }
 
     override fun copyText(text: String) {
@@ -328,3 +332,12 @@ internal class AndroidPlatformCallback(
 
 /** How long the picture must stay in place before the window's start follows it. A turn of the device settles well within it. */
 private val BOUNDS_SETTLE = 250.milliseconds
+
+/**
+ * What a pulse answers. A [Control] pulse is touch feedback and follows the device's touch-feedback
+ * setting. An [Event] pulse tells about the room, so it vibrates like a notification.
+ */
+internal enum class HapticKind(val vibrationUsage: Int, val audioUsage: Int) {
+    Control(VibrationAttributes.USAGE_TOUCH, AudioAttributes.USAGE_ASSISTANCE_SONIFICATION),
+    Event(VibrationAttributes.USAGE_NOTIFICATION, AudioAttributes.USAGE_NOTIFICATION),
+}

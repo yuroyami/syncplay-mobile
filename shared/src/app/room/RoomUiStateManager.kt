@@ -198,7 +198,7 @@ class RoomUiStateManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmod
     }
 
     fun triggerHaptic() {
-        app.utils.platformCallback.performHapticFeedback()
+        app.utils.platformCallback.performEventHaptic()
     }
 
     private val sidePanels

@@ -168,6 +168,13 @@ interface PlatformCallback {
     fun performHapticFeedback()
 
     /**
+     * Delivers a pulse for something that happened in the room, such as a chat line or a pause by
+     * someone else. Android sends it as a notification vibration, so the touch-feedback setting of
+     * the device does not mute it.
+     */
+    fun performEventHaptic() = performHapticFeedback()
+
+    /**
      * Opens the system file chooser with no extension or MIME filter. Some third-party document
      * providers (for example SMB shares on Android) report MIME types that FileKit's filtered
      * picker hides, and this chooser still shows their files.
