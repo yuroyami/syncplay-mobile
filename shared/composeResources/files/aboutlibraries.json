@@ -1903,7 +1903,7 @@
         },
         {
             "uniqueId": "io.github.yuroyami:imagekodec",
-            "artifactVersion": "0.4.0",
+            "artifactVersion": "0.5.0",
             "name": "ImageKodec",
             "website": "https://github.com/yuroyami/ImageKodec",
             "licenses": [
@@ -1918,7 +1918,7 @@
         },
         {
             "uniqueId": "io.github.yuroyami:imagekodec-coil",
-            "artifactVersion": "0.4.0",
+            "artifactVersion": "0.5.0",
             "name": "ImageKodec Coil",
             "website": "https://github.com/yuroyami/ImageKodec",
             "licenses": [
@@ -1933,7 +1933,7 @@
         },
         {
             "uniqueId": "io.github.yuroyami:imagekodec-compose",
-            "artifactVersion": "0.4.0",
+            "artifactVersion": "0.5.0",
             "name": "ImageKodec Compose",
             "website": "https://github.com/yuroyami/ImageKodec",
             "licenses": [
@@ -2015,6 +2015,50 @@
                 "android",
                 "desktop",
                 "metadata"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:kitecanvas-pixels",
+            "artifactVersion": "0.1.0",
+            "name": "KiteCanvas Pixels",
+            "website": "https://github.com/yuroyami/KiteCanvas",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata",
+                "wasmJs"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:kitecanvas-pixels-compose",
+            "artifactVersion": "0.1.0",
+            "name": "KiteCanvas Pixels Compose",
+            "website": "https://github.com/yuroyami/KiteCanvas",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "android",
+                "desktop",
+                "metadata",
+                "wasmJs"
+            ]
+        },
+        {
+            "uniqueId": "io.github.yuroyami:kitecanvas-pixels-skia",
+            "artifactVersion": "0.1.0",
+            "name": "KiteCanvas Pixels Skia",
+            "website": "https://github.com/yuroyami/KiteCanvas",
+            "licenses": [
+                "Apache-2.0"
+            ],
+            "targets": [
+                "desktop",
+                "metadata",
+                "wasmJs"
             ]
         },
         {
