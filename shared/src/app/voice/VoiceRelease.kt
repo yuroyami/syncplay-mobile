@@ -6,8 +6,9 @@ package app.voice
  * Newer clients then see this release as one without voice. Only a new build can change this value.
  *
  * A release with voice also needs the microphone entries back: RECORD_AUDIO, FOREGROUND_SERVICE_MICROPHONE
- * and the microphone service type in the Android manifest, NSMicrophoneUsageDescription in the iOS
- * Info.plist, and the microphone text and audio-input entitlement in packageDesktop.kt.
+ * and the microphone service type in the Android manifest, and the microphone text and audio-input
+ * entitlement in packageDesktop.kt. The iOS Info.plist keeps NSMicrophoneUsageDescription, because
+ * App Store Connect refuses a build whose code references the microphone API without it.
  */
 const val VOICE_IN_RELEASE = false
 
