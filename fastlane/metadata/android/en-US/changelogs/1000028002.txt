@@ -1,6 +1,6 @@
-Voice chat (experimental): up to five people in a room can now talk to each other. Everyone needs Synkplay 0.28.0 or later.
-
 When you join the same room again, it opens with the panels that you left open.
+
+Picture-in-picture now takes the shape of the video and also opens for a paused video.
 
 Android 17: the app now asks for the local network permission before it uses a server on your own network.
 
