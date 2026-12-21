@@ -167,6 +167,10 @@ private val windowsWithHiddenBars: MutableSet<Window> = Collections.newSetFromMa
  * This zeroes the bar insets in the plain dispatch and in every animation frame, so Compose sees
  * no bar until [showSystemUI] asks for the bars back. Split screen and the other multi-window
  * modes pass through: there the system keeps the bars visible, and the padding must be real.
+ *
+ * Before it masks, the listener reports to [SystemStatusBar] whether the status bar covers the top
+ * of the window. Below Android 11 nothing is masked and nothing is reported: there the insets keep
+ * the height of a hidden status bar, so they cannot tell a hidden bar from a visible bar.
  */
 fun ComponentActivity.maskHiddenSystemBars() {
     if (Build.VERSION.SDK_INT < 30) return
@@ -182,6 +186,9 @@ fun ComponentActivity.maskHiddenSystemBars() {
 
     // The decor keeps its own handling of the insets; only what it hands down changes.
     ViewCompat.setOnApplyWindowInsetsListener(decor) { view, insets ->
+        // A hidden bar has no inset. A bar that does not reach this window has none either (the
+        // lower half of a split screen).
+        SystemStatusBar.report(insets.getInsets(statusBars).top > 0)
         ViewCompat.onApplyWindowInsets(view, if (masking()) insets.withoutBars() else insets)
     }
     ViewCompat.setWindowInsetsAnimationCallback(decor, object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
@@ -196,7 +203,8 @@ fun ComponentActivity.maskHiddenSystemBars() {
  * the content view whether the bars are masked or not.
  */
 fun ComponentActivity.reportTopCutouts() {
-    if (Build.VERSION.SDK_INT < 28) return
+    // Android 8 has no cutout API, so it reports no cutout, and the strip guesses no notch.
+    if (Build.VERSION.SDK_INT < 28) return TopCutouts.report(emptyList())
     ViewCompat.setOnApplyWindowInsetsListener(findViewById<View>(android.R.id.content)) { view, insets ->
         val rects = insets.displayCutout?.boundingRects.orEmpty()
         TopCutouts.report(rects.filter { it.top <= 0 && !it.isEmpty }.map { it.left..it.right })

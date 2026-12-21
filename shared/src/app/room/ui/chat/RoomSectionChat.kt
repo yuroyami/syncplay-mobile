@@ -60,6 +60,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -511,7 +514,8 @@ private fun SendKey(filled: Boolean, onClick: () -> Unit) {
  * notice, with no outline, shadow or plate, and each group of lines takes a band ([chatBands])
  * that fills the full width. Over video, the list has no panel behind it. Each line brings its own
  * plate when the background setting asks for one ([overVideoStyle]). Each step of [newestRequests]
- * scrolls to the newest line.
+ * scrolls to the newest line. While the list follows the newest line, it keeps its end in view when
+ * the newest row grows or the list gets shorter.
  */
 @Composable
 fun ChatBox(viewmodel: RoomViewmodel, modifier: Modifier = Modifier, isHUDVisible: Boolean, onGround: Boolean = false, newestRequests: Int = 0) {
@@ -539,8 +543,8 @@ fun ChatBox(viewmodel: RoomViewmodel, modifier: Modifier = Modifier, isHUDVisibl
     Box(modifier) {
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, messages.size - 1))
         val scope = rememberCoroutineScope()
-        /* The list follows the newest line until the reader scrolls it out of view. Only a scroll
-         * by the reader decides that: the list's own animation to a new message does not count. */
+        /* The list follows the newest line until the reader scrolls its end out of view. Only a scroll
+         * by the reader decides that: the list's own scrolls do not count. */
         var following by remember { mutableStateOf(true) }
         var unseen by remember { mutableIntStateOf(0) }
         var ownScrolls by remember { mutableIntStateOf(0) }
@@ -558,16 +562,36 @@ fun ChatBox(viewmodel: RoomViewmodel, modifier: Modifier = Modifier, isHUDVisibl
         LaunchedEffect(listState) {
             snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
                 if (scrolling || ownScrolls > 0) return@collect
-                following = listState.showsLastItem()
+                following = !listState.endHidden()
                 if (following) unseen = 0
             }
         }
+        val newestId by rememberUpdatedState(messages.lastOrNull()?.id)
+        var handledId by remember { mutableStateOf<Long?>(null) }
         LaunchedEffect(messages.lastOrNull()?.id) {
             if (messages.isEmpty()) return@LaunchedEffect
             // While the HUD is hidden, nobody reads back through the list, and a new line must have
             // a place in view to show at. So the list follows the newest line again.
             if (!isHUDVisible) following = true
             if (following) toNewest() else unseen++
+            handledId = newestId
+        }
+        /* A layout change without a new message keeps the first row in place: the newest row grows
+         * (its time shows), or the list gets shorter (the keyboard opens). The list follows its end. */
+        LaunchedEffect(listState) {
+            snapshotFlow { following && ownScrolls == 0 && handledId == newestId && !listState.isScrollInProgress && listState.endHidden() }
+                .collect { hidden ->
+                    if (!hidden) return@collect
+                    // The change can come during a layout pass, so the scroll waits for the next frame.
+                    withFrameNanos { }
+                    if (!following || ownScrolls > 0 || listState.isScrollInProgress || !listState.endHidden()) return@collect
+                    ownScrolls++
+                    try {
+                        listState.showEnd()
+                    } finally {
+                        ownScrolls--
+                    }
+                }
         }
         // A request from outside the list, such as the marker over a page of the portrait room.
         LaunchedEffect(newestRequests) {
@@ -646,11 +670,26 @@ private fun Selectable(content: @Composable () -> Unit) {
     if (platform == Platform.Desktop) SelectionContainer(content = content) else content()
 }
 
-/** Whether the newest line is at least partly on screen. True when there is nothing to show. */
-private fun LazyListState.showsLastItem(): Boolean {
+/** The distance in pixels by which the end of the newest line passes the bottom of the list, or null when the line is out of view. */
+private fun LazyListState.endOverflow(): Int? {
     val info = layoutInfo
-    val last = info.visibleItemsInfo.lastOrNull() ?: return true
-    return last.index >= info.totalItemsCount - 1
+    val last = info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 } ?: return null
+    return last.offset + last.size - (info.viewportEndOffset - info.afterContentPadding)
+}
+
+/** Whether the end of the list is out of view, in part or in whole. False when there is nothing to show. */
+private fun LazyListState.endHidden(): Boolean {
+    if (layoutInfo.totalItemsCount == 0) return false
+    return (endOverflow() ?: return true) > 0
+}
+
+/** Brings the end of the newest line to the bottom of the list, at once. */
+private suspend fun LazyListState.showEnd() {
+    val lastIndex = layoutInfo.totalItemsCount - 1
+    if (lastIndex < 0) return
+    if (endOverflow() == null) scrollToItem(lastIndex)
+    val overflow = endOverflow() ?: return
+    if (overflow > 0) scrollBy(overflow.toFloat())
 }
 
 /** The way back down to the newest line, shown only once something new arrived below. */

@@ -382,9 +382,9 @@ class SyncplayActivity : ComponentActivity() {
             // a value left out keeps the last true, and Home on the home screen would open PiP.
             builder.setAutoEnterEnabled(entersOnLeave())
         }
-        if (hasVideo) {
-            // The window takes the shape of the picture, inside the range that Android accepts.
-            val shape = pipAspectTenThousandths(roomViewmodel?.playerManager?.videoAspect?.value)
+        val noFile = roomOnScreen && roomViewmodel?.playerManager?.media?.value == null
+        val shape = pipWindowShape(hasVideo, noFile, roomViewmodel?.playerManager?.videoAspect?.value)
+        if (shape != null) {
             builder.setAspectRatio(android.util.Rational(shape, 10_000))
             // The picture's own rectangle inside the video layer, so the PiP window grows out of
             // the picture when it enters and leaves. Android wants a hint of the window's shape.
@@ -401,12 +401,14 @@ class SyncplayActivity : ComponentActivity() {
     internal var roomOnScreen = false
 
     /**
-     * Whether leaving the app enters PiP: a room on screen that shows a picture, playing or paused.
-     * The room has no PiP key, so a paused room enters too, and the window then shows the play key.
-     * An audio file or switched-off video would open a black window.
+     * Whether leaving the app enters PiP: a room on screen that shows a picture, playing or paused,
+     * or a room with other people and no file, where the window shows the room artwork and the
+     * newest chat lines ([app.player.PlayerManager.opensWindowOnLeave]). The room has no PiP key, so
+     * a paused room enters too, and the window then shows the play key. An audio file or
+     * switched-off video would open a black window.
      */
     private fun entersOnLeave(): Boolean =
-        roomOnScreen && roomViewmodel?.playerManager?.showsPicture() == true
+        roomOnScreen && roomViewmodel?.playerManager?.opensWindowOnLeave() == true
 
     /**
      * True from the moment the app opens a screen of its own (a file picker, a browser, a
@@ -703,6 +705,17 @@ internal fun <T> pipKeys(hasVideo: Boolean, key: T): List<T> = if (hasVideo) lis
 /** The label of the window's play or pause key, in the app's language at this moment. */
 internal fun pipActionLabel(playing: Boolean): String =
     runCatching { Localization.strings.let { if (playing) it.roomPause else it.roomPlay } }.getOrElse { if (playing) "Pause" else "Play" }
+
+/**
+ * The shape that the PiP parameters set, in ten-thousandths, or null to set none. A video gives the
+ * shape of its picture. A room with no file gives 16:9, because Android keeps the shape of the last
+ * parameters, which can be the shape of the last video.
+ */
+internal fun pipWindowShape(hasVideo: Boolean, noFile: Boolean, aspect: Float?): Int? = when {
+    hasVideo -> pipAspectTenThousandths(aspect)
+    noFile -> pipAspectTenThousandths(null)
+    else -> null
+}
 
 /** The PiP window shape for a picture of [aspect] (width / height), in ten-thousandths. Android accepts 1:2.39 to 2.39:1. */
 internal fun pipAspectTenThousandths(aspect: Float?): Int {

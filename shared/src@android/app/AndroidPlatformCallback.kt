@@ -1,6 +1,10 @@
 package app
 
 import app.voice.ui.chooseVoiceMode
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewModelScope
 import android.content.ClipData
@@ -55,6 +59,11 @@ internal class AndroidPlatformCallback(
     private val appContext: Context get() = contextObtainer().applicationContext
 
     private val audioManager by lazy { appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+
+    // The room hides the bars, and the mask zeroes their insets, but not the height at rest.
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    override fun statusBarsAtRest(): WindowInsets = WindowInsets.statusBarsIgnoringVisibility
 
     // A device feature cannot change while the app runs, so the system is asked once.
     override val supportsPictureInPicture: Boolean by lazy {

@@ -32,7 +32,8 @@ import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,7 @@ import app.theme.Space
 import app.theme.Type
 import app.theme.palette
 import app.uicomponents.LocalIsTelevision
+import app.utils.platformCallback
 
 /**
  * The top insets of the room screen: the status bars and the top of the display cutout (the
@@ -80,14 +82,29 @@ fun mirroredCutoutInsets(): WindowInsets {
 private val PortraitStripMin = 28.dp
 
 /**
- * The top insets of the portrait room: the place of the status strip above the stage. They are as
- * tall as the notch, and at least as tall as the room name with a margin, so the strip also has a
- * place on a screen without a notch. A solo room has the strip too, for its clock.
+ * The top inset that the status strip of the portrait room covers: the status bar at rest (its
+ * height when it shows, whether or not it shows now, see [app.PlatformCallback.statusBarsAtRest])
+ * or the top of the display cutout, whichever is taller. It does not change when the system shows
+ * or hides its bars.
  */
 @Composable
-fun portraitTopInsets(): WindowInsets {
+fun portraitTopInset(): Dp {
+    val density = LocalDensity.current
+    val bar = platformCallback.statusBarsAtRest().getTop(density)
+    val cutout = WindowInsets.displayCutout.getTop(density)
+    return with(density) { maxOf(bar, cutout).toDp() }
+}
+
+/**
+ * The height of the status strip of the portrait room, above the stage: [portraitTopInset], and at
+ * least as tall as the room name with a margin, so the strip also has a place on a screen without
+ * a notch. A solo room has the strip too, for its clock. The room screen reads it once and gives
+ * the one value to the strip, the stage, the video layer and the notices, so they always line up.
+ */
+@Composable
+fun portraitStripHeight(): Dp {
     val line = with(LocalDensity.current) { Type.label.lineHeight.toDp() }
-    return roomTopInsets().union(WindowInsets(top = maxOf(PortraitStripMin, line + Space.gapTight + 2.dp)))
+    return maxOf(portraitTopInset(), PortraitStripMin, line + Space.gapTight + 2.dp)
 }
 
 /**
@@ -109,6 +126,9 @@ fun portraitTopInsets(): WindowInsets {
  * to an open panel when [panelOpen] is true, so a long message stays in view. The status line
  * slides up out of the way meanwhile. The message list keeps its width ([LocalChatListWidth]).
  *
+ * The chat dock ends above the [keyboard] while it is open, so the newest message stays readable.
+ * The other docks stay where they are.
+ *
  * The video under the docks and the notices over them are not part of this frame.
  */
 @Composable
@@ -125,6 +145,7 @@ fun RoomFrame(
     center: (@Composable BoxScope.() -> Unit)? = null,
     chatWide: Boolean = false,
     panelOpen: Boolean = false,
+    keyboard: WindowInsets = WindowInsets.ime,
 ) {
     // A television cuts off the outer edge of the picture and reports no insets for it. The room
     // keeps its controls inside the margin that Android TV asks for (5 percent of 960x540dp).
@@ -134,6 +155,8 @@ fun RoomFrame(
     val sideInsets = mirroredCutoutInsets().union(tvSafe.only(WindowInsetsSides.Horizontal))
     val bottomInsets = WindowInsets.safeGestures.only(WindowInsetsSides.Bottom).union(tvSafe.only(WindowInsetsSides.Bottom))
     val transport = Space.rowTall + Space.gapTight
+    // The chat dock keeps clear of the bottom bar, or of the keyboard when that is taller.
+    val chatBottom = keyboard.only(WindowInsetsSides.Bottom).union(bottomInsets.add(WindowInsets(bottom = transport)))
     val density = LocalDensity.current
     var railWidth by remember { mutableStateOf(0.dp) }
     val wide = chatWide && !tall
@@ -179,8 +202,8 @@ fun RoomFrame(
                     .then(if (tall) Modifier.fillMaxWidth() else Modifier.width(chatWidth))
                     .fillMaxHeight()
                     .windowInsetsPadding(topInsets)
-                    .padding(top = if (tall) Space.row + Space.gap else Space.gapTight, bottom = transport)
-                    .windowInsetsPadding(bottomInsets),
+                    .padding(top = if (tall) Space.row + Space.gap else Space.gapTight)
+                    .windowInsetsPadding(chatBottom),
             ) {
                 CompositionLocalProvider(LocalChatListWidth provides if (tall) Dp.Unspecified else chatBase) { chat() }
             }
@@ -218,17 +241,17 @@ val PortraitTabRowHeight = Space.touchMin
 
 /**
  * The bounds of the stage, the video area of the room in a window taller than wide: the full width
- * in 16:9, under [topInsets] ([portraitTopInsets]). The video layer and the controls over it both
- * take these bounds.
+ * in 16:9, under the status strip, which is [stripHeight] tall ([portraitStripHeight]). The video
+ * layer and the controls over it both take these bounds.
  */
-fun Modifier.portraitStage(topInsets: WindowInsets): Modifier =
-    fillMaxWidth().windowInsetsPadding(topInsets).aspectRatio(16f / 9f)
+fun Modifier.portraitStage(stripHeight: Dp): Modifier =
+    fillMaxWidth().padding(top = stripHeight).aspectRatio(16f / 9f)
 
 /**
- * The room in a window taller than wide, top to bottom: the [strip] (the status strip, see
- * [portraitTopInsets]), the [stage] (see [portraitStage]), the [tabs], the main box ([main]: chat,
- * or one page in place of chat) and the [composer] (the chat input row). The strip and the composer
- * share one colour ([app.theme.Palette.roomBar]).
+ * The room in a window taller than wide, top to bottom: the [strip] (the status strip,
+ * [stripHeight] tall, see [portraitStripHeight]), the [stage] (see [portraitStage]), the [tabs],
+ * the main box ([main]: chat, or one page in place of chat) and the [composer] (the chat input
+ * row). The strip and the composer share one colour ([app.theme.Palette.roomBar]).
  *
  * The composer bar runs to the bottom edge of the screen: its colour fills the bottom inset, and
  * only its content keeps above the inset. With the keyboard open, the tab row folds away, and the
@@ -240,6 +263,7 @@ fun Modifier.portraitStage(topInsets: WindowInsets): Modifier =
 @Composable
 fun RoomPortraitFrame(
     keyboardOpen: Boolean,
+    stripHeight: Dp,
     modifier: Modifier = Modifier,
     lower: Modifier = Modifier,
     mainTop: () -> Int = { 0 },
@@ -251,12 +275,11 @@ fun RoomPortraitFrame(
 ) {
     // Above the keyboard while it is open, and above the bottom gesture area otherwise.
     val bottomInsets = WindowInsets.ime.union(WindowInsets.safeGestures).only(WindowInsetsSides.Bottom)
-    val top = portraitTopInsets()
     val bar = palette.roomBar
     Column(modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(top).background(bar)) { strip() }
+        Box(Modifier.fillMaxWidth().height(stripHeight).background(bar)) { strip() }
         // The strip takes the top insets, so nothing in the stage pads for the notch again.
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).consumeWindowInsets(top)) { stage() }
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).consumeWindowInsets(WindowInsets(top = stripHeight))) { stage() }
         Column(lower.weight(1f).fillMaxWidth().then(if (composer == null) Modifier.windowInsetsPadding(bottomInsets) else Modifier)) {
             // The composer pads for the bottom insets, so the tab row and the pages above it must not.
             Column(Modifier.weight(1f).fillMaxWidth().then(if (composer != null) Modifier.consumeWindowInsets(bottomInsets) else Modifier)) {

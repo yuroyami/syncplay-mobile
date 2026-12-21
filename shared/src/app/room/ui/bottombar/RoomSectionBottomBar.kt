@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -50,7 +52,9 @@ fun RoomBottomBarSection(modifier: Modifier) {
     val addCardOpen by LocalRoomUiState.current.mediaAddExpanded.collectAsState()
     val chatSupported by viewmodel.protocol.supportsChat.collectAsState()
 
-    Box(modifier.windowInsetsPadding(WindowInsets.safeGestures)) {
+    // Only the sides and the bottom. Padding for the gesture area of the top edge makes the bar
+    // taller, and its touch area then covers the newest chat line.
+    Box(modifier.windowInsetsPadding(WindowInsets.safeGestures.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

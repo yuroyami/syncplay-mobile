@@ -18,6 +18,12 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
+import android.graphics.drawable.ColorDrawable
+import kotlinx.coroutines.flow.drop
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.ClipEntry
@@ -184,12 +190,24 @@ actual fun EnterRoomMode(rotation: RoomRotation) {
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         val lightButtons = controller.isAppearanceLightNavigationBars
         val scrim = Build.VERSION.SDK_INT >= 29 && window.isNavigationBarContrastEnforced
+        // The day theme gives the window a light ground. A frame that shows the window must show black in the room.
+        val ground = window.decorView.background
+        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         controller.isAppearanceLightNavigationBars = false
         onDispose {
             if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = scrim
             controller.isAppearanceLightNavigationBars = lightButtons
+            window.setBackgroundDrawable(ground)
         }
+    }
+
+    // Some phones show the bars with the keyboard and leave them, so each open and close hides them again.
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(activity, keyboard, density) {
+        val owner = activity ?: return@LaunchedEffect
+        snapshotFlow { keyboard.getBottom(density) > 0 }.drop(1).collect { owner.hideSystemUI() }
     }
 
     LaunchedEffect(rotation) {

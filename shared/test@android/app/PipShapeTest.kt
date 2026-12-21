@@ -2,6 +2,7 @@ package app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The picture-in-picture window takes the picture's shape, inside the range that Android accepts. */
@@ -30,6 +31,17 @@ class PipShapeTest {
         val (l, t, r, b) = fittedBounds(0, 0, 1920, 1080, 2.39f)
         assertEquals(1920, r - l)
         assertTrue(t > 0 && b < 1080)
+    }
+
+    /**
+     * With no file, the window is 16:9, set every time, so it never keeps the shape of the last
+     * video. A file without a picture sets no shape.
+     */
+    @Test
+    fun aRoomWithNoFileGetsAWideWindow() {
+        assertEquals(17_778, pipWindowShape(hasVideo = false, noFile = true, aspect = 4f / 3))
+        assertEquals(13_333, pipWindowShape(hasVideo = true, noFile = false, aspect = 4f / 3))
+        assertNull(pipWindowShape(hasVideo = false, noFile = false, aspect = 4f / 3))
     }
 
     /** The window has its play key whenever a video is loaded, also when the room screen was locked. */

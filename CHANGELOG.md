@@ -2,6 +2,17 @@
 
 Written for people who use the app. The full engineering history is in the commit log.
 
+## 0.28.1
+
+- When you tap a chat message, its time now shows beside the name, as in "Sam - 9:05 PM". The message no longer moves down to make room for it.
+- Fixed the newest chat message in the landscape room, which took no tap on a phone. In both views, the newest message now also stays in view when its time shows.
+- While you type, the newest chat messages now stay above the keyboard. Before, the keyboard could cover them.
+- Android: picture-in-picture now also opens when you leave the app from a room with no video loaded. The window shows the room artwork and the newest chat messages. This does not apply to a room that you watch alone.
+- Android: fixed the status strip at the top of the portrait room, which could turn white and move when the keyboard or the GIF panel opened, on some phones.
+
+### Dependency Updates:
+- Ktor is updated to 3.6.3, Coil to 3.7.0, kotlinx.coroutines to 1.12.0-rc01, kotlinx-datetime to 0.9.0, AndroidX Core to 1.20.0 and AndroidX DataStore to 1.4.0-alpha01.
+
 ## 0.28.0
 
 - Chat messages no longer show their time at the end of the line. Tap a message to see its time, and tap it again to hide it. A long press still copies the message.

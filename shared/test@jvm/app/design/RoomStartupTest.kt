@@ -1,5 +1,6 @@
 package app.design
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
@@ -224,6 +225,8 @@ class RoomStartupTest {
             "equals" -> proxy === args?.firstOrNull()
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "RoomStartupTest platform"
+            // A proxy runs no default method, so the composable one answers here.
+            "statusBarsAtRest" -> WindowInsets(0)
             else -> when (method.returnType) {
                 java.lang.Boolean.TYPE -> false
                 java.lang.Integer.TYPE -> 0

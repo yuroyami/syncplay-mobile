@@ -49,9 +49,10 @@ import app.theme.AutoSize
 import app.theme.Radius
 import app.theme.Space
 import app.theme.Type
-import app.room.roomTopInsets
+import app.room.portraitTopInset
 import app.theme.palette
 import app.uicomponents.controls.controlStates
+import app.utils.SystemStatusBar
 import app.utils.TopCutouts
 import app.uicomponents.chromeSurface
 import androidx.compose.material.icons.Icons
@@ -254,24 +255,29 @@ private fun ConnectionLock(encrypted: Boolean) {
  * square, the lock, the room name and the episode tag follow it. The state text sits at the end,
  * after the people glyph of the people tab while connected. While the connection is down, a tap on
  * the state text reconnects. A [solo] room has no status, so its strip shows the clock alone. Both
- * ends keep out of the camera cutouts that the platform reports ([TopCutouts]). Where none are
- * reported, a notch is taken to sit in the middle of the edge ([middleNotchShare]).
+ * ends keep out of the camera cutouts that the platform reports ([TopCutouts]). On a platform that
+ * reports none, a notch is taken to sit in the middle of the edge ([middleNotchShare]).
+ *
+ * While the system shows its own status bar over the room ([SystemStatusBar]), the strip shows
+ * nothing, so two clocks never overlap. Its ground and its height stay.
  */
 @Composable
 fun RoomStatusStrip(modifier: Modifier = Modifier, solo: Boolean = false) {
+    val barShown by SystemStatusBar.shown.collectAsState()
+    if (barShown) return
     val viewmodel = LocalRoomViewmodel.current
     val status = if (solo) null else roomStatus()
     val reported by TopCutouts.spans.collectAsState()
-    val density = LocalDensity.current
-    val inset = with(density) { roomTopInsets().getTop(density).toDp() }
+    val inset = portraitTopInset()
     // The cutouts come in window pixels. The strip spans the window, but its own start counts.
     var left by remember { mutableFloatStateOf(0f) }
-    val cutouts = remember(reported, left) { reported.map { (it.first - left)..(it.last - left) } }
+    val cutouts = remember(reported, left) { reported.orEmpty().map { (it.first - left)..(it.last - left) } }
     RoomStatusStripContent(
         status = status,
         clock = rememberStripClock(),
         cutouts = cutouts,
-        middleNotch = middleNotchShare(inset),
+        // Only a platform that reports no cutouts gets the guess. A report of none means no notch.
+        middleNotch = if (reported == null) middleNotchShare(inset) else 0f,
         onReconnect = { viewmodel.networkManager.reconnectNow() },
         modifier = modifier.onGloballyPositioned { left = it.positionInWindow().x },
     )

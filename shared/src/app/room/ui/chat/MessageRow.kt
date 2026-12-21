@@ -1,9 +1,11 @@
 package app.room.ui.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import app.theme.Motion
@@ -47,7 +49,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -220,7 +226,9 @@ internal fun chatBands(messages: List<Message>): List<Color> {
  * margin at the top and the bottom of its group, and at both sides. [next] tells the line whether
  * it ends its group.
  *
- * A tap shows the time of the line, small and dim, above its start. A second tap hides it. The
+ * A tap shows the time of the line, small and dim. A second tap hides it. On a line that shows the
+ * name, the time sits on the name's line, after the name ([NameLine]), and the row keeps its height.
+ * On a line without a name (a grouped line or an event), the time sits above the line's start. The
  * spoken description always has the name and the time.
  */
 @Composable
@@ -248,6 +256,8 @@ fun MessageRow(
     val spoken = listOfNotNull(message.sender, message.timestamp, message.content).joinToString(", ")
     val showsImage = message.isImageUrl && (message.isFromTrustedImageHost || message.content in viewmodel.uiState.revealedImages)
     val sender = message.sender
+    // A line that draws its own name shows the time beside the name, not above the line.
+    val headed = sender != null && !grouped
     val shades = LocalPersonShades.current
     val tag = remember(sender, message.isMainUser, chatPalette, shades) { sender?.let { chatPalette.nameColor(it, message.isMainUser, shades) } }
     // A band keeps its margin inside the group. Over video, only a new group gets a gap above it.
@@ -295,16 +305,18 @@ fun MessageRow(
                 if (announce) liveRegion = LiveRegionMode.Polite
             },
     ) {
+        val timeStyle = Type.value.copy(fontSize = (style.fontSize - 3).coerceAtLeast(MIN_TIME_SIZE).sp)
+        val timeColor = chatPalette.timeColor(style.overVideo).copy(alpha = TIME_ALPHA)
         AnimatedVisibility(
-            visible = timeShown && !onlyName,
+            visible = timeShown && !onlyName && !headed,
             enter = fadeIn(Motion.quick()) + expandVertically(Motion.quick()),
             exit = fadeOut(Motion.quick()) + shrinkVertically(Motion.quick()),
         ) {
             OutlinedText(
                 // The whole string: a 12-hour clock reads "9:05 PM".
                 text = AnnotatedString(message.timestamp),
-                style = Type.value.copy(fontSize = (style.fontSize - 3).coerceAtLeast(MIN_TIME_SIZE).sp),
-                color = chatPalette.timeColor(style.overVideo).copy(alpha = TIME_ALPHA),
+                style = timeStyle,
+                color = timeColor,
                 outline = style.outline,
                 shadow = style.shadow,
                 maxLines = 1,
@@ -318,13 +330,29 @@ fun MessageRow(
             val plate = style.plate.takeUnless { onlyName }
             Box {
                 Column(Modifier.then(if (plate != null && style.widePlate) Modifier.fillMaxWidth() else Modifier).plate(plate).padding(start = DashWidth + DashGap)) {
-                    if (!grouped) {
-                        OutlinedText(
-                            text = AnnotatedString(BIDI_ISOLATE_START + sender + BIDI_ISOLATE_END),
-                            style = name,
-                            color = tag ?: chatPalette.friendtagColor,
-                            outline = style.outline,
-                            shadow = style.shadow,
+                    if (headed) {
+                        NameLine(
+                            timeShown = timeShown && !onlyName,
+                            name = {
+                                OutlinedText(
+                                    text = AnnotatedString(BIDI_ISOLATE_START + sender + BIDI_ISOLATE_END),
+                                    style = name,
+                                    color = tag ?: chatPalette.friendtagColor,
+                                    outline = style.outline,
+                                    shadow = style.shadow,
+                                    maxLines = 1,
+                                )
+                            },
+                            time = {
+                                OutlinedText(
+                                    text = AnnotatedString(TIME_SEPARATOR + message.timestamp),
+                                    style = timeStyle,
+                                    color = timeColor,
+                                    outline = style.outline,
+                                    shadow = style.shadow,
+                                    maxLines = 1,
+                                )
+                            },
                         )
                     }
                     if (message.isImageUrl) {
@@ -368,6 +396,47 @@ fun MessageRow(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Between the name and the time on the name's line: "Sam - 9:05 PM". */
+private const val TIME_SEPARATOR = " - "
+
+/**
+ * The [name] of a line, and after it the [time] of the line while [timeShown]. The two texts share
+ * one baseline. The row keeps the height of the name, so the time never moves the line under it.
+ * The time keeps its whole width, and a long name gives way with an ellipsis.
+ */
+@Composable
+private fun NameLine(timeShown: Boolean, name: @Composable () -> Unit, time: @Composable () -> Unit) {
+    Layout(
+        content = {
+            name()
+            AnimatedVisibility(
+                visible = timeShown,
+                enter = fadeIn(Motion.quick()) + expandHorizontally(Motion.quick(), expandFrom = Alignment.Start),
+                exit = fadeOut(Motion.quick()) + shrinkHorizontally(Motion.quick(), shrinkTowards = Alignment.Start),
+            ) { time() }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        // The time first, so the name gets the width that is left.
+        val after = measurables.getOrNull(1)?.measure(loose.copy(maxHeight = Constraints.Infinity))
+        val timeWidth = after?.width ?: 0
+        val nameMax = if (loose.hasBoundedWidth) (loose.maxWidth - timeWidth).coerceAtLeast(0) else Constraints.Infinity
+        val head = measurables[0].measure(loose.copy(maxWidth = nameMax))
+        val width = (head.width + timeWidth).coerceIn(constraints.minWidth, constraints.maxWidth)
+        layout(width, head.height.coerceAtLeast(constraints.minHeight)) {
+            // Relative places, so a right-to-left language puts the time on the left of the name.
+            head.placeRelative(0, 0)
+            if (after != null) {
+                val nameBaseline = head[FirstBaseline]
+                val timeBaseline = after[FirstBaseline]
+                val y = if (nameBaseline != AlignmentLine.Unspecified && timeBaseline != AlignmentLine.Unspecified) nameBaseline - timeBaseline
+                        else head.height - after.height
+                after.placeRelative(head.width, y)
             }
         }
     }

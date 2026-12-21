@@ -60,6 +60,14 @@ class PlayerManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
     }
 
     /**
+     * Whether leaving the app opens the picture-in-picture window, while the room is on screen: the
+     * room shows a picture ([showsPicture]), or no file is loaded in a room with other people, so
+     * the window shows the room artwork and the newest chat lines. A solo room with no file has
+     * nothing to show. A sound file and a file with its video switched off open no window.
+     */
+    fun opensWindowOnLeave(): Boolean = showsPicture() || (media.value == null && !viewmodel.isSoloMode)
+
+    /**
      * True while the engine fills its buffer or opens media, instead of showing frames.
      *
      * Every engine reports this in its own way (a state constant, a cache property, a status

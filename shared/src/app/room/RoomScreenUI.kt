@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.LocalGlobalViewmodel
 import app.LocalRoomUiState
@@ -250,6 +251,8 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
     // A window taller than wide gets the portrait layout: the video on top, and chat under it.
     // Picture-in-picture shows the video alone, whatever the shape of its window.
     val portrait = tall && !isInPipMode
+    // One height for the status strip of the portrait room. The strip, the stage, the video layer and the notices all take it.
+    val stripHeight = portraitStripHeight()
     // The main box under the video shows one page at a time, so the open panels follow that rule.
     SideEffect { viewmodel.uiState.onePage = portrait }
     // Notices under the stage push the main box down, with a gap above and under them.
@@ -295,7 +298,7 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         Box(Modifier.fillMaxSize().then(ground).roomPointer(viewmodel.uiState, pointerHidden).mediaDropTarget(drop).arrowEntersAt(initialFocusRequester)) {
             /* In portrait, the video layer takes the bounds of the stage. It keeps this place in the
              * composition in both layouts, so a rotation keeps the engine and its surface. */
-            val videoBounds = if (portrait) Modifier.portraitStage(portraitTopInsets()) else Modifier.matchParentSize()
+            val videoBounds = if (portrait) Modifier.portraitStage(stripHeight) else Modifier.matchParentSize()
             Box(videoBounds.glassBackdropLayer(roomHazeState)) {
                 if (!hasVideo) RoomBackgroundArtwork(stage = portrait)
 
@@ -341,10 +344,10 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
                         Box(Modifier.align(Alignment.BottomStart).padding(Space.gapTight)) { FadingMessageLayout() }
                     }
                     lockedMode -> RoomUnlockableLayout()
-                    else -> RoomHud(viewmodel, soloMode, hasVideo, tall, railHorizontal, portrait, initialFocusRequester, mainBoxTop)
+                    else -> RoomHud(viewmodel, soloMode, hasVideo, tall, railHorizontal, portrait, stripHeight, initialFocusRequester, mainBoxTop)
                 }
 
-                if (!isInPipMode) RoomNotices(viewmodel, soloMode, portrait, noticeInset)
+                if (!isInPipMode) RoomNotices(viewmodel, soloMode, portrait, stripHeight, noticeInset)
                 if (!isInPipMode) VoiceTalkOverlay()
             }
 
@@ -606,10 +609,11 @@ private fun LeaveRoomAsk(viewmodel: RoomViewmodel) {
  * In portrait, the notices sit at the top center of the stage (the video area) while its controls
  * are hidden. While the controls show, the stage has no free row between the Controls key and the
  * play key, so the notices glide under the stage. There they push the main box down through
- * [inset], so they cover no chat line. No chat lines fade in, because chat is on screen.
+ * [inset], so they cover no chat line. No chat lines fade in, because chat is on screen. In
+ * portrait, the notices start under the status strip, which is [stripHeight] tall.
  */
 @Composable
-private fun BoxScope.RoomNotices(viewmodel: RoomViewmodel, soloMode: Boolean, portrait: Boolean, inset: NoticeInset) {
+private fun BoxScope.RoomNotices(viewmodel: RoomViewmodel, soloMode: Boolean, portrait: Boolean, stripHeight: Dp, inset: NoticeInset) {
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize
     val controlsShown by viewmodel.uiState.visibleHUD.collectAsState()
@@ -630,7 +634,7 @@ private fun BoxScope.RoomNotices(viewmodel: RoomViewmodel, soloMode: Boolean, po
     Column(
         modifier = Modifier.align(Alignment.TopCenter)
             .fillMaxWidth()
-            .windowInsetsPadding(if (portrait) portraitTopInsets() else roomTopInsets())
+            .then(if (portrait) Modifier.padding(top = stripHeight) else Modifier.windowInsetsPadding(roomTopInsets()))
             .padding(top = top)
             .padding(horizontal = Space.gutter)
             .onSizeChanged { inset.height = it.height },
@@ -673,6 +677,7 @@ private fun RoomHud(
     tall: Boolean,
     railHorizontal: Boolean,
     portrait: Boolean,
+    stripHeight: Dp,
     initialFocusRequester: FocusRequester,
     mainBoxTop: () -> Int,
 ) {
@@ -760,6 +765,7 @@ private fun RoomHud(
     if (portrait) {
         RoomPortraitFrame(
             keyboardOpen = isKeyboardOpen,
+            stripHeight = stripHeight,
             lower = Modifier.onFocusChanged { lowerFocused = it.hasFocus },
             mainTop = mainBoxTop,
             // The status line sits in the strip above the stage, so it never fades (#236). A solo

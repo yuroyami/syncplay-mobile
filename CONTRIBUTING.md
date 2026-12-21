@@ -351,12 +351,17 @@ protocol) mark a play state change that the other side has not confirmed yet.
   system also calls it when the app opens a screen of its own, such as a file picker, so the
   activity skips it then.
 - On Android, the room has no picture-in-picture key. The window opens by itself when the person
-  leaves the app from a room that shows a picture, playing or paused (`entersOnLeave`). So
+  leaves the app from a room that shows a picture, playing or paused, or from a room with other
+  people and no file (`opensWindowOnLeave`, read by `entersOnLeave`). With no file, the window
+  shows the room artwork and the newest chat lines. A solo room with no file opens no window. So
   `offersPictureInPictureKey` is false there, and the rail and the More page show no key.
 - Android 12 and later decide on auto-enter from the last parameters that the app set. So the
-  room calls `onPlayback` for each play state, each loaded file and each new track list, and the
-  activity builds the parameters again. A file without a picture, or with its video switched
-  off, then opens no empty window.
+  room calls `onPlayback` for each play state, each loaded file, each removed file and each new
+  track list, and the activity builds the parameters again. A file without a picture, or with its
+  video switched off, then opens no empty window.
+- With no file, the picture-in-picture parameters set 16:9 each time (`pipWindowShape`). Android
+  merges new parameters into the old ones, so a shape that is left out keeps the shape of the last
+  video.
 - iOS opens the window by itself only while the video plays
   (`canStartPictureInPictureAutomaticallyFromInline`). AVPlayer sets the flag, and VLCKit sets it
   in its own controller. KitePlayer builds its window surface only when `start()` runs, so it
@@ -637,21 +642,34 @@ The portrait room:
   line and no page header.
 - The status strip (`RoomStatusStrip`) is the band above the stage. It shows the time of day, the
   connection, the room name and the state text, so nothing of the status sits on the video. The
-  strip is as tall as the notch, and at least as tall as the room name with a margin
-  (`portraitTopInsets`). A solo room has the strip too, with the clock alone.
+  strip is as tall as the status bar at rest or the notch, whichever is taller, and at least as
+  tall as the room name with a margin (`portraitStripHeight`). A solo room has the strip too, with
+  the clock alone.
+- The status bar at rest is its height when it shows, whether or not it shows now
+  (`statusBarsAtRest` of `PlatformCallback`). On Android it is `statusBarsIgnoringVisibility`,
+  which `maskHiddenSystemBars` does not change. So the strip never moves when the system shows or
+  hides its bars, for example with the keyboard or the GIF drawer.
 - The strip and the composer have one ground colour, `Palette.roomBar`: the panel colour laid on
   the room ground, so it is opaque.
 - The clock of the strip shows hours and minutes in the 12-hour or 24-hour format of the device,
   without AM or PM (`generateClockstamp(period = false)`). It wakes on each minute boundary, so the
   strip does not recompose between minutes. A screen reader skips the clock, because the strip is
   a live region and would speak each new minute.
-- Everything that lines up with the stage pads for `portraitTopInsets`, never for `roomTopInsets`:
-  the stage, the video layer and the notices. With `roomTopInsets`, the video layer and the stage
-  do not line up on a phone without a notch.
+- The room screen reads `portraitStripHeight` once. The strip, the stage, the video layer and the
+  notices all take that one value as plain padding or height, never `windowInsetsPadding`. Two
+  reads of the insets in two places can differ for a frame, and then the strip and the video do
+  not line up.
+- While the system shows its own status bar over the room (split screen, or a phone that brings
+  the bar back), the strip keeps its ground and its height, but shows nothing, so two clocks never
+  overlap. Android 11 and later report the bar to `SystemStatusBar` from the decor listener of
+  `maskHiddenSystemBars`, before the mask: the bar shows while its inset at the top of the window
+  is not zero. Below Android 11 the insets keep the height of a hidden status bar, so nothing is
+  reported there. The other platforms report nothing.
 - The strip keeps its text out of the camera cutouts. On Android, `reportTopCutouts` puts the
-  cutouts of the window insets into `TopCutouts`. The other platforms report none, and the strip
-  then takes a notch in the middle, with a width guessed from the height of the inset
-  (`middleNotchShare`).
+  cutouts of the window insets into `TopCutouts`, an empty list when there are none. The other
+  platforms report nothing, and the strip then takes a notch in the middle, with a width guessed
+  from the height of the inset (`middleNotchShare`). A report of no cutouts gets no guess, or a
+  phone without a notch would get a gap in the middle of its strip.
 - Beside a wide notch, as on an iPhone with a notch, a side of the strip gets less than 80dp. The
   strip is then compact (`CompactStretch`): it keeps smaller margins, and it drops the lock, the
   episode tag and the people glyph. The strip is compact too when the clock, the connection
@@ -687,6 +705,23 @@ Chat:
 - The lines of one person form a group (`grouped`: the same sender within a minute). A 2dp dash in
   the person's colour runs down the start edge of the whole group, like the dash of an event line.
   A GIF or a sticker sits under the name, with no card around it.
+- A tap on a chat line shows its time. On a line that shows the name, the time sits on the name's
+  line ("Sam - 9:05 PM", `NameLine`), and the row keeps its height, so the lines shown while the
+  room controls are hidden keep their places. A long name gives way with an ellipsis. On a line
+  without a name (a grouped line or an event), the time sits above the line.
+- While the chat list follows the newest line, it keeps its end in view whenever its layout changes
+  without a new message: the newest row grows, or the list gets shorter (the keyboard opens). Only
+  a scroll by the reader ends the following. Without this, the list keeps its first row in place,
+  and the newest line slides under the bottom edge.
+- In the landscape room, the chat dock ends above the keyboard (`keyboard` of `RoomFrame`): its
+  bottom padding is the larger of the keyboard and the bottom bar with the gesture area. The
+  composer sits at the top of the dock, so without this the newest messages hide under the
+  keyboard while the person types. The other docks do not move.
+- A dock of the landscape room takes every touch inside its bounds, also where it draws nothing
+  (`holdsHudWhileHovered` is a pointer input, and the docks are siblings). So a dock must not be
+  larger than what it shows. The bottom bar pads for the gesture areas of the sides and the bottom
+  only. With the top area too, the bar grows on a phone, and the newest chat line under it gets no
+  tap.
 - `nameColor` gives each person a colour. The local user keeps the self colour. Every other person
   gets one of 15 shades of the friend colour (`shadeOf`): five hue turns of up to 48 degrees, each
   at three lightness steps. The name picks a shade through an FNV-1a hash (`preferredShade`).
@@ -772,6 +807,11 @@ Media, playlist and settings:
 - In the room, `EnterRoomMode` also turns off the contrast scrim of the navigation bar (API 29 and
   up) and gives the bar light buttons. So the bar stays clear over the composer, also with 3-button
   navigation. Leaving the room puts both values back.
+- In the room, `EnterRoomMode` also sets the window background to black, and leaving the room puts
+  the old background back. The day theme gives the window a near-white background, and a frame
+  where the window shows through would be white.
+- `EnterRoomMode` hides the system bars again each time the keyboard opens or closes. Some phones
+  show the bars with the keyboard and leave them.
 - `EnterRoomMode` takes a `RoomRotation`. `Landscape` maps to `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`
   on Android and to the landscape mask on iOS (#243). `Portrait` maps to
   `SCREEN_ORIENTATION_PORTRAIT` and to the portrait mask (#249). The room never turns with the

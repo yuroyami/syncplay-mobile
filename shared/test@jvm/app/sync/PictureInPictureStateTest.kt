@@ -1,7 +1,9 @@
 package app.sync
 
 import app.player.PlayerImpl
+import app.design.RoomRig
 import app.player.models.Track
+import app.player.models.TrackChoice
 import app.room.HoldReason
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -27,6 +29,36 @@ class PictureInPictureStateTest {
         room.waitUntil("the load that fails") { !room.alice.player.failNextLoad }
         pause(200)
         assertFalse(manager.showsPicture(), "Leaving the app must not open a window with the last picture of the previous file")
+    }
+
+    /**
+     * Leaving the app opens the window for a file with a picture, and for a room with other people
+     * and no file, where the window shows the room artwork and the newest chat lines. A sound file
+     * and a file with its video switched off open none.
+     */
+    @Test
+    fun theWindowOpensOnLeaveForAPictureOrASharedRoomWithNoFile() = TwoClientRoom().use { room ->
+        val manager = room.alice.viewmodel.playerManager
+        room.waitUntil("alice connects") { room.alice.connected }
+        assertTrue(manager.opensWindowOnLeave(), "A room with other people and no file opens the window")
+        room.joinAndLoad()
+        runOnMain { manager.videoAspect.value = 16f / 9 }
+        assertTrue(manager.opensWindowOnLeave(), "A file with a picture opens the window")
+        runOnMain { manager.currentTrackChoices.video = TrackChoice.Off }
+        assertFalse(manager.opensWindowOnLeave(), "A file with its video switched off opens no window")
+        runOnMain {
+            manager.currentTrackChoices.video = null
+            room.alice.player.listsVideo = true
+            manager.media.value?.tracks?.add(SoundTrack)
+        }
+        assertFalse(manager.opensWindowOnLeave(), "A sound file opens no window")
+    }
+
+    /** A solo room with no file has no chat and no picture, so it opens no window. */
+    @Test
+    fun aSoloRoomWithNoFileOpensNoWindow() = RoomRig.model(solo = true) { viewmodel ->
+        viewmodel.playerManager.media.value = null
+        assertFalse(viewmodel.playerManager.opensWindowOnLeave())
     }
 
     /** A file that is still opening has shown no picture yet, and it may hold sound only. */

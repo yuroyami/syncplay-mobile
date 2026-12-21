@@ -1,5 +1,8 @@
 package app
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.StateFlow
 import app.home.HomeViewmodel
 import app.home.JoinConfig
@@ -163,6 +166,14 @@ interface PlatformCallback {
 
     /** Whether the app is in the background now. Only iOS answers, for a PiP window that closes there. */
     val appInBackground: Boolean get() = false
+
+    /**
+     * The status bar at rest: its height when it shows, whether or not it shows now. The status
+     * strip of the portrait room takes its height from it, so the strip does not move when the
+     * system shows or hides the bar. Android overrides it, because the room hides the bar there.
+     */
+    @Composable
+    fun statusBarsAtRest(): WindowInsets = WindowInsets.statusBars
 
     /** Delivers a touch-feedback pulse on the platform UI thread, respecting device settings. */
     fun performHapticFeedback()

@@ -10,9 +10,10 @@ import kotlinx.coroutines.flow.asStateFlow
  * insets. The other platforms report none, and the strip then assumes a notch in the middle.
  */
 object TopCutouts {
-    private val current = MutableStateFlow<List<IntRange>>(emptyList())
+    private val current = MutableStateFlow<List<IntRange>?>(null)
 
-    val spans: StateFlow<List<IntRange>> = current.asStateFlow()
+    /** The spans, or null on a platform that reports none. An empty list means no cutout on the top edge. */
+    val spans: StateFlow<List<IntRange>?> = current.asStateFlow()
 
     fun report(spans: List<IntRange>) {
         current.value = spans

@@ -22,11 +22,14 @@ import app.room.ui.statinfo.RoomStatus
 import app.room.ui.statinfo.RoomStatusStripContent
 import app.room.ui.statinfo.STRIP_CLOCK
 import app.theme.palette
+import app.utils.SystemStatusBar
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextLayoutResult
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -247,6 +250,73 @@ class StatusStripTest {
     @Test
     fun aConnectedStripHasNoReconnectKey() = strip(390, 28, { Strip(connected, 28) }) {
         assertTrue(nodes().none { SemanticsActions.OnClick in it.config }, "Nothing in a connected strip reacts to a tap")
+    }
+
+    /* The strip in the portrait room: one height for the strip, the stage and the video layer. */
+
+    /** The video layer, as the rig's player draws it. */
+    private val videoTag = "video-layer"
+
+    /** The status bar at rest and the top cutout, in dp, and the strip height that they give. */
+    private val tops = listOf(
+        Triple(0, 0, 28f),
+        // A small camera hole, a little taller than the status bar.
+        Triple(24, 30, 30f),
+        // A tall notch with a taller status bar.
+        Triple(48, 44, 48f),
+    )
+
+    private fun RoomRig.Room.videoTop(): Float = boundsOf(assertNotNull(allNodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == videoTag }, "The video layer is laid out")).top
+
+    /** The stage, where the gesture layer offers the hidden controls back. */
+    private fun RoomRig.Room.stageTop(): Float = boundsOf(assertNotNull(
+        allNodes().firstOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.label == EnAppStrings.roomControlsHidden },
+        "The stage offers the hidden controls",
+    )).top
+
+    private fun RoomRig.Room.clock(): SemanticsNode? = allNodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == STRIP_CLOCK }
+
+    private fun portraitRoom(statusBarDp: Int, cutoutDp: Int, drive: RoomRig.Room.() -> Unit) = RoomRig.drive(
+        solo = false, television = false, withVideo = true, widthDp = 400, heightDp = 860,
+        statusBarPx = statusBarDp * 2, cutoutTopPx = cutoutDp * 2,
+        picture = { m -> Box(m.testTag(videoTag)) },
+        drive = drive,
+    )
+
+    @Test
+    fun theStripTheStageAndTheVideoLayerLineUp() {
+        for ((bar, cutout, height) in tops) {
+            portraitRoom(bar, cutout) {
+                driver.frames(20)
+                ui.visibleHUD.value = false
+                driver.frames(30)
+                val clock = boundsOf(assertNotNull(clock(), "The strip shows the clock ($bar, $cutout)"))
+                assertEquals(height, videoTop() / 2f, 0.5f, "The video layer starts under the strip ($bar, $cutout)")
+                assertEquals(height, stageTop() / 2f, 0.5f, "The stage starts under the strip ($bar, $cutout)")
+                assertTrue(clock.bottom / 2f <= height + 0.5f, "The clock sits in the strip ($bar, $cutout)")
+            }
+        }
+    }
+
+    /** When the system shows its own status bar, the strip keeps its height and hides its content, so two clocks never overlap. */
+    @Test
+    fun theStripYieldsToTheSystemStatusBarAndKeepsItsHeight() = portraitRoom(48, 44) {
+        try {
+            driver.frames(20)
+            val clock = boundsOf(assertNotNull(clock(), "The strip shows the clock"))
+            val video = videoTop()
+            SystemStatusBar.report(true)
+            driver.frames(20)
+            assertNull(clock(), "The strip hides its clock while the system shows its own status bar")
+            assertTrue(allNodes().none { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == viewmodel.session.currentRoom } == true }, "The strip hides the room name")
+            assertEquals(video, videoTop(), 0.5f, "The video layer does not move")
+            SystemStatusBar.report(false)
+            driver.frames(20)
+            assertEquals(clock, boundsOf(assertNotNull(clock(), "The clock comes back")), "The clock comes back to its place")
+            assertEquals(video, videoTop(), 0.5f, "The video layer stays")
+        } finally {
+            SystemStatusBar.report(false)
+        }
     }
 
     /* Renders, for a look by eye. */

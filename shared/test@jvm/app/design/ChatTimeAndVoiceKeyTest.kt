@@ -1,5 +1,6 @@
 package app.design
 
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import app.i18n.EnAppStrings
@@ -10,14 +11,13 @@ import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A tap on a chat line shows its time. The voice key sits before the GIF key in the composer (the
- * chat input row), also in a room with no video. A room without chat has no composer, and there
+ * A tap on a chat line shows its time, beside the name on a line that shows the name. The voice
+ * key sits before the GIF key in the composer (the chat input row), also in a room with no video. A room without chat has no composer, and there
  * the voice key stays on the bottom bar or the tab row.
  */
 class ChatTimeAndVoiceKeyTest {
@@ -29,24 +29,92 @@ class ChatTimeAndVoiceKeyTest {
             Message(sender = sender, content = content, timestamp = DesignHarness.CHAT_TIME)
     }
 
+    /** The text node that shows the time of a line: the time alone, or "- 9:41 PM" after a name. */
+    private fun RoomRig.Room.timeText(): SemanticsNode? = allNodes().lastOrNull { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text.endsWith(DesignHarness.CHAT_TIME) } == true
+    }
+
+    /** The chat row that says [text]. A row carries its whole line as its spoken description. */
+    private fun RoomRig.Room.rowSaying(text: String): SemanticsNode = allNodes().first { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { text in it } == true
+    }
+
+    /** The last text node that holds [text], where the layout puts it. */
+    private fun RoomRig.Room.textOf(text: String) = boundsOf(assertNotNull(
+        allNodes().lastOrNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { text in it.text } == true },
+        "The text \"$text\" is laid out",
+    ))
+
     @Test
     fun aTapShowsTheTimeOfALineAndASecondTapHidesIt() =
         RoomRig.drive(solo = false, television = false, withVideo = true) {
             send("Sam", "ok, starting from the cold open")
             driver.frames(20)
-            assertFalse(driver.shows(DesignHarness.CHAT_TIME), "No line shows its time before a tap")
+            assertNull(timeText(), "No line shows its time before a tap")
 
-            val row = allNodes().first { node ->
-                node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { "cold open" in it } == true
-            }
+            val row = rowSaying("cold open")
             driver.tap(boundsOf(row).center)
             driver.frames(20)
-            assertTrue(driver.shows(DesignHarness.CHAT_TIME), "A tap shows the time of the line")
+            assertNotNull(timeText(), "A tap shows the time of the line")
             driver.save("chat-time-tapped")
 
             driver.tap(boundsOf(row).center)
             driver.frames(20)
-            assertFalse(driver.shows(DesignHarness.CHAT_TIME), "A second tap hides the time")
+            assertNull(timeText(), "A second tap hides the time")
+        }
+
+    /** A line that shows the name shows its time on the name's line, "Sam - 9:41 PM", and keeps its height. */
+    @Test
+    fun aHeadedLineShowsTheTimeBesideTheNameAndKeepsItsHeight() {
+        for ((width, height) in shapes) {
+            RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = width, heightDp = height) {
+                send("Sam", "ok, starting from the cold open")
+                driver.frames(20)
+                val before = boundsOf(rowSaying("cold open"))
+                driver.tap(before.center)
+                driver.frames(20)
+                val time = assertNotNull(timeText(), "A tap shows the time ($width x $height)")
+                assertEquals(" - " + DesignHarness.CHAT_TIME, time.config[SemanticsProperties.Text].single().text, "The time follows the name after a hyphen")
+                val name = textOf("Sam")
+                val bounds = boundsOf(time)
+                assertTrue(bounds.left >= name.right - 0.5f, "The time sits after the name ($width x $height)")
+                // The time shares the name's baseline, so its smaller text sits a little lower in the line.
+                assertTrue(bounds.top >= name.top - 0.5f && bounds.center.y <= name.bottom, "The time ($bounds) sits on the name's line ($name, $width x $height)")
+                assertTrue(bounds.center.y < textOf("cold open").top, "The time sits above the message ($width x $height)")
+                assertEquals(before.height, boundsOf(rowSaying("cold open")).height, 0.5f, "The row keeps its height ($width x $height)")
+            }
+        }
+    }
+
+    /** A long name gives way with an ellipsis, so the time stays whole on the name's line. */
+    @Test
+    fun aLongNameGivesWayToTheTime() =
+        RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = 400, heightDp = 860) {
+            send("Christopher_Lee_and_all_of_his_friends_from_school_and_work", "ok")
+            driver.frames(20)
+            val before = boundsOf(rowSaying("Christopher"))
+            driver.tap(before.center)
+            driver.frames(20)
+            val time = boundsOf(assertNotNull(timeText(), "A tap shows the time"))
+            val row = boundsOf(rowSaying("Christopher"))
+            assertTrue(time.right <= row.right + 0.5f, "The time stays inside the row, at ${time.right} of ${row.right}")
+            assertEquals(before.height, row.height, 0.5f, "The row keeps its height")
+        }
+
+    /** A grouped line has no name of its own, so its time shows above the line, as before. */
+    @Test
+    fun aGroupedLineShowsTheTimeAboveTheLine() =
+        RoomRig.drive(solo = false, television = false, withVideo = true) {
+            send("Sam", "ok, starting from the cold open")
+            send("Sam", "the subtitles are late")
+            driver.frames(20)
+            val before = boundsOf(rowSaying("subtitles"))
+            driver.tap(before.center)
+            driver.frames(20)
+            val time = assertNotNull(timeText(), "A tap shows the time")
+            assertEquals(DesignHarness.CHAT_TIME, time.config[SemanticsProperties.Text].single().text, "A grouped line shows the time alone")
+            assertTrue(boundsOf(time).bottom <= textOf("subtitles").top + 0.5f, "The time sits above the line")
+            assertTrue(boundsOf(rowSaying("subtitles")).height > before.height, "The line grows to make room for the time")
         }
 
     @Test
