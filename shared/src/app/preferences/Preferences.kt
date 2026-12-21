@@ -500,7 +500,7 @@ object Preferences {
     val MEDIA_RESOLVER_ENABLED = Pref("pref_media_resolver_enabled", true) {
         title = { it.settingMediaResolverTitle }
         summary = { it.settingMediaResolverSummary }
-        detail = { it.settingMediaResolverDetail }
+        detail = { it.settingMediaResolverDetail(mediaResolver.sites.orEmpty()) }
         icon = Icons.Filled.Language
     }
 

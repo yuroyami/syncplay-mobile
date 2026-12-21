@@ -1,13 +1,15 @@
-package app.player.resolver
+package app.player.resolver.pages
 
+import app.player.resolver.hasMediaResolver
+import app.player.resolver.mediaResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** What the media resolver of Android and desktop says about a link, before any network request. */
-class NewPipeMediaResolverTest {
+/** What the media resolver of the desktop app and the exoOnly APK says about a link, before any network request. */
+class PageMediaResolverTest {
 
     @Test
     fun itRecognisesTheLinkFormsOfYouTube() {
@@ -20,7 +22,7 @@ class NewPipeMediaResolverTest {
             "https://www.youtube.com/live/dQw4w9WgXcQ",
             "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
         )
-        for (link in links) assertTrue(NewPipeMediaResolver.recognises(link), link)
+        for (link in links) assertTrue(PageMediaResolver.recognises(link), link)
     }
 
     @Test
@@ -30,7 +32,7 @@ class NewPipeMediaResolverTest {
             "https://artist.bandcamp.com/track/song",
             "https://media.ccc.de/v/talk",
         )
-        for (link in links) assertTrue(NewPipeMediaResolver.recognises(link), link)
+        for (link in links) assertTrue(PageMediaResolver.recognises(link), link)
     }
 
     @Test
@@ -41,7 +43,7 @@ class NewPipeMediaResolverTest {
             "https://www.youtube.com/feed/library",
             "",
         )
-        for (link in links) assertFalse(NewPipeMediaResolver.recognises(link), link)
+        for (link in links) assertFalse(PageMediaResolver.recognises(link), link)
     }
 
     @Test
@@ -51,13 +53,19 @@ class NewPipeMediaResolverTest {
     }
 
     @Test
-    fun theTrustedDomainsStartWithItsVideoSite() {
-        assertEquals("youtube.com\nyoutu.be", NewPipeMediaResolver.defaultTrustedDomains)
+    fun itNamesItsSitesForTheSettingsPage() {
+        assertEquals("YT, SoundCloud, PeerTube, Bandcamp, media.ccc.de", PageMediaResolver.sites)
     }
 
     @Test
-    fun theDesktopAppUsesIt() {
-        assertSame(NewPipeMediaResolver, mediaResolver)
+    fun theTrustedDomainsStartWithItsVideoSite() {
+        assertEquals("youtube.com\nyoutu.be", PageMediaResolver.defaultTrustedDomains)
+    }
+
+    /** The shared module finds the resolver by its class name. This fails when the two names differ. */
+    @Test
+    fun theSharedModuleFindsIt() {
+        assertSame(PageMediaResolver, mediaResolver)
         assertTrue(hasMediaResolver)
     }
 }

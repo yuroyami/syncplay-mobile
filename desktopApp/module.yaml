@@ -7,6 +7,8 @@ apply:
 
 dependencies:
   - //shared
+  # The media resolver. Only the desktop app and the exoOnly APK link it.
+  - //resolver
   # The Skia binary of this OS
   - $compose.desktop.currentOs
   # Registers Dispatchers.Main on the AWT event thread.

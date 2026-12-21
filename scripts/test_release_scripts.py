@@ -2,6 +2,7 @@
 
 They build their own SDK folders and APKs in a temporary folder and need no Android SDK.
 """
+import json
 import os
 import struct
 import subprocess
@@ -16,6 +17,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import android_release  # noqa: E402
 import apk_api_check  # noqa: E402
+import licences  # noqa: E402
 
 
 def make_build_tools(sdk: Path, name: str, tools: bool = True) -> None:
@@ -166,6 +168,129 @@ class StaleFileTest(unittest.TestCase):
             with mock.patch.object(android_release, "ROOT", root):
                 android_release.remove_stale("out/*.apk")
             self.assertEqual(sorted(p.name for p in (root / "out").iterdir()), ["keep.txt"])
+
+
+class ResolverCheckTest(unittest.TestCase):
+    """Only the exoOnly APK may hold the media resolver."""
+
+    def make_archive(self, path: Path, entries: dict) -> None:
+        with zipfile.ZipFile(path, "w") as zf:
+            for name, content in entries.items():
+                zf.writestr(zipfile.ZipInfo(name), content, zipfile.ZIP_DEFLATED)
+
+    def test_a_clean_archive_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "full.apk"
+            self.make_archive(apk, {
+                "classes.dex": b"Lapp/player/resolver/MediaResolver;" * 100,
+                "res/a.xml": b"Plays page links from supported sites.",
+                "META-INF/licenses/kiteplayer-audioviz/soundcloud-visualizer-LICENSE.txt": b"soundcloud",
+            })
+            self.assertEqual(android_release.resolver_hits(apk), [])
+            with mock.patch("builtins.print"):
+                android_release.check_no_resolver(apk)
+
+    def test_a_marker_in_compressed_content_or_in_a_name_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "full.apk"
+            self.make_archive(apk, {
+                "classes2.dex": b"x" * 5000 + b"Lorg/schabi/newpipe/extractor/NewPipe;" + b"x" * 5000,
+                "org/mozilla/javascript/resources/Messages.properties": b"",
+                "base/dex/classes3.dex": b"https://youtu.be/",
+            })
+            with zipfile.ZipFile(apk) as zf:
+                self.assertLess(zf.getinfo("classes2.dex").compress_size, 1000)
+            hits = android_release.resolver_hits(apk)
+            self.assertIn("classes2.dex: org/schabi/newpipe", hits)
+            self.assertIn("classes2.dex: NewPipe", hits)
+            self.assertIn("org/mozilla/javascript/resources/Messages.properties: org/mozilla/javascript", hits)
+            self.assertIn("base/dex/classes3.dex: youtu.be", hits)
+            with self.assertRaises(SystemExit) as raised:
+                android_release.check_no_resolver(apk)
+            self.assertIn("full.apk", str(raised.exception))
+            self.assertIn("classes2.dex: org/schabi/newpipe", str(raised.exception))
+
+    def test_a_page_host_counts_only_in_a_dex_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "full.apk"
+            self.make_archive(apk, {
+                "lib/arm64-v8a/libmpv.so": b"https://youtu.be/",
+                "assets/PublicSuffixDatabase.list": b"withyoutube.com",
+                "classes2.dex": b"m.youtube.com",
+            })
+            self.assertEqual(android_release.resolver_hits(apk), ["classes2.dex: youtube.com"])
+
+    def test_a_site_name_of_the_settings_page_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "full.apk"
+            self.make_archive(apk, {"classes.dex": b"YT, SoundCloud, PeerTube, Bandcamp and media.ccc.de."})
+            self.assertEqual(
+                android_release.resolver_hits(apk),
+                [f"classes.dex: {name}" for name in ("SoundCloud", "PeerTube", "Bandcamp", "media.ccc.de")],
+            )
+
+    def test_the_lookup_string_of_the_shared_module_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "full.apk"
+            self.make_archive(apk, {"classes.dex": b"app.player.resolver.pages.PageMediaResolver"})
+            self.assertIn("classes.dex: app.player.resolver.pages", android_release.resolver_hits(apk))
+
+    def test_the_exo_only_apk_must_hold_the_resolver_and_the_extractor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            both, half = Path(tmp) / "exo.apk", Path(tmp) / "half.apk"
+            self.make_archive(both, {
+                "classes.dex": b"Lapp/player/resolver/pages/PageMediaResolver;",
+                "classes3.dex": b"Lorg/schabi/newpipe/extractor/StreamInfo;",
+            })
+            self.make_archive(half, {
+                "classes.dex": b"Lapp/player/resolver/pages/PageMediaResolver;",
+                # Outside a dex, the extractor does not count.
+                "assets/Lorg/schabi/newpipe/extractor/.txt": b"Lorg/schabi/newpipe/extractor/",
+            })
+            with mock.patch("builtins.print"):
+                android_release.check_has_resolver(both)
+            with self.assertRaises(SystemExit) as raised:
+                android_release.check_has_resolver(half)
+            self.assertIn("half.apk", str(raised.exception))
+            self.assertIn("Lorg/schabi/newpipe/extractor/", str(raised.exception))
+
+    def test_the_exo_only_build_links_the_resolver_module_once(self):
+        module = android_release.APP_MODULE.read_text(encoding="utf-8")
+        self.assertNotIn("//resolver", module)
+        linked = android_release.with_resolver(module)
+        self.assertEqual(linked.count("  - //shared\n  - //resolver\n"), 1)
+        self.assertEqual(linked.replace("  - //resolver\n", "", 1), module)
+
+    def test_a_module_file_without_one_shared_line_or_with_the_resolver_stops_the_build(self):
+        for module in ("dependencies:\n  - //other\n", "  - //shared\n  - //shared\n", "  - //shared\n  - //resolver\n"):
+            with self.assertRaises(SystemExit):
+                android_release.with_resolver(module)
+
+    def test_only_the_resolver_rules_name_the_resolver(self):
+        store = android_release.R8_RULES.read_text(encoding="utf-8")
+        resolver = android_release.RESOLVER_R8_RULES.read_text(encoding="utf-8")
+        for word in ("newpipe", "schabi", "mozilla", "resolver.pages"):
+            self.assertNotIn(word, store)
+        self.assertIn("-keep class app.player.resolver.pages.** { *; }", resolver)
+        self.assertIn("-keep class org.schabi.newpipe.extractor.** { *; }", resolver)
+
+
+class ResolverLicencesFileTest(unittest.TestCase):
+    def test_the_kotlin_file_gives_back_its_json(self):
+        document = '{"libraries":[{"name":"a \\"b\\" $c \\\\ d","x":"' + "y" * 300 + '"}],"licenses":{}}'
+        source = licences.kotlin_source(document)
+        self.assertTrue(all(len(line) <= licences.KOTLIN_LINE + len('    "",') for line in source.splitlines() if line.startswith('    "')))
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "ResolverLicences.kt"
+            target.write_text(source, encoding="utf-8")
+            with mock.patch.object(licences, "RESOLVER_OUTPUT", target):
+                self.assertEqual(licences.previous_resolver_document(), json.loads(document))
+
+    def test_the_committed_kotlin_file_holds_valid_json(self):
+        document = licences.previous_resolver_document()
+        names = [entry["uniqueId"] for entry in document["libraries"]]
+        self.assertIn("com.github.TeamNewPipe:NewPipeExtractor", names)
+        self.assertTrue(all(set(entry["targets"]) <= {"android", "desktop"} for entry in document["libraries"]))
 
 
 if __name__ == "__main__":

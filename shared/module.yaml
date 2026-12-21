@@ -10,9 +10,11 @@ apply:
 
 # src holds what all four platforms can run. The browser has no raw TCP socket and no native
 # video decoder, so everything that needs either one lives in src@nonWeb. src@jvmShared holds the
-# code that Android and the desktop JVM share (Netty, NewPipe). Tests follow the same split: a test
-# that blocks a thread cannot run in a browser, so it goes in test@nonWeb. src@nonIos holds what
-# the iOS app must not carry: the update check, because the App Store brings the updates there.
+# code that Android and the desktop JVM share (Netty). Tests follow the same split: a test that
+# blocks a thread cannot run in a browser, so it goes in test@nonWeb. src@nonIos holds what the iOS
+# app must not carry: the update check, because the App Store brings the updates there. The media
+# resolver is not in this module. It is the resolver module, and only the desktop app and the
+# exoOnly APK link it.
 aliases:
   - nonWeb: [ android, iosArm64, iosSimulatorArm64, jvm ]
   - jvmShared: [ android, jvm ]
@@ -116,8 +118,7 @@ dependencies@android:
   # libmpv: the mpv video engine (full build only, see androidApp/module.yaml)
   - $libs.libmpvkt
   - $libs.libmpvkt.view
-  # YouTube stream resolution
-  - $libs.newpipe.extractor
+  # The HTTP engine of Ktor on Android
   - $libs.ktor.client.okhttp
 
 dependencies@ios:
@@ -127,7 +128,6 @@ dependencies@jvm:
   - $libs.netty.handler
   - $libs.netty.codec.base
   - $libs.netty.transport
-  - $libs.newpipe.extractor
   - $libs.ktor.client.okhttp
   - $compose.desktop.common
   # Registers Dispatchers.Main on the AWT event thread. The code dispatches on Dispatchers.Main,
@@ -237,7 +237,7 @@ plugins:
     header: vlckit/VlcClock.h
   quality-gates:
     enabled: true
-    modules: [ ., ../androidApp, ../desktopApp, ../webApp ]
+    modules: [ ., ../androidApp, ../desktopApp, ../webApp, ../resolver ]
     detektConfig: ../config/detekt/detekt.yml
 
 # The iOS simulator test executable loads VLCKit from Frameworks/ in its own folder. Each link task

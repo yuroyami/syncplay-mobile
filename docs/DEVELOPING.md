@@ -16,8 +16,9 @@ Two words appear everywhere in this repository:
 |---|---|
 | [`shared/`](../shared) | The Compose UI, the room state, the protocol, the sync decisions and the built-in server. Platform code lives in the platform source sets. |
 | [`shared/src@nonWeb/`](../shared/src@nonWeb) | Code that a browser cannot run: TCP sockets, the KitePlayer engine and blocking reads. |
-| [`shared/src@jvmShared/`](../shared/src@jvmShared) | The Netty client and the NewPipe media resolver, for Android and desktop. A media resolver turns a page link, such as a YouTube link, into a video stream. |
+| [`shared/src@jvmShared/`](../shared/src@jvmShared) | The Netty client, for Android and desktop. |
 | [`shared/src@nonIos/`](../shared/src@nonIos) | Code for every platform except iOS: the request of the update check. The App Store brings the updates of the iOS app. |
+| [`resolver/`](../resolver) | The media resolver. A media resolver turns a page link, such as a YouTube link, into a video stream. Only the desktop app and the exoOnly APK link this module. |
 | [`androidApp/`](../androidApp), [`iosApp/`](../iosApp), [`desktopApp/`](../desktopApp), [`webApp/`](../webApp) | The platform app shells. |
 | [`build-plugins/`](../build-plugins) | Local build plugins: the generated constants and the release identity, the KSP run, VLCKit, the quality gates, the Android release checks and the desktop installers. |
 | [`tools/android-lint/`](../tools/android-lint) | A small program that runs Android Lint on the Android app. |
@@ -77,9 +78,10 @@ commands write the version into the Android, desktop and Xcode files.
 
 The Android app has two builds:
 
-- **full**: ExoPlayer, mpv and KitePlayer. The app ID is `com.yuroyami.syncplay`.
+- **full**: ExoPlayer, mpv and KitePlayer. The app ID is `com.yuroyami.syncplay`. Google Play gets
+  this app as a bundle (AAB). It has no media resolver.
 - **exoOnly**: ExoPlayer only. The app ID is `com.reddnek.syncplay`, so this app installs next to
-  the full app.
+  the full app. It is the only Android app with the media resolver.
 
 Build a debug APK of the full app:
 
@@ -92,10 +94,12 @@ ABI. Install it on a connected device with `./kotlin run -m androidApp`.
 
 The exoOnly app exists only as a release build. [Releases](#releases) shows how to build it.
 `scripts/android_release.py` builds the release APK with the exoOnly app ID, and with
-`KiteBuildConfig.EXOPLAYER_ONLY` set to true. Then it removes the mpv libraries and the KitePlayer
-libraries (`libkitecodec_jni.so` and `libkiteplayer_libass_jni.so`) from the APK, and signs the
-APK again. The only player code left is the ExoPlayer FFmpeg audio extension, which ExoPlayer
-uses.
+`KiteBuildConfig.EXOPLAYER_ONLY` set to true. For this build only, it adds the `resolver` module to
+`androidApp/module.yaml` and the rules of `androidApp/proguard-rules-resolver.pro` to
+`androidApp/proguard-rules.pro`. After the build, it puts back the old text of both changed files.
+Then it removes the mpv libraries and the KitePlayer libraries (`libkitecodec_jni.so` and
+`libkiteplayer_libass_jni.so`) from the APK, and signs the APK again. The only player code left
+is the ExoPlayer FFmpeg audio extension, which ExoPlayer uses.
 
 The toolchain stores the native libraries uncompressed. For the full universal APK, the script
 compresses them and sets `android:extractNativeLibs` to true, which makes the download about half
@@ -104,6 +108,9 @@ as big. The exoOnly APK and the AAB keep the uncompressed libraries.
 The script also checks each release APK:
 
 - The exoOnly APK fails the check when a player library is inside.
+- The full APK and the AAB fail the check when an entry name or an entry content holds a trace of
+  the media resolver, such as its package or the host of its streams.
+- The exoOnly APKs fail the check when their dex files miss the resolver class or the extractor.
 - The full APK fails the check when it has an ABI without the KitePlayer decoder.
 - Each APK fails the check when its ABIs differ from `abiFilters` in `androidApp/module.yaml`.
 - Each APK fails the check when its code calls a Java API above min SDK 26 outside a guarded
@@ -363,7 +370,7 @@ Two gaps block a usable web client. Both are tracked:
 Some features cannot exist in a browser:
 
 - hosting a server, because a tab cannot listen on a port
-- the media resolver, because NewPipe Extractor is a JVM library
+- the media resolver, because the `resolver` module runs on the JVM only
 - scanning a folder for the shared playlist (the list of files that everyone in the room follows)
 - files on disk, so the web client keeps no log file and no downloaded subtitles
 
@@ -405,6 +412,10 @@ licence text:
   the dependency graph and the POM files in the toolchain's download cache. Run it after each
   dependency change, and commit the new file with that change. The release workflow runs
   `python3 scripts/licences.py --check` and fails when the file is out of date.
+- The libraries that only the `resolver` module brings are listed in
+  [`ResolverLicences.kt`](../resolver/src/app/player/resolver/pages/ResolverLicences.kt), in the
+  same format. `python3 scripts/licences.py` writes this file too. Only the desktop app and the
+  exoOnly APK link the module, so only their licences screens list these libraries.
 - Native code inside a library, the iOS packages, the original Syncplay and the two services are
   hand-written in
   [`Attributions.kt`](../shared/src/app/home/components/Attributions.kt). Each
@@ -656,6 +667,10 @@ build:
 - R8 keeps the original names in this APK. `scripts/android_release.py` adds `-dontobfuscate` to
   `androidApp/proguard-rules.pro` for the exoOnly build only. Then a difference between two builds
   shows the name of the class that changed. The full APK and the AAB are obfuscated.
+- The exoOnly build gets the `resolver` module and its R8 rules from tracked files only: the script
+  adds the line `- //resolver` to `androidApp/module.yaml` and the text of
+  `androidApp/proguard-rules-resolver.pro` to the R8 rules. Both additions are the same on every
+  run.
 
 To test a change to the build, build the APK in two clean clones in two different folders, and
 compare the two files.

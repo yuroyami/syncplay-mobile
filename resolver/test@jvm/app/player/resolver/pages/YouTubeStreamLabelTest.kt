@@ -1,4 +1,4 @@
-package app.player.kite
+package app.player.resolver.pages
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

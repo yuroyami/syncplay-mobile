@@ -4,10 +4,10 @@ package app.player.resolver
  * Resolves the page link of a media site into a direct stream URL.
  *
  * The Syncplay PC client gets this from mpv's `ytdl_hook.lua`, which runs a locally installed
- * `yt-dlp` binary. This app has no such binary, so a platform brings its own native extractor,
- * with no Python:
- *  - Android and desktop: NewPipe Extractor (com.github.TeamNewPipe:NewPipeExtractor), on the JVM.
- *  - iOS and the web app: none, see [NoMediaResolver].
+ * `yt-dlp` binary. This app has no such binary. The resolver module brings an extractor that runs
+ * on the JVM, with no Python:
+ *  - The desktop app and the exoOnly APK link the resolver module, see [mediaResolver].
+ *  - The Google Play app, the full APK, the iOS app and the web app have none, see [NoMediaResolver].
  *
  * Each client resolves the URL itself, at load time. The shared playlist keeps the original page
  * URL. Direct stream URLs are usually tied to one IP address and expire, so they would not work
@@ -32,15 +32,35 @@ interface MediaResolver {
      * original URL.
      */
     suspend fun resolve(url: String): ResolvedMedia?
+
+    /**
+     * A label for a resolved stream that stays the same for the same media and format, or null.
+     * [pageUrl] is the page link that [streamUrl] came from. The visualizer keys its study of a
+     * song by this label, because a resolver can hand out a new stream address on every resolve.
+     */
+    fun streamLabel(streamUrl: String, pageUrl: String?): String? = null
+
+    /**
+     * The names of the sites that this resolver handles, as the settings page lists them, or
+     * null. The strings of the app name no site, because every app carries the strings.
+     */
+    val sites: String? get() = null
+
+    /**
+     * The licence list of the libraries that this resolver brings, in the format of
+     * `aboutlibraries.json`, or null. The licences screen adds these rows to its own list.
+     */
+    val licences: String? get() = null
 }
 
 /**
  * The resolver of a platform that has none. It recognises no link and resolves nothing, so every
  * link reaches the player as it is.
  *
+ *  - The Google Play app and the full APK: they do not link the resolver module.
  *  - iOS: the App Store does not accept an app that extracts streams from media sites.
- *  - Web: NewPipe is a JVM library, and the origin policy of the browser blocks the requests that
- *    an extractor makes.
+ *  - Web: the resolver module runs on the JVM only, and the origin policy of the browser blocks
+ *    the requests that an extractor makes.
  */
 object NoMediaResolver : MediaResolver {
     override val defaultTrustedDomains: String = ""
@@ -48,7 +68,10 @@ object NoMediaResolver : MediaResolver {
     override suspend fun resolve(url: String): ResolvedMedia? = null
 }
 
-/** The platform's [MediaResolver]: NewPipe Extractor on Android and desktop, [NoMediaResolver] elsewhere. */
+/**
+ * The [MediaResolver] of the running app: the resolver module where the app links it (the desktop
+ * app and the exoOnly APK), [NoMediaResolver] elsewhere.
+ */
 expect val mediaResolver: MediaResolver
 
 /**

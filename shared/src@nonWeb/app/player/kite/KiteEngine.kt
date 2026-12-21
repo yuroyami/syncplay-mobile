@@ -43,8 +43,9 @@ internal class KiteEngine(
      */
     val forcesComposeCanvas: Boolean = false,
     /**
-     * Gives a resolved stream a reader of its own, or null to open the address as it is. Android
-     * and desktop pass the reader for the streams of their media resolver. iOS has no resolver.
+     * Gives a resolved stream a reader of its own, or null to open the address as it is. The
+     * desktop app passes the reader for the streams of its media resolver. The other apps have
+     * no resolver where KitePlayer runs.
      */
     val streamPath: (streamUrl: String, pageUrl: String?) -> KiteMediaPath? = { _, _ -> null },
 ) : PlayerEngine {

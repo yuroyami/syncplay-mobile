@@ -9,6 +9,7 @@ Written for people who use the app. The full engineering history is in the commi
 - While you type, the newest chat messages now stay above the keyboard. Before, the keyboard could cover them.
 - Android: picture-in-picture now also opens when you leave the app from a room with no video loaded. The window shows the room artwork and the newest chat messages. This does not apply to a room that you watch alone.
 - Android: fixed the status strip at the top of the portrait room, which could turn white and move when the keyboard or the GIF panel opened, on some phones.
+- Android: page links (YT, SoundCloud and others) now play only in the ExoPlayer-only APK. The Google Play app and the full APK no longer play them, and play only links that point directly at a media file or stream. The desktop app still plays page links.
 
 ### Dependency Updates:
 - Ktor is updated to 3.6.3, Coil to 3.7.0, kotlinx.coroutines to 1.12.0-rc01, kotlinx-datetime to 0.9.0, AndroidX Core to 1.20.0 and AndroidX DataStore to 1.4.0-alpha01.

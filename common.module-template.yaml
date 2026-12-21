@@ -5,7 +5,8 @@ repositories:
   # GitHub Pages, not to Maven Central.
   - id: yuroyami-libmpvkt
     url: https://yuroyami.github.io/maven
-  # NewPipe Extractor (YouTube stream resolution) is published only on JitPack.
+  # NewPipe Extractor, the library of the resolver module, is published only on JitPack. The apps
+  # that link that module resolve it through this repository too.
   - id: jitpack
     url: https://jitpack.io
 

@@ -1,0 +1,32 @@
+product:
+  type: kmp/lib
+  platforms: [ android, jvm ]
+
+description: >-
+  The media resolver, which turns the page link of a media site into a stream. Only the desktop app
+  and the exoOnly APK link this module. The Google Play app, the full APK, the iOS app and the web
+  app do not.
+
+apply:
+  - ../common.module-template.yaml
+
+# The shared module does not depend on this module. It finds the resolver by its class name, so an
+# app that does not link this module has no resolver (see linkedMediaResolver in shared).
+dependencies:
+  - //shared
+  # NewPipe Extractor resolves the page links.
+  - $libs.newpipe.extractor
+  # The downloader of the extractor uses OkHttp, which comes with the OkHttp engine of Ktor.
+  - $libs.ktor.client.okhttp
+  # The stream label reads the stream URL.
+  - $libs.uriKmp
+
+settings:
+  # The tests use the JUnit 4 API, as the tests of the shared module do.
+  junit: junit-4
+  android:
+    namespace: app.player.resolver.pages
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+    minSdk: 26

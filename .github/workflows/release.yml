@@ -101,6 +101,10 @@ jobs:
       - name: Run the Android host tests
         run: ./kotlin test -m shared -p android
 
+      # The tests of the resolver module, which only the desktop app and the exoOnly APK link.
+      - name: Run the resolver tests
+        run: ./kotlin test -m resolver -p jvm
+
       # The licences screen reads a committed file. It must list the libraries that the app ships
       # now. The check runs on the Mac, because it also reads the dependency graph of the iOS code.
       - name: Check the licences file

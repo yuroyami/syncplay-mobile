@@ -536,6 +536,9 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         inputDefaultBindings = true,
         // The room learns that a file ended through EndFile, which keep-open would hold back.
         keepOpen = KeepOpenMode.No,
+        // mpv has a script of its own that hands a page link to a yt-dlp program. No app with
+        // mpv has a media resolver, so the script stays off.
+        extra = mapOf("ytdl" to "no"),
     )
 
     /** A language preference as mpv's list: "eng,jpn" is two entries, and an empty one is none. */

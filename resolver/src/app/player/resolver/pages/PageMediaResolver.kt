@@ -1,6 +1,9 @@
-package app.player.resolver
+package app.player.resolver.pages
 
+import app.player.resolver.MediaResolver
+import app.player.resolver.ResolvedMedia
 import app.utils.loggy
+import com.eygraber.uri.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -18,20 +21,28 @@ import okhttp3.Request as OkRequest
 import org.schabi.newpipe.extractor.downloader.Request as NpRequest
 import org.schabi.newpipe.extractor.downloader.Response as NpResponse
 
-/** The NewPipe media resolver that Android and desktop share. A media resolver turns a page URL
- *  (such as a YouTube link) into a direct stream URL. This one is pure JVM, with no Python and no
- *  native binaries.
+/** The media resolver of the desktop app and the exoOnly APK. A media resolver turns a page URL
+ *  (such as a YouTube link) into a direct stream URL. This one uses NewPipe Extractor, which is
+ *  pure JVM, with no Python and no native binaries.
+ *
+ *  The shared module finds this object by its class name (`linkedMediaResolver`), so keep the
+ *  name and the package.
  *
  *  It supports YouTube, SoundCloud, PeerTube, Bandcamp and MediaCCC. NewPipe's
  *  `StreamInfo.getInfo(url)` detects the service from the URL. If no service handles the URL (for
  *  example a Twitch URL), it throws and [resolve] returns null, so the caller can fall back to
  *  the original URL. */
-internal object NewPipeMediaResolver : MediaResolver {
+internal object PageMediaResolver : MediaResolver {
 
     @Volatile private var initialized = false
     private val initLock = Any()
 
     override val defaultTrustedDomains: String = "youtube.com\nyoutu.be"
+
+    /** The libraries that this module brings, written by scripts/licences.py. */
+    override val sites: String get() = "YT, SoundCloud, PeerTube, Bandcamp, media.ccc.de"
+
+    override val licences: String get() = RESOLVER_LICENCES
 
     /** PeerTube has no host of its own, so a PeerTube link is not recognised here. It still resolves. */
     override fun recognises(url: String): Boolean {
@@ -39,6 +50,8 @@ internal object NewPipeMediaResolver : MediaResolver {
         val host = url.substringAfter("://").substringBefore('/').lowercase()
         return RECOGNISED_HOSTS.any { host.endsWith(it) }
     }
+
+    override fun streamLabel(streamUrl: String, pageUrl: String?): String? = youTubeStreamLabel(streamUrl, pageUrl)
 
     override suspend fun resolve(url: String): ResolvedMedia? = withContext(Dispatchers.IO) {
         runCatching {
@@ -51,7 +64,7 @@ internal object NewPipeMediaResolver : MediaResolver {
                 durationSec = info.duration.takeIf { it > 0L }?.toDouble(),
             )
         }.onFailure {
-            loggy("MediaResolver(NewPipe): no resolution for $url — ${it.message}")
+            loggy("MediaResolver(NewPipe): no resolution for $url: ${it.message}")
         }.getOrNull()
     }
 
@@ -96,8 +109,7 @@ internal object NewPipeMediaResolver : MediaResolver {
         resolution?.substringBefore('p')?.toIntOrNull() ?: 0
 }
 
-/** Bridges NewPipe's [Downloader] to OkHttp. OkHttp is already on the Android and desktop
- *  classpath through ktor-client-okhttp, so no extra dependency is needed. */
+/** Bridges NewPipe's [Downloader] to OkHttp. OkHttp comes with the OkHttp engine of Ktor. */
 private object NewPipeOkHttpDownloader : Downloader() {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -127,7 +139,7 @@ private object NewPipeOkHttpDownloader : Downloader() {
     }
 }
 
-/** The sites, other than YouTube, whose links [NewPipeMediaResolver.recognises] knows by their host. */
+/** The sites, other than YouTube, whose links [PageMediaResolver.recognises] knows by their host. */
 private val RECOGNISED_HOSTS = listOf("soundcloud.com", "bandcamp.com", "media.ccc.de")
 
 /**
@@ -146,4 +158,18 @@ private val YT_ID_REGEX = Regex(
     option = RegexOption.IGNORE_CASE,
 )
 
-actual val mediaResolver: MediaResolver = NewPipeMediaResolver
+/**
+ * A label for a YouTube file stream that stays the same for the same video and format, or null for
+ * anything else: a live stream's manifest, another host, or a stream with no known page.
+ *
+ * The visualizer keys the study of a song by the item's URI. YouTube hands out a new stream
+ * address on every resolve, so under its address a song was studied again on every play.
+ */
+internal fun youTubeStreamLabel(streamUrl: String, pageUrl: String?): String? {
+    val videoId = pageUrl?.let(::extractYtId) ?: return null
+    val stream = Uri.parseOrNull(streamUrl) ?: return null
+    val host = stream.host ?: return null
+    if (!host.endsWith(".googlevideo.com") || stream.path != "/videoplayback") return null
+    val itag = stream.getQueryParameter("itag")?.takeIf { it.isNotBlank() } ?: return null
+    return "youtube:$videoId/$itag"
+}

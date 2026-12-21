@@ -2,6 +2,11 @@ package app.home.components
 
 import app.utils.Platform
 import com.mikepenz.aboutlibraries.Libs
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 /** One row of the licences screen. [text] is the full licence text, or null when there is none. */
 data class LicenceRow(
@@ -37,10 +42,12 @@ private val fullBuildOnly = setOf(
 
 /**
  * The rows for the running build: the hand-written entries first, then every library of the
- * running target, by name. [json] is the file that scripts/licences.py writes.
+ * running target, by name. [json] is the file that scripts/licences.py writes. [extra] is the list
+ * of a linked media resolver ([app.player.resolver.MediaResolver.licences]) in the same format,
+ * or null. Its libraries can use the licence texts of [json].
  */
-fun licenceRows(json: String, platform: Platform, exoOnly: Boolean): List<LicenceRow> {
-    val libs = Libs.Builder().withJson(json).build()
+fun licenceRows(json: String, platform: Platform, exoOnly: Boolean, extra: String? = null): List<LicenceRow> {
+    val libs = Libs.Builder().withJson(if (extra == null) json else merged(json, extra)).build()
     val texts = libs.licenses.associate { it.hash to it.licenseContent }
     val handWritten = handWrittenAttributions(platform, exoOnly).map {
         LicenceRow(it.name, null, it.licence, it.url, it.licenceId?.let(texts::get))
@@ -60,4 +67,18 @@ fun licenceRows(json: String, platform: Platform, exoOnly: Boolean): List<Licenc
             )
         }
     return handWritten + generated
+}
+
+/** One licence list with the libraries and the licences of both [json] and [extra]. */
+private fun merged(json: String, extra: String): String {
+    val base = Json.parseToJsonElement(json).jsonObject
+    val more = Json.parseToJsonElement(extra).jsonObject
+    fun JsonObject.libraries() = get("libraries")?.jsonArray.orEmpty()
+    fun JsonObject.licences() = get("licenses")?.jsonObject.orEmpty()
+    return JsonObject(
+        mapOf(
+            "libraries" to JsonArray(base.libraries() + more.libraries()),
+            "licenses" to JsonObject(base.licences() + more.licences()),
+        ),
+    ).toString()
 }

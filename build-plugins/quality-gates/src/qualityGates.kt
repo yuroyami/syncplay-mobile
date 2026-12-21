@@ -32,8 +32,11 @@ private class Layout(val root: Path) {
         .filter { it.isDirectory() && (it.name == "src" || it.name.startsWith("src@")) }
         .sortedBy { it.name }
 
-    /** The source folders of the app modules: Kotlin, the Android manifest and the Android resources. */
-    val apps: List<Path> = listOf("androidApp/src", "androidApp/res", "desktopApp/src", "webApp/src", "webApp/resources")
+    /**
+     * The source folders of the app modules (Kotlin, the Android manifest and the Android resources)
+     * and of the resolver module, which only some apps link.
+     */
+    val apps: List<Path> = listOf("androidApp/src", "androidApp/res", "desktopApp/src", "webApp/src", "webApp/resources", "resolver/src")
         .map(root::resolve).filter { it.isDirectory() }
 
     /** The `values-xx` folders except the English source, sorted. */

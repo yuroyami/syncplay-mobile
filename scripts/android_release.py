@@ -40,6 +40,10 @@ changes both APKs after the build, so it signs them again with the same file. Se
 SYNKPLAY_UNSIGNED_RELEASE=true to build unsigned files on purpose, for example to check that a
 published APK was built from this source. Their names then end in "-unsigned".
 
+Only the exoOnly APK links the media resolver (the resolver module). The script adds the module and
+its R8 rules to that build alone, and checks the built files: the full APK and the AAB must hold no
+trace of the resolver (check_no_resolver), and the exoOnly APKs must hold it (check_has_resolver).
+
 Without --allow-unverified, the script fails unless apksigner accepts each signed APK with the
 release certificate and each APK carries the version of shared/module.yaml. It also fails when an
 APK calls a Java API above minSdk, or holds a class of Google Play services or Tink
@@ -73,6 +77,11 @@ import apk_api_check  # noqa: E402
 OUTPUT = ROOT / "AndroidAppOutput"
 APP_MODULE = ROOT / "androidApp" / "module.yaml"
 R8_RULES = ROOT / "androidApp" / "proguard-rules.pro"
+# The R8 rules of the resolver module. Only the exoOnly build adds them.
+RESOLVER_R8_RULES = ROOT / "androidApp" / "proguard-rules-resolver.pro"
+# The dependency line of androidApp/module.yaml that the exoOnly build extends with the resolver module.
+SHARED_DEPENDENCY = "  - //shared\n"
+RESOLVER_DEPENDENCY = "  - //resolver\n"
 KEYSTORE_PROPERTIES = ROOT / "keystore.properties"
 
 FULL_APPLICATION_ID = "com.yuroyami.syncplay"
@@ -94,6 +103,23 @@ EXO_ONLY_FORBIDDEN_PREFIXES = ["libmpv", "libmpvkt_jni", "libav", "libsw", "libk
 
 # KitePlayer's decoder. Every ABI of the app must have it.
 KITE_DECODER = "libkitecodec_jni.so"
+
+# Bytes that only the media resolver brings: its packages, as class names (slashes) and as the
+# string of the lookup (dots), the name of its extractor, its stream host and the names of its
+# sites as the settings page lists them. The full APK and the AAB must hold none of them, in no
+# entry name and no entry content. The site names are case-sensitive: a licence file of KitePlayer
+# has "soundcloud" in its name.
+RESOLVER_MARKERS = [
+    b"org/schabi/newpipe", b"org/mozilla/javascript", b"app/player/resolver/pages", b"app.player.resolver.pages",
+    b"PageMediaResolver", b"newpipe", b"NewPipe", b"googlevideo",
+    b"SoundCloud", b"PeerTube", b"Bandcamp", b"media.ccc.de",
+]
+# The page hosts that the resolver handles. They count only in a dex file: the ytdl script of
+# libmpv names "youtu.be", and the public suffix list of OkHttp names "withyoutube.com".
+# The bare word "youtube" is in neither list for the same reason.
+RESOLVER_DEX_MARKERS = [b"youtu.be", b"youtube.com"]
+# The classes that the exoOnly APK must hold: the resolver that the shared module looks up, and the extractor.
+RESOLVER_CLASSES = [b"Lapp/player/resolver/pages/PageMediaResolver;", b"Lorg/schabi/newpipe/extractor/"]
 
 UNSIGNED = os.environ.get("SYNKPLAY_UNSIGNED_RELEASE", "").lower() == "true"
 
@@ -277,6 +303,49 @@ def check_exo_only(apk: Path) -> None:
     if offenders:
         sys.exit(f"android_release: exoOnly must ship no native player library, but {apk.name} has: {', '.join(sorted(offenders))}")
     print(f"{apk.name}: no native player library.")
+
+
+def resolver_hits(archive: Path) -> list[str]:
+    """`entry: marker` for each RESOLVER_MARKERS item in the name or the content of an entry of [archive],
+    and for each RESOLVER_DEX_MARKERS item in the content of a dex file.
+
+    zipfile reads each entry, so a compressed entry is checked as its plain bytes.
+    """
+    hits = []
+    with zipfile.ZipFile(archive) as zf:
+        for info in zf.infolist():
+            name, content = info.filename.encode("utf-8"), zf.read(info)
+            hits += [f"{info.filename}: {marker.decode()}" for marker in RESOLVER_MARKERS if marker in name or marker in content]
+            if re.fullmatch(r"classes\d*\.dex", info.filename.rsplit("/", 1)[-1]):
+                hits += [f"{info.filename}: {marker.decode()}" for marker in RESOLVER_DEX_MARKERS if marker in content]
+    return hits
+
+
+def check_no_resolver(archive: Path) -> None:
+    """Fails when the full APK or the AAB holds a trace of the media resolver."""
+    hits = resolver_hits(archive)
+    if hits:
+        sys.exit(f"android_release: {archive.name} must hold no media resolver, but it has:\n  " + "\n  ".join(hits))
+    print(f"{archive.name}: no media resolver.")
+
+
+def check_has_resolver(apk: Path) -> None:
+    """Fails when the dex files of an exoOnly APK miss the resolver or its extractor."""
+    with zipfile.ZipFile(apk) as zf:
+        dex = [zf.read(n) for n in zf.namelist() if re.fullmatch(r"classes\d*\.dex", n)]
+    missing = [c.decode() for c in RESOLVER_CLASSES if not any(c in d for d in dex)]
+    if missing:
+        sys.exit(f"android_release: {apk.name} must hold the media resolver, but its dex has no {', '.join(missing)}")
+    print(f"{apk.name}: the media resolver is in.")
+
+
+def with_resolver(module: str) -> str:
+    """androidApp/module.yaml [module] with the resolver module after the shared module."""
+    if module.count(SHARED_DEPENDENCY) != 1:
+        sys.exit(f"android_release: androidApp/module.yaml must have exactly one line `{SHARED_DEPENDENCY.strip()}`")
+    if RESOLVER_DEPENDENCY in module:
+        sys.exit(f"android_release: androidApp/module.yaml must not link the resolver module (`{RESOLVER_DEPENDENCY.strip()}`)")
+    return module.replace(SHARED_DEPENDENCY, SHARED_DEPENDENCY + RESOLVER_DEPENDENCY)
 
 
 def revision_record() -> bytes | None:
@@ -661,6 +730,8 @@ def build_full(version: str, args) -> list[Path]:
     rewrite_apk(apk, out_apk, compress_libraries)
     shutil.copyfile(aab, out_aab)
     check_bundle_mapping(out_aab, OUTPUT / "symbols" / "mapping.txt")
+    check_no_resolver(out_apk)
+    check_no_resolver(out_aab)
     check_compressed_libraries(out_apk)
     check_abis(out_apk)
     check_full_decoders(out_apk)
@@ -673,15 +744,18 @@ def build_full(version: str, args) -> list[Path]:
 def build_exo_only(version: str, args) -> list[Path]:
     original = APP_MODULE.read_text(encoding="utf-8")
     original_rules = R8_RULES.read_text(encoding="utf-8")
+    resolver_rules = RESOLVER_R8_RULES.read_text(encoding="utf-8")
     line = f"    applicationId: {FULL_APPLICATION_ID}\n"
     if original.count(line) != 1:
         sys.exit(f"android_release: androidApp/module.yaml must have exactly one line `{line.strip()}`")
     try:
         # The exoOnly app has its own application ID, and KiteBuildConfig.EXOPLAYER_ONLY is true.
-        APP_MODULE.write_text(original.replace(line, f"    applicationId: {EXO_APPLICATION_ID}\n"), encoding="utf-8")
+        # It is the only Android app that links the media resolver.
+        exo_module = with_resolver(original.replace(line, f"    applicationId: {EXO_APPLICATION_ID}\n"))
+        APP_MODULE.write_text(exo_module, encoding="utf-8")
         # Others rebuild this APK and compare it with the published file. Readable names show
         # which class differs (#166).
-        R8_RULES.write_text(original_rules + "\n-dontobfuscate\n", encoding="utf-8")
+        R8_RULES.write_text(original_rules + "\n" + resolver_rules + "\n-dontobfuscate\n", encoding="utf-8")
         remove_stale(f"{RELEASE_BUILD}/*.apk")
         kotlin("build", "-m", "androidApp", "-p", "android", "-v", "release", env={"SYNKPLAY_EXO_ONLY": "true"})
         apk = only_file(f"{RELEASE_BUILD}/*.apk")
@@ -701,12 +775,14 @@ def build_exo_only(version: str, args) -> list[Path]:
         APP_MODULE.write_text(original, encoding="utf-8")
         R8_RULES.write_text(original_rules, encoding="utf-8")
     check_exo_only(out_apk)
+    check_has_resolver(out_apk)
     check_abis(out_apk)
     check_api_level(out_apk, mapping, args.allow_unverified)
     check_r8_names(out_apk, mapping, args.allow_unverified)
     verify(out_apk, version, EXO_APPLICATION_ID, args.allow_unverified)
     for abi, abi_apk in per_abi:
         check_exo_only(abi_apk)
+        check_has_resolver(abi_apk)
         found = sorted({name.split("/")[1] for name in native_libraries(abi_apk)})
         if found not in ([abi], []):
             sys.exit(f"android_release: {abi_apk.name} has the ABIs {', '.join(found)}, not only {abi}")

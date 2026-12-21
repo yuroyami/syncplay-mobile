@@ -191,6 +191,16 @@ Other checks:
   `libkitecodec` or `libkiteplayer`. It also fails when the full APK has an ABI without the
   KitePlayer decoder, `libkitecodec_jni.so`. The ExoPlayer-only build is the Android build with
   ExoPlayer as its only engine.
+- The same script fails when the full APK or the AAB holds a trace of the media resolver
+  (`RESOLVER_MARKERS`, which include the site names of its settings text), in an entry name or in
+  an entry content. The page hosts of the resolver
+  (`RESOLVER_DEX_MARKERS`) count only in a dex file, because libmpv and OkHttp name them too.
+  The script also fails when the dex files of an ExoPlayer-only APK miss the resolver class or the
+  extractor (`RESOLVER_CLASSES`).
+- `StoreBuildsHaveNoMediaResolverTest` in `shared/test@jvm` fails when the code of `shared`, a
+  module file of a store app, the R8 rules of the store build or the licence file of `shared` names
+  the media resolver. It also fails when a string names a media site, or when mpv starts with its
+  own link script.
 - The design lint is a test in `shared/test@jvm` (`DesignLintTest.kt`). It fails on:
   - a Material 3 component import (`ColorScheme` is allowed)
   - an `sp` literal outside `Tokens.kt`
@@ -214,6 +224,7 @@ it.
 | `shared` | The app: protocol, sync, engines, the hosted server and the whole interface. The Android activity, `SyncplayActivity`, is in `shared/src@android` |
 | `androidApp` | The Android application: manifest, resources, signing and packaging. It holds no Kotlin code |
 | `desktopApp` | A Compose for Desktop window |
+| `resolver` | The media resolver: it turns the page link of a media site into a stream. Only the desktop app and the ExoPlayer-only APK link it |
 | `webApp` | A browser entry point |
 | `iosApp` | An Xcode project with Swift bridges |
 | `build-plugins/*` | Local build plugins: the generated constants and the version sync (`app-config`), the KSP run (`common-ksp`), VLCKit (`vlckit`), the gates (`quality-gates`), the Android release checks (`android-release`) and the desktop installers (`desktop-package`) |
@@ -239,7 +250,7 @@ test ─── test@nonWeb ─┬─ test@jvm (desktop)
 - `src@nonWeb` holds what a browser has no equivalent for: a TCP socket, a native decoder, a real
   file system, a thread that may block.
 - `src@jvmShared` holds files that Android and desktop share, not copies. The Netty network client
-  and the NewPipe media resolver live there.
+  lives there. The media resolver is not in `shared` at all: it is the `resolver` module.
 - `src@nonIos` holds what the iOS app must not carry. Today that is the request of the update
   check (`GitHubReleases.kt`).
 - The `aliases` block of `shared/module.yaml` defines `nonWeb`, `jvmShared` and `nonIos`.
@@ -259,8 +270,8 @@ Two build checks read source folders, and both find them on disk, so a new sourc
 covered with no edit:
 
 - detekt scans every `src`, `src@*`, `test` and `test@*` folder of `shared`, `androidApp`,
-  `desktopApp` and `webApp` (`modules` of the `quality-gates` plugin in `shared/module.yaml`). Its
-  exclusions skip every test folder.
+  `desktopApp`, `webApp` and `resolver` (`modules` of the `quality-gates` plugin in
+  `shared/module.yaml`). Its exclusions skip every test folder.
 - `checkProtocolThrows` scans `app/protocol` in every main source folder of `shared`, including
   `src@jvmShared`, and the server's `ClientConnection.kt`.
 
@@ -956,6 +967,30 @@ string through them.
   `START_NOT_STICKY`. So a killed process does not bring back a notification with no server behind
   it.
 
+Media resolver:
+
+- `shared` must not depend on the `resolver` module. `linkedMediaResolver` (in `src@jvmShared`)
+  loads `app.player.resolver.pages.PageMediaResolver` by its class name, so an app that does not
+  link the module has no resolver. Keep the class name and the package. `PageMediaResolverTest`
+  fails when they differ from the name in `shared`.
+- The Android `mediaResolver` asks for the lookup only when `KiteBuildConfig.EXOPLAYER_ONLY` is
+  true. The flag is a constant, so R8 drops the lookup and its class name from the full APK and the
+  AAB. Keep it a constant: a flag that the app reads at run time keeps the lookup in those files.
+- Never add `- //resolver` to `androidApp/module.yaml`, and never move the resolver rules into
+  `androidApp/proguard-rules.pro`. `scripts/android_release.py` adds both for the ExoPlayer-only
+  build only, from `androidApp/proguard-rules-resolver.pro`, and puts the files back afterwards.
+- Never write the name of a media site into a string of `shared`. The strings are compiled into
+  every app. The settings text of the resolver takes its list of sites from `MediaResolver.sites`.
+- mpv has a script of its own (`ytdl_hook`) that hands a page link to a yt-dlp program, and mpv
+  loads it by default. `MpvImpl.startOptions` passes `ytdl=no`, so the full Android app never
+  loads it. Keep that option. The text of the script stays inside `libmpv.so`, because it is part
+  of the mpv build.
+- `mediaResolver` is lazy. `Preferences.TRUSTED_DOMAINS` reads its trusted domains when
+  `Preferences` starts, and nothing has to install the resolver before that.
+- The libraries that only the `resolver` module brings are listed in `ResolverLicences.kt` in that
+  module, not in `aboutlibraries.json` of `shared`. `scripts/licences.py` writes both files. The
+  licences screen adds the rows of `MediaResolver.licences` to its list.
+
 ### Platform
 
 - Desktop pins KitePlayer to the Compose canvas (`forcesComposeCanvas`). macOS sends a click to the
@@ -963,9 +998,9 @@ string through them.
   controls.
 - KitePlayer fetches network media through its own `kiteplayer-network` module, which uses Ktor
   (OkHttp on Android and desktop, Darwin on iOS).
-- On Android and desktop, a YouTube file stream opens through `youTubeMediaPath`
-  (`YouTubeStream.kt` in `src@jvmShared`). It wraps KitePlayer's own reader in
-  `ReadThroughMediaIo`, under the label `youtube:<video id>/<format>`.
+- On desktop, a resolved stream opens through `labelledStreamPath` (`LabelledStream.kt` in
+  `src@jvm`). It wraps KitePlayer's own reader in `ReadThroughMediaIo`, under the label that
+  `MediaResolver.streamLabel` gives. The resolver module gives `youtube:<video id>/<format>`.
   - The label keeps the visualizer's study of a song across plays. YouTube gives the stream a new
     address on every resolve, and the study is keyed by the item's address.
   - The read-through serves a short forward skip from the open stream. Without it, a scan of the
@@ -1049,11 +1084,13 @@ should change, open an issue and say why. Do not just do it.
     colour setting still sets the colour of everybody else.
 17. **The KLIPY API key is committed in plain text on purpose**, so that outside builds match the
     published ones.
-18. **The iOS app has no media resolver.** A media resolver turns the page link of a media site
-    into a stream. App Review guideline 5.2.3 limits apps that take media from a site such as
-    YouTube without that site's authorization. Android and desktop keep the NewPipe resolver. Keep
-    resolver code in `src@jvmShared`, never in `src`, `src@nonWeb` or `src@ios`, because those
-    three are compiled into the iOS app. `IosHasNoMediaResolverTest` checks them.
+18. **The Google Play app, the full APK, the iOS app and the web app carry no media resolver.** A
+    media resolver turns the page link of a media site into a stream. The store policies limit apps
+    that take media from a site such as YouTube without that site's authorization (App Review
+    guideline 5.2.3 for iOS). The resolver lives in the `resolver` module, and only the desktop app
+    and the ExoPlayer-only APK link it. Never put resolver code in `shared`.
+    `StoreBuildsHaveNoMediaResolverTest`, `IosHasNoMediaResolverTest` and the checks of
+    `scripts/android_release.py` enforce it.
 19. **The iOS app has no update check.** The App Store brings the updates there, and an app from
     the App Store must not send people to a download from another place. The request to GitHub
     lives in `src@nonIos`, and About shows the update row only where `latestRelease` is not null.

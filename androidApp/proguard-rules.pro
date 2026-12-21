@@ -13,23 +13,12 @@
 -renamesourcefileattribute SourceFile
 
 # =============================================================================
-# NewPipe Extractor pulls in Mozilla Rhino to run the YouTube cipher script.
-# Rhino's JavaToJSONConverters references java.beans.* APIs, which Android does
-# not have. Rhino uses them only on a JVM that has the beans package, so the
-# warnings are suppressed. Keep the Rhino runtime, because its JS-to-Java
-# bridge uses reflection.
+# The rules of the media resolver are in proguard-rules-resolver.pro. Only the
+# exoOnly build links the resolver module, and scripts/android_release.py adds
+# that file to its build.
+#
+# Optional annotation and naming classes that some libraries reference.
 # =============================================================================
--dontwarn java.beans.**
--dontwarn org.mozilla.javascript.**
--dontwarn org.mozilla.classfile.**
--keep class org.mozilla.javascript.** { *; }
--keep class org.mozilla.classfile.** { *; }
--keepclassmembers class org.mozilla.javascript.** { *; }
-
-# NewPipe Extractor uses Jackson and reflection on its model classes.
--keep class org.schabi.newpipe.extractor.** { *; }
--dontwarn org.schabi.newpipe.extractor.**
--dontwarn org.nibor.autolink.**
 -dontwarn javax.annotation.**
 -dontwarn javax.naming.**
 -dontwarn org.checkerframework.**
@@ -40,7 +29,6 @@
 # it. The app never turns a TimeZone into text.
 # =============================================================================
 -dontwarn java.time.zone.ZoneRulesProvider
--dontwarn nl.altindag.ssl.**
 
 # =============================================================================
 # Conscrypt is the TLS provider on Android. It uses native and reflective access.

@@ -28,6 +28,7 @@ import app.LocalGlobalViewmodel
 import app.preferences.value
 import app.preferences.Preferences
 import app.home.HomeViewmodel
+import app.player.resolver.mediaResolver
 import app.theme.Space
 import app.theme.Radius
 import app.theme.Type
@@ -243,7 +244,7 @@ object PopupAPropos {
             if (open.value && value == null) {
                 value = withContext(ioDispatcher) {
                     val json = Res.readBytes("files/aboutlibraries.json").decodeToString()
-                    licenceRows(json, platform, KiteBuildConfig.EXOPLAYER_ONLY)
+                    licenceRows(json, platform, KiteBuildConfig.EXOPLAYER_ONLY, mediaResolver.licences)
                 }
             }
         }

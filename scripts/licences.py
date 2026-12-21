@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Writes shared/composeResources/files/aboutlibraries.json, the data of the licences screen.
+"""Writes the data of the licences screen.
 
-The file lists every Maven library that the shared module ships, per platform, with its version,
-name, website and licences. The licences screen reads it with the AboutLibraries library.
+Two files:
+  shared/composeResources/files/aboutlibraries.json
+      Every Maven library that the shared module ships, per platform, with its version, name,
+      website and licences. It also holds the text of every licence in shared/config/aboutlibraries/.
+  resolver/src/app/player/resolver/pages/ResolverLicences.kt
+      The libraries that only the resolver module brings, in the same format, as a Kotlin string.
+      Only the desktop app and the exoOnly APK link that module, so the other apps do not name these
+      libraries. The licences screen adds them to its list, with the licence texts of the first file.
+
+The licences screen reads the data with the AboutLibraries library.
 
 Usage:
-  python3 scripts/licences.py           write the file
-  python3 scripts/licences.py --check   fail when the file is out of date
+  python3 scripts/licences.py           write the files
+  python3 scripts/licences.py --check   fail when a file is out of date
 
 How it works:
   1. `./kotlin show dependencies` lists the runtime libraries of each platform.
@@ -33,6 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "shared" / "composeResources" / "files" / "aboutlibraries.json"
+RESOLVER_OUTPUT = ROOT / "resolver" / "src" / "app" / "player" / "resolver" / "pages" / "ResolverLicences.kt"
 CONFIG = ROOT / "shared" / "config" / "aboutlibraries"
 # POM files that the toolchain did not download (often a parent POM) come from these repositories.
 # The script keeps them in DOWNLOADS, so each file is downloaded once.
@@ -50,6 +59,10 @@ REPOSITORIES = [
 TARGETS = {"android": ["android"], "desktop": ["jvm"], "wasmJs": ["wasmJs"], "metadata": ["common", "iosArm64"]}
 # The toolchain prints an empty runtime graph for a native platform, so iOS uses its compile graph.
 COMPILE_GRAPH = {"iosArm64"}
+# The targets of the resolver module, which has the Android and the JVM platforms only.
+RESOLVER_TARGETS = {"android": ["android"], "desktop": ["jvm"]}
+# The longest piece of the JSON text on one line of ResolverLicences.kt.
+KOTLIN_LINE = 100
 
 # A library whose licence text is not one of the known licences fails the run. Add the text to
 # shared/config/aboutlibraries/licenses/, or a fix to shared/config/aboutlibraries/libraries/.
@@ -110,10 +123,10 @@ def parse_libraries(out: str) -> set[tuple[str, str, str]]:
     return found
 
 
-def runtime_libraries(platform: str) -> set[tuple[str, str, str]]:
-    """(group, artifact, version) of every Maven library in the runtime graph of [platform]."""
+def runtime_libraries(platform: str, module: str = "shared") -> set[tuple[str, str, str]]:
+    """(group, artifact, version) of every Maven library in the runtime graph of [module] on [platform]."""
     scope = "compile" if platform in COMPILE_GRAPH else "runtime"
-    return parse_libraries(kotlin("show", "dependencies", "-m", "shared", "-p", platform, "--scope", scope))
+    return parse_libraries(kotlin("show", "dependencies", "-m", module, "-p", platform, "--scope", scope))
 
 
 class Poms:
@@ -248,18 +261,11 @@ def licence_id(name: str, url: str, config: dict, known: dict) -> str | None:
     return None
 
 
-def build() -> str:
-    config, fixes = load_config()
-    previous = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.is_file() else {"licenses": {}}
-    # Keep the ids of licences that only a POM names, so the file does not change without a reason.
-    known = {(v.get("name"), v.get("url")): k for k, v in previous.get("licenses", {}).items() if k not in config}
-    poms = Poms(maven_cache())
-
-    libraries: dict[str, dict] = {}
-    pom_only: dict[str, dict] = {}
-    problems = []
-    for target, platforms in TARGETS.items():
-        found = sorted(set().union(*(runtime_libraries(p) for p in platforms)))
+def collect(targets: dict, libraries_of, poms: Poms, config: dict, fixes: dict, known: dict,
+            libraries: dict, pom_only: dict, problems: list) -> None:
+    """Adds an entry to [libraries] for each library that [libraries_of] gives for the platforms of [targets]."""
+    for target, platforms in targets.items():
+        found = sorted(set().union(*(libraries_of(p) for p in platforms)))
         # A platform artifact goes first, so its POM describes the library (see below).
         mapped = sorted(((poms.root_component(*c), c) for c in found), key=lambda m: (m[0] == m[1], m[1]))
         for (group, artifact, version), coordinates in mapped:
@@ -279,18 +285,18 @@ def build() -> str:
                     ids = list(fixes[unique_id]["licenses"])
                 else:
                     for lname, lurl in poms.field(*source, pom_licences) or []:
-                        found = licence_id(lname, lurl, config, known)
-                        if found is None:
-                            found = hashlib.md5(f"{lname}{lurl}".encode()).hexdigest()
+                        found_id = licence_id(lname, lurl, config, known)
+                        if found_id is None:
+                            found_id = hashlib.md5(f"{lname}{lurl}".encode()).hexdigest()
                             if (lname, lurl) not in known:
                                 problems.append(f"{unique_id}: unknown licence '{lname}' ({lurl})")
-                        if found not in config:
-                            pom_only.setdefault(found, {"name": lname, "url": lurl, "hash": found})
-                        if found not in ids:
-                            ids.append(found)
+                        if found_id not in config:
+                            pom_only.setdefault(found_id, {"name": lname, "url": lurl, "hash": found_id})
+                        if found_id not in ids:
+                            ids.append(found_id)
                 if not ids:
                     problems.append(f"{unique_id}:{version}: no licence in its POM or in a parent POM")
-                entry ={"uniqueId": unique_id, "artifactVersion": version, "name": name}
+                entry = {"uniqueId": unique_id, "artifactVersion": version, "name": name}
                 if website:
                     entry["website"] = website
                 entry["licenses"] = ids
@@ -299,9 +305,73 @@ def build() -> str:
             if target not in entry["targets"]:
                 entry["targets"].append(target)
 
+
+def previous_resolver_document() -> dict:
+    """The JSON of the current ResolverLicences.kt, or an empty document."""
+    if not RESOLVER_OUTPUT.is_file():
+        return {"licenses": {}}
+    pieces = re.findall(r'^    "(.*)",$', RESOLVER_OUTPUT.read_text(encoding="utf-8"), re.MULTILINE)
+    return json.loads(re.sub(r"\\(.)", r"\1", "".join(pieces)) or '{"licenses": {}}')
+
+
+def kotlin_source(document: str) -> str:
+    """ResolverLicences.kt for the JSON text [document]. Each line holds one string piece."""
+    escapes = {"\\": "\\\\", '"': '\\"', "$": "\\$"}
+    lines, line = [], ""
+    for char in document:
+        token = escapes.get(char, char)
+        if len(line) + len(token) > KOTLIN_LINE:
+            lines.append(line)
+            line = ""
+        line += token
+    if line:
+        lines.append(line)
+    pieces = "".join(f'    "{piece}",\n' for piece in lines)
+    return (
+        "// Written by scripts/licences.py. Do not edit. Run `python3 scripts/licences.py` after a dependency change.\n"
+        "package app.player.resolver.pages\n\n"
+        "/**\n"
+        " * The libraries that only this module brings, in the format of aboutlibraries.json. The licence\n"
+        " * texts that they name are in the aboutlibraries.json of the shared module.\n"
+        " */\n"
+        "internal val RESOLVER_LICENCES: String = listOf(\n"
+        f"{pieces}"
+        ').joinToString("")\n'
+    )
+
+
+def build() -> tuple[str, str]:
+    """The text of aboutlibraries.json and the text of ResolverLicences.kt."""
+    config, fixes = load_config()
+    previous = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.is_file() else {"licenses": {}}
+    # Keep the ids of licences that only a POM names, so the files do not change without a reason.
+    known = {}
+    for document in (previous, previous_resolver_document()):
+        known.update({(v.get("name"), v.get("url")): k for k, v in document.get("licenses", {}).items() if k not in config})
+    poms = Poms(maven_cache())
+
+    shared_graphs: dict[str, set] = {}
+
+    def shared_libraries(platform: str) -> set:
+        if platform not in shared_graphs:
+            shared_graphs[platform] = runtime_libraries(platform)
+        return shared_graphs[platform]
+
+    def resolver_libraries(platform: str) -> set:
+        """The libraries of the resolver module that the shared module does not have on the same platform."""
+        own = {(g, a) for g, a, _ in shared_libraries(platform)}
+        return {c for c in runtime_libraries(platform, "resolver") if (c[0], c[1]) not in own}
+
+    libraries: dict[str, dict] = {}
+    resolver: dict[str, dict] = {}
+    pom_only: dict[str, dict] = {}
+    problems = []
+    collect(TARGETS, shared_libraries, poms, config, fixes, known, libraries, pom_only, problems)
+    collect(RESOLVER_TARGETS, resolver_libraries, poms, config, fixes, known, resolver, pom_only, problems)
+
     if problems:
         sys.exit("licences: fix these first:\n  " + "\n  ".join(problems))
-    for entry in libraries.values():
+    for entry in [*libraries.values(), *resolver.values()]:
         entry["targets"].sort()
 
     licences = {}
@@ -315,30 +385,41 @@ def build() -> str:
             out["spdxId"] = data["spdxId"]
         out["hash"] = key
         licences[key] = out
-    licences.update({k: v for k, v in pom_only.items() if k not in licences})
+    used = {i for entry in libraries.values() for i in entry["licenses"]}
+    licences.update({k: v for k, v in pom_only.items() if k not in licences and k in used})
     document = {
         "libraries": [libraries[k] for k in sorted(libraries)],
         "licenses": {k: licences[k] for k in sorted(licences)},
     }
-    return json.dumps(document, indent=4, ensure_ascii=True)
+    # The resolver list carries only the licences that the shared file lacks.
+    resolver_used = {i for entry in resolver.values() for i in entry["licenses"]}
+    resolver_document = {
+        "libraries": [resolver[k] for k in sorted(resolver)],
+        "licenses": {k: pom_only[k] for k in sorted(resolver_used) if k not in licences},
+    }
+    resolver_json = json.dumps(resolver_document, separators=(",", ":"), ensure_ascii=True)
+    return json.dumps(document, indent=4, ensure_ascii=True), kotlin_source(resolver_json)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Writes the data file of the licences screen.")
-    parser.add_argument("--check", action="store_true", help="fail when the committed file is out of date")
+    parser = argparse.ArgumentParser(description="Writes the data files of the licences screen.")
+    parser.add_argument("--check", action="store_true", help="fail when a committed file is out of date")
     args = parser.parse_args()
-    text_out = build()
-    current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.is_file() else ""
+    outputs = dict(zip((OUTPUT, RESOLVER_OUTPUT), build()))
+    stale = [path for path, text_out in outputs.items()
+             if (path.read_text(encoding="utf-8") if path.is_file() else "") != text_out]
     if args.check:
-        if current != text_out:
-            sys.exit(f"licences: {OUTPUT.relative_to(ROOT)} is out of date. Run `python3 scripts/licences.py`.")
-        print(f"licences: {OUTPUT.relative_to(ROOT)} is up to date.")
+        if stale:
+            names = ", ".join(str(path.relative_to(ROOT)) for path in stale)
+            sys.exit(f"licences: {names} is out of date. Run `python3 scripts/licences.py`.")
+        print("licences: " + " and ".join(str(p.relative_to(ROOT)) for p in outputs) + " are up to date.")
         return
-    if current != text_out:
-        OUTPUT.write_text(text_out, encoding="utf-8")
-        print(f"licences: wrote {OUTPUT.relative_to(ROOT)}.")
-    else:
-        print(f"licences: {OUTPUT.relative_to(ROOT)} is already up to date.")
+    for path, text_out in outputs.items():
+        if path in stale:
+            path.write_text(text_out, encoding="utf-8")
+            print(f"licences: wrote {path.relative_to(ROOT)}.")
+        else:
+            print(f"licences: {path.relative_to(ROOT)} is already up to date.")
 
 
 if __name__ == "__main__":

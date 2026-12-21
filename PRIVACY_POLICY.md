@@ -98,15 +98,17 @@ When you turn voice off, the app tells the other members and stops all voice tra
 A media resolver turns a page link, such as a YouTube link, into a video stream. The resolver
 contacts the site of the link directly. No other service takes part.
 
-- On Android, the resolver is NewPipe Extractor. It handles YouTube, SoundCloud, PeerTube,
+- The desktop app and the exoOnly APK (the Android app with ExoPlayer only, from GitHub and
+  IzzyOnDroid) have a resolver: NewPipe Extractor. It handles YouTube, SoundCloud, PeerTube,
   Bandcamp and media.ccc.de.
-- The iOS app has no resolver. A link reaches the player as it is.
+- The Google Play app, the full APK, the iOS app and the web app have no resolver. A link reaches
+  the player as it is.
 
 A resolver runs when you paste a link to one of these sites, and when the room plays such a link.
 A link that someone else adds to the shared playlist plays by itself only when its site is on
-your **Trusted domains** list. On Android, the list starts with youtube.com and youtu.be. On
-iOS, the list starts empty. For any other site, the app asks you first. On Android, **Resolve
-streaming URLs** in the settings turns the resolver off.
+your **Trusted domains** list. In an app with a resolver, the list starts with youtube.com and
+youtu.be. In the other apps, the list starts empty. For any other site, the app asks you first.
+In an app with a resolver, **Resolve streaming URLs** in the settings turns the resolver off.
 
 ### The site of a video link
 

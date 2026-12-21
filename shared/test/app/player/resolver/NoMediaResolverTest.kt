@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
-/** The resolver of a platform that has none (iOS and the web app): every link stays as it is. */
+/** The resolver of an app that has none (the store apps and the web app): every link stays as it is. */
 class NoMediaResolverTest {
 
     private val pageLink = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
