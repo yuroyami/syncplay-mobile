@@ -33,6 +33,13 @@
 -dontwarn javax.annotation.**
 -dontwarn javax.naming.**
 -dontwarn org.checkerframework.**
+
+# =============================================================================
+# kotlinx-datetime 0.9.0 names java.time.zone.ZoneRulesProvider in
+# TimeZone.toString(). The Android SDK does not have that class, and R8 stops on
+# it. The app never turns a TimeZone into text.
+# =============================================================================
+-dontwarn java.time.zone.ZoneRulesProvider
 -dontwarn nl.altindag.ssl.**
 
 # =============================================================================

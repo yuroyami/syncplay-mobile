@@ -35,6 +35,13 @@ private val host: Host = System.getProperty("os.name").lowercase().let {
 }
 
 /** The architecture name in Skiko's native file names: `arm64` or `x64`. */
+/**
+ * The JDK modules that the bundled runtime leaves out. A JDK without a `jmods` folder (Temurin
+ * since JDK 24) builds the runtime from its own files, and jlink then refuses a runtime that holds
+ * jdk.jlink. jdk.jpackage needs jdk.jlink. The app uses neither module.
+ */
+private val LINKER_MODULES = setOf("jdk.jlink", "jdk.jpackage")
+
 private val arch: String = when (System.getProperty("os.arch").lowercase()) {
     "aarch64", "arm64" -> "arm64"
     else -> "x64"
@@ -93,7 +100,7 @@ fun packageDesktop(
 
     val icons = writeIcons(settings.logoForeground, settings.logoBackground, settings.logoPercent, workDir.resolve("icons").createDirectories())
     val modules = capture(listOf(jdk.resolve(if (host == Host.Windows) "bin/java.exe" else "bin/java").absolutePathString(), "--list-modules"))
-        .map { it.substringBefore('@').trim() }.filter { it.isNotEmpty() }
+        .map { it.substringBefore('@').trim() }.filter { it.isNotEmpty() && it !in LINKER_MODULES }
     val version = if (host == Host.Mac && settings.packageVersion.startsWith("0.")) {
         "1." + settings.packageVersion.removePrefix("0.")
     } else {

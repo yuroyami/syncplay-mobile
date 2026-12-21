@@ -53,7 +53,7 @@ The build uses the [Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolch
 `./kotlin` script at the repository root. [`project.yaml`](../project.yaml) lists the modules, and
 each module has a `module.yaml`. The script downloads the pinned toolchain on the first run.
 
-- The toolchain downloads the JDK that the build needs (JDK 21, `jvm.jdk.version` in
+- The toolchain downloads the JDK that the build needs (JDK 25, `jvm.jdk.version` in
   [`common.module-template.yaml`](../common.module-template.yaml)). You do not install a JDK for
   the build.
 - Dependency versions are in the version catalog, [`libs.versions.toml`](../libs.versions.toml).
@@ -314,9 +314,11 @@ another operating system.
 
 The command writes a DMG on macOS, an MSI on Windows and a DEB on Linux into
 `build/desktop/desktopApp/`. On Windows, jpackage needs WiX 3 on the `PATH`. The `desktop-package`
-build plugin takes jpackage from the JDK of the build. On macOS, jpackage does not accept a version
-that starts with 0. So the macOS package of a `0.x.y` app has the version `1.x.y`. The app itself
-still shows its real version. The macOS app needs macOS 10.13 or later.
+build plugin takes jpackage from the JDK of the build. The app gets a Java runtime with every module
+of that JDK except `jdk.jlink` and `jdk.jpackage`, because a JDK without a `jmods` folder cannot put
+them into a runtime. On macOS, jpackage does not accept a version that starts with 0. So the macOS
+package of a `0.x.y` app has the version `1.x.y`. The app itself still shows its real version. The
+macOS app needs macOS 10.13 or later.
 
 KitePlayer is the only desktop engine. Its decoder comes with the KiteFFmpeg dependency, so there
 is no separate download task. The desktop app draws video on the Compose canvas, so that the room
@@ -606,11 +608,10 @@ The build needs:
 
 - git, Python 3, unzip, and wget or curl, with network access. The `./kotlin` script downloads the
   toolchain and the dependencies. No NDK and no C compiler are needed.
-- Two Java runtimes, or none. The build uses `JAVA_HOME` when it points to a JDK 21, and the
-  toolchain's own command line uses `KOTLIN_CLI_JAVA_HOME` when it points to a Java 25 runtime.
-  On Ubuntu 24.04 these are `/usr/lib/jvm/java-21-openjdk-amd64` and
-  `/usr/lib/jvm/java-25-openjdk-amd64` (packages `openjdk-21-jdk-headless` and
-  `openjdk-25-jre-headless`). Each one that is not set is downloaded.
+- One JDK, or none. The build uses `JAVA_HOME` when it points to a JDK 25, and the toolchain's
+  own command line uses `KOTLIN_CLI_JAVA_HOME` when it points to a Java 25 runtime. On Ubuntu
+  24.04 both can be `/usr/lib/jvm/java-25-openjdk-amd64` (package `openjdk-25-jdk-headless`).
+  Each one that is not set is downloaded. Release 0.28.0 and older need a JDK 21 for `JAVA_HOME`.
 - An Android SDK with the packages `platforms;android-37.2` and `build-tools;37.0.0`. Set
   `ANDROID_HOME` to it. The script checks the APK with `aapt2`, `apksigner`, `dexdump` and
   `zipalign` from these Build Tools. When a package is missing, the toolchain installs it.
@@ -639,8 +640,10 @@ published file. Remove both before you build.
 These parts of the build keep the APK the same on every machine. Keep them when you change the
 build:
 
-- The toolchain pins Kotlin, the Android Gradle plugin and R8. The JDK is always version 21. Two
-  vendor builds of JDK 21 (Temurin and Ubuntu's OpenJDK) gave the same APK for release 0.25.0.
+- The toolchain pins Kotlin, the Android Gradle plugin and R8. The JDK is always version 25, and
+  the bytecode target stays 21 (`jvm.release`). Release 0.28.0 and older used JDK 21, and two
+  vendor builds of that JDK (Temurin and Ubuntu's OpenJDK) gave the same APK for release 0.25.0.
+  Two vendor builds of JDK 25 are not compared yet.
 - The `common-ksp` plugin sorts the code that Lyricist generates for the strings. Lyricist writes
   it in the order that the file system lists the string files, and that order differs between
   machines.

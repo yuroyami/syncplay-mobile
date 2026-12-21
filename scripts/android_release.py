@@ -47,7 +47,7 @@ APK calls a Java API above minSdk, or holds a class of Google Play services or T
 older devices. With SYNKPLAY_UNSIGNED_RELEASE=true, the API check only warns: a rebuild of a
 published APK must not stop on a check that the published APK already passed.
 
-JDKs: the toolchain uses JAVA_HOME when it points to a JDK 21, and its own command line uses
+JDKs: the toolchain uses JAVA_HOME when it points to a JDK 25, and its own command line uses
 KOTLIN_CLI_JAVA_HOME when it points to a Java 25 runtime. Each one that is not set is downloaded.
 """
 
@@ -199,7 +199,7 @@ def check_abis(apk: Path) -> None:
 def java_hint() -> None:
     """Says which JDK the build downloads because no local one is set."""
     if not os.environ.get("JAVA_HOME"):
-        print("android_release: JAVA_HOME is not set, so the toolchain downloads a JDK 21. Point it to a local JDK 21 to avoid that.")
+        print("android_release: JAVA_HOME is not set, so the toolchain downloads a JDK 25. Point it to a local JDK 25 to avoid that.")
     if not os.environ.get("KOTLIN_CLI_JAVA_HOME"):
         print("android_release: KOTLIN_CLI_JAVA_HOME is not set, so the toolchain downloads a Java 25 runtime for itself.")
 

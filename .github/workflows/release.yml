@@ -404,7 +404,7 @@ jobs:
           key: kotlin-toolchain-desktop-${{ runner.os }}-${{ hashFiles('kotlin', 'project.yaml', '**/module.yaml', '*.module-template.yaml', 'libs.versions.toml', 'build-plugins/**/plugin.yaml') }}
           restore-keys: kotlin-toolchain-desktop-${{ runner.os }}-
 
-      # jpackage of JDK 21 builds the MSI with WiX 3. The desktop-package build plugin uses the
+      # jpackage builds the MSI with WiX 3. The desktop-package build plugin uses the
       # WiX copy on the PATH.
       - name: Install WiX 3 (Windows)
         if: runner.os == 'Windows'
