@@ -417,9 +417,9 @@
         },
         {
             "uniqueId": "androidx.core:core",
-            "artifactVersion": "1.20.0-rc01",
+            "artifactVersion": "1.20.0",
             "name": "Core",
-            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -429,9 +429,9 @@
         },
         {
             "uniqueId": "androidx.core:core-ktx",
-            "artifactVersion": "1.20.0-rc01",
+            "artifactVersion": "1.20.0",
             "name": "Core Kotlin Extensions",
-            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -501,9 +501,9 @@
         },
         {
             "uniqueId": "androidx.datastore:datastore-core",
-            "artifactVersion": "1.3.0",
+            "artifactVersion": "1.4.0-alpha01",
             "name": "DataStore Core",
-            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.4.0-alpha01",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -516,9 +516,9 @@
         },
         {
             "uniqueId": "androidx.datastore:datastore-core-okio",
-            "artifactVersion": "1.3.0",
+            "artifactVersion": "1.4.0-alpha01",
             "name": "DataStore Core Okio",
-            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.4.0-alpha01",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -531,9 +531,9 @@
         },
         {
             "uniqueId": "androidx.datastore:datastore-preferences-core",
-            "artifactVersion": "1.3.0",
+            "artifactVersion": "1.4.0-alpha01",
             "name": "Preferences DataStore Core",
-            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.4.0-alpha01",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -546,9 +546,9 @@
         },
         {
             "uniqueId": "androidx.datastore:datastore-preferences-external-protobuf",
-            "artifactVersion": "1.3.0",
+            "artifactVersion": "1.4.0-alpha01",
             "name": "Preferences External Protobuf",
-            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.4.0-alpha01",
             "licenses": [
                 "BSD-3-Clause"
             ],
@@ -559,9 +559,9 @@
         },
         {
             "uniqueId": "androidx.datastore:datastore-preferences-proto",
-            "artifactVersion": "1.3.0",
+            "artifactVersion": "1.4.0-alpha01",
             "name": "Preferences DataStore Proto",
-            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+            "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.4.0-alpha01",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -1753,7 +1753,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil",
             "website": "https://github.com/coil-kt/coil",
             "licenses": [
@@ -1768,7 +1768,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-compose",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-compose",
             "website": "https://github.com/coil-kt/coil",
             "licenses": [
@@ -1783,7 +1783,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-compose-core",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-compose-core",
             "website": "https://github.com/coil-kt/coil",
             "licenses": [
@@ -1798,7 +1798,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-core",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-core",
             "website": "https://github.com/coil-kt/coil",
             "licenses": [
@@ -1813,7 +1813,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-network-core",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-network-core",
             "website": "https://github.com/coil-kt/coil",
             "licenses": [
@@ -1828,7 +1828,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-network-ktor3",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-network-ktor3",
             "website": "https://github.com/coil-kt/coil",
             "licenses": [
@@ -2405,7 +2405,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-content-negotiation",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-client-content-negotiation",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2420,7 +2420,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-core",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-client-core",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2435,7 +2435,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-darwin",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-client-darwin",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2459,7 +2459,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-js",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-client-js",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2471,7 +2471,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-logging",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-client-logging",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2486,7 +2486,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-client-okhttp",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-client-okhttp",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2499,7 +2499,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-events",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-events",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2514,7 +2514,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-http",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-http",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2529,7 +2529,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-http-cio",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-http-cio",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2544,7 +2544,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-io",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-io",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2559,7 +2559,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-network",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-network",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2573,7 +2573,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-network-tls",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-network-tls",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2587,7 +2587,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-openapi-schema",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-openapi-schema",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2602,7 +2602,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-serialization",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-serialization",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2617,7 +2617,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-serialization-kotlinx",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-serialization-kotlinx",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2632,7 +2632,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-serialization-kotlinx-json",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-serialization-kotlinx-json",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2647,7 +2647,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-sse",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-sse",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2662,7 +2662,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-utils",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-utils",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2677,7 +2677,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-websocket-serialization",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-websocket-serialization",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -2692,7 +2692,7 @@
         },
         {
             "uniqueId": "io.ktor:ktor-websockets",
-            "artifactVersion": "3.6.2",
+            "artifactVersion": "3.6.3",
             "name": "ktor-websockets",
             "website": "https://github.com/ktorio/ktor",
             "licenses": [
@@ -3531,7 +3531,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
-            "artifactVersion": "1.11.0",
+            "artifactVersion": "1.12.0-rc01",
             "name": "kotlinx-coroutines-android",
             "website": "https://github.com/Kotlin/kotlinx.coroutines",
             "licenses": [
@@ -3543,7 +3543,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
-            "artifactVersion": "1.11.0",
+            "artifactVersion": "1.12.0-rc01",
             "name": "kotlinx-coroutines-bom",
             "website": "https://github.com/Kotlin/kotlinx.coroutines",
             "licenses": [
@@ -3556,7 +3556,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
-            "artifactVersion": "1.11.0",
+            "artifactVersion": "1.12.0-rc01",
             "name": "kotlinx-coroutines-core",
             "website": "https://github.com/Kotlin/kotlinx.coroutines",
             "licenses": [
@@ -3571,7 +3571,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j",
-            "artifactVersion": "1.11.0",
+            "artifactVersion": "1.12.0-rc01",
             "name": "kotlinx-coroutines-slf4j",
             "website": "https://github.com/Kotlin/kotlinx.coroutines",
             "licenses": [
@@ -3584,7 +3584,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-swing",
-            "artifactVersion": "1.11.0",
+            "artifactVersion": "1.12.0-rc01",
             "name": "kotlinx-coroutines-swing",
             "website": "https://github.com/Kotlin/kotlinx.coroutines",
             "licenses": [
@@ -3596,7 +3596,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-datetime",
-            "artifactVersion": "0.8.0",
+            "artifactVersion": "0.9.0",
             "name": "kotlinx-datetime",
             "website": "https://github.com/Kotlin/kotlinx-datetime",
             "licenses": [
@@ -3641,7 +3641,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-io-okio",
-            "artifactVersion": "0.9.1",
+            "artifactVersion": "0.9.3",
             "name": "kotlinx-io-okio",
             "website": "https://github.com/Kotlin/kotlinx-io",
             "licenses": [
