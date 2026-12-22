@@ -325,7 +325,7 @@ build plugin takes jpackage from the JDK of the build. The app gets a Java runti
 of that JDK except `jdk.jlink` and `jdk.jpackage`, because a JDK without a `jmods` folder cannot put
 them into a runtime. On macOS, jpackage does not accept a version that starts with 0. So the macOS
 package of a `0.x.y` app has the version `1.x.y`. The app itself still shows its real version. The
-macOS app needs macOS 10.13 or later.
+macOS app needs macOS 12.0 or later, because its FFmpeg is built for that version.
 
 KitePlayer is the only desktop engine. Its decoder comes with the KiteFFmpeg dependency, so there
 is no separate download task. The desktop app draws video on the Compose canvas, so that the room
@@ -551,7 +551,9 @@ To make a release:
 8. Check the artifacts and the status of each destination.
 
 A second run for a version that already has a release replaces the files and the notes of that
-release. The workflow also adds the version to the AltStore feed, `altstore_yuroyami.json`.
+release, as long as the tag points at the commit of the run. The AltStore feed,
+`altstore_yuroyami.json`, gets the version when the release is published, from the
+[AltStore workflow](../.github/workflows/altstore.yml). That workflow can also run by hand.
 
 The [release-body script](../.github/scripts/release-body.sh) writes the download table, the
 changelog and the dependency table of the release notes. Print the dependency data that it uses:

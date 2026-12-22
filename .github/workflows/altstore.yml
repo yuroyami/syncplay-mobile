@@ -1,0 +1,87 @@
+name: AltStore feed
+
+# Adds a release to altstore_yuroyami.json once people can download it. A draft release has no
+# public download, so its entry waits until the owner publishes it. The Release workflow calls this
+# file itself, because GitHub sends no `published` event for a release that a workflow publishes.
+on:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Tag of the published release'
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of the published release, such as v0.28.0'
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+# Two runs at once would both start from the same feed.
+concurrency:
+  group: altstore-feed
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      # The newest state of the branch, not the commit that started the run: the feed lives there.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Get the IPA and the notes of the release
+        run: |
+          VERSION=${TAG#v}
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ]; then
+            echo "::error::$TAG is a draft, so nobody can download it yet"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/release"
+          gh release download "$TAG" --pattern "synkplay-${VERSION}-ios.ipa" --dir "$RUNNER_TEMP/release"
+          awk -v ver="## ${VERSION}" '
+            $0 == ver { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release/notes.md"
+          if [ ! -s "$RUNNER_TEMP/release/notes.md" ]; then
+            echo "::error::CHANGELOG.md has no section for ${VERSION}"
+            exit 1
+          fi
+
+      # A push that reached the branch meanwhile makes this push fail, so each try starts from the
+      # newest state again.
+      - name: Update the feed
+        run: |
+          VERSION=${TAG#v}
+          IPA="synkplay-${VERSION}-ios.ipa"
+          DATE=$(gh release view "$TAG" --json publishedAt --jq .publishedAt)
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$BRANCH"
+            git checkout --force -B "$BRANCH" "origin/$BRANCH"
+            python3 scripts/altstore_feed.py altstore_yuroyami.json "$RUNNER_TEMP/release/$IPA" \
+              --url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${IPA}" \
+              --date "${DATE/%Z/+00:00}" \
+              --notes "$RUNNER_TEMP/release/notes.md"
+            if git diff --quiet -- altstore_yuroyami.json; then
+              echo "The feed already lists this build."
+              exit 0
+            fi
+            git commit -m "Update AltStore source for ${TAG}" -- altstore_yuroyami.json
+            if git push origin "$BRANCH"; then exit 0; fi
+            echo "Attempt ${attempt} failed, trying again from the newest state."
+            sleep $((attempt * 3))
+          done
+          exit 1

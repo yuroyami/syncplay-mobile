@@ -143,6 +143,9 @@ fun packageDesktop(
             // The Compose Gradle plugin lets the user choose the installation folder.
             add("--win-dir-chooser")
             if (settings.windowsPerUserInstall) add("--win-per-user-install")
+            // The menu group has no effect without --win-menu. The installer asks about the desktop shortcut.
+            add("--win-menu")
+            add("--win-shortcut-prompt")
             settings.windowsMenuGroup?.let { add("--win-menu-group"); add(it) }
             settings.windowsUpgradeUuid?.let { add("--win-upgrade-uuid"); add(it) }
         }

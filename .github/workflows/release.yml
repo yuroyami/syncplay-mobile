@@ -690,7 +690,7 @@ jobs:
           whatsNewDirectory: whatsnew
 
   # ───────────────────────────────────────────────────────────────────────────
-  # The GitHub release: the files, the notes and the AltStore feed. It waits on
+  # The GitHub release: the files and the notes. It waits on
   # the builds only. A skipped desktop build is fine, and it ignores the store uploads.
   # ───────────────────────────────────────────────────────────────────────────
   release:
@@ -703,9 +703,10 @@ jobs:
           && needs.build-ios.result == 'success'
           && (needs.build-desktop.result == 'success' || needs.build-desktop.result == 'skipped') }}
     runs-on: ubuntu-latest
+    outputs:
+      draft: ${{ steps.page.outputs.draft }}
     env:
       VERSION: ${{ needs.build-android-full.outputs.version }}
-      IOS_BUILD_NUMBER: ${{ needs.build-ios.outputs.version_code }}
       IOS_MIN_VERSION: ${{ needs.build-android-full.outputs.ios_min_version }}
     steps:
       # The whole history, because the notes measure the changelog from the previous tag.
@@ -749,9 +750,16 @@ jobs:
       # it. A re-run of a published version replaces the files and the notes instead of failing
       # on the tag that already exists.
       - name: Create or update the GitHub release
+        id: page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # An old tag on another commit would publish files that nobody can rebuild from it (#294).
+          tagged=$(git rev-parse --verify --quiet "refs/tags/v${VERSION}^{commit}" || true)
+          if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::The tag v${VERSION} points at $tagged, but this run built $GITHUB_SHA"
+            exit 1
+          fi
           if draft=$(gh release view "v${VERSION}" --json isDraft --jq .isDraft 2>/dev/null); then
             gh release upload "v${VERSION}" release-files/* --clobber
             if [ "$draft" = "true" ]; then
@@ -762,46 +770,19 @@ jobs:
               gh release edit "v${VERSION}" --title "v${VERSION}" --notes-file release-body.md
             fi
           else
+            draft=false
             gh release create "v${VERSION}" \
+              --target "$GITHUB_SHA" \
               --title "v${VERSION}" \
               --notes-file release-body.md \
               release-files/*
           fi
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
 
-      - name: Update AltStore source JSON
-        run: |
-          if jq -e --arg ver "$VERSION" 'any(.apps[0].versions[]; .version == $ver)' altstore_yuroyami.json >/dev/null; then
-            echo "AltStore feed already lists $VERSION"
-            exit 0
-          fi
-          IPA_SIZE=$(stat -c%s "release-files/synkplay-${VERSION}-ios.ipa" 2>/dev/null || stat -f%z "release-files/synkplay-${VERSION}-ios.ipa")
-          DATE=$(date -u +"%Y-%m-%dT%H:%M:%S+00:00")
-
-          # Fill the notes and the minimum iOS version. Without them, an AltStore entry says
-          # nothing about what changed and claims no minimum iOS version.
-          jq --arg ver "$VERSION" \
-             --arg code "$IOS_BUILD_NUMBER" \
-             --arg size "$IPA_SIZE" \
-             --arg date "$DATE" \
-             --arg notes "$(cat release-notes.md)" \
-             --arg minos "$IOS_MIN_VERSION" \
-             --arg url "https://github.com/${{ github.repository }}/releases/download/v${VERSION}/synkplay-${VERSION}-ios.ipa" \
-             '
-             .apps[0].versions = [{
-               downloadURL: $url,
-               size: ($size | tonumber),
-               version: $ver,
-               buildVersion: $code,
-               date: $date,
-               localizedDescription: $notes,
-               minOSVersion: $minos
-             }] + .apps[0].versions
-             ' altstore_yuroyami.json > altstore_tmp.json && mv altstore_tmp.json altstore_yuroyami.json
-
-      - name: Commit AltStore update
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add altstore_yuroyami.json
-          git diff --cached --quiet && echo "No AltStore changes" || \
-            git commit -m "Update AltStore source for v${VERSION}" && git push
+  # The feed lists only what people can download. A draft waits for its `published` event.
+  altstore:
+    needs: [build-android-full, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.draft == 'false' }}
+    uses: ./.github/workflows/altstore.yml
+    with:
+      tag: v${{ needs.build-android-full.outputs.version }}

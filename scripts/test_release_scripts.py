@@ -4,6 +4,7 @@ They build their own SDK folders and APKs in a temporary folder and need no Andr
 """
 import json
 import os
+import plistlib
 import struct
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from unittest import mock
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import altstore_feed  # noqa: E402
 import android_release  # noqa: E402
 import apk_api_check  # noqa: E402
 import licences  # noqa: E402
@@ -291,6 +293,39 @@ class ResolverLicencesFileTest(unittest.TestCase):
         names = [entry["uniqueId"] for entry in document["libraries"]]
         self.assertIn("com.github.TeamNewPipe:NewPipeExtractor", names)
         self.assertTrue(all(set(entry["targets"]) <= {"android", "desktop"} for entry in document["libraries"]))
+
+
+class AltStoreFeedTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ipa = Path(self.tmp.name) / "synkplay-0.29.0-ios.ipa"
+        info = {"CFBundleShortVersionString": "0.29.0", "CFBundleVersion": "42", "MinimumOSVersion": "15.0"}
+        with zipfile.ZipFile(self.ipa, "w") as archive:
+            archive.writestr("Payload/app.app/Info.plist", plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+            archive.writestr("Payload/app.app/Frameworks/x.framework/Info.plist", plistlib.dumps({}))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def entry(self):
+        return altstore_feed.feed_entry(self.ipa, "https://example.com/a.ipa", "2027-01-01T00:00:00+00:00", "Notes")
+
+    def test_the_entry_describes_the_ipa(self):
+        entry = self.entry()
+        self.assertEqual((entry["version"], entry["buildVersion"], entry["minOSVersion"]), ("0.29.0", "42", "15.0"))
+        self.assertEqual(entry["size"], self.ipa.stat().st_size)
+
+    def test_a_second_run_replaces_the_entry(self):
+        old = {"version": "0.29.0", "buildVersion": "41", "size": 1}
+        feed = {"apps": [{"versions": [old, {"version": "0.28.0"}]}]}
+        versions = altstore_feed.with_entry(feed, self.entry())["apps"][0]["versions"]
+        self.assertEqual([v["version"] for v in versions], ["0.29.0", "0.28.0"])
+        self.assertEqual(versions[0]["buildVersion"], "42")
+
+    def test_an_older_release_does_not_become_the_offered_one(self):
+        feed = {"apps": [{"versions": [{"version": "0.30.0"}, {"version": "0.9.0"}]}]}
+        versions = altstore_feed.with_entry(feed, self.entry())["apps"][0]["versions"]
+        self.assertEqual([v["version"] for v in versions], ["0.30.0", "0.29.0", "0.9.0"])
 
 
 if __name__ == "__main__":

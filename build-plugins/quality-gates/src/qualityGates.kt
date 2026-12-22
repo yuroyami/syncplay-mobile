@@ -295,6 +295,8 @@ private fun checkDestroyContract(layout: Layout) {
             }
         }
     }
+    // The search needs the exact text of the declaration. A scan that finds nothing proves nothing.
+    check(checked > 0) { "The destroy contract check found no engine destroy(). Did its declaration change?" }
     check(problems.isEmpty()) {
         "A player engine broke the destroy contract. It must flip the guard, then\n" +
             "cancel the supervisor, then release the engine:\n" + problems.joinToString("\n") { "  $it" }
