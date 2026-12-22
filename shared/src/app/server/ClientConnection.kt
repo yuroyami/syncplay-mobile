@@ -29,6 +29,8 @@ import app.server.model.ServerWatcher
 import app.utils.SyncClock
 import app.utils.loggy
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.serialization.SerializationException
 
 /**
@@ -153,6 +155,7 @@ class ClientConnection(
     }
 
     fun onConnectionLost() {
+        heldEdits?.cancel()
         // Called from raw transport threads (Netty, iOS). It goes through the server's
         // single-thread dispatcher, so the shared-map change in removeWatcher cannot race the
         // state timer or inbound work.
@@ -268,18 +271,45 @@ class ClientConnection(
         set.file?.let { w.setFile(truncateFileName(it)) }
         set.ready?.let { handleReady(w, it) }
         set.controllerAuth?.let { handleControllerAuth(w, it) }
-        // Playlist edits reach the whole room, so they are capped more tightly than chat. A
-        // playlistChange with no files, or an index with no number, is malformed, not a wipe.
-        if (set.playlistChange != null || set.playlistIndex != null) {
-            if (!playlistLimiter.allow(SyncClock.nowSeconds())) return
-        }
-        set.playlistChange?.files?.let { server.setPlaylist(w, it) }
-        set.playlistIndex?.index?.let { server.setPlaylistIndex(w, it) }
+        // A playlistChange with no files, or an index with no number, is malformed, not a wipe.
+        handlePlaylist(w, set.playlistChange?.files, set.playlistIndex?.index)
         // Features must be written to the WATCHER, not just this connection's copy: List
         // responses read the watcher's features.
         set.features?.let {
             features = it
             w.features = it
+        }
+    }
+
+    /** The newest playlist edits over the cap, held until the cap allows them. */
+    private var heldFiles: List<String>? = null
+    private var heldIndex: Int? = null
+    private var heldEdits: Job? = null
+
+    /**
+     * Playlist edits reach the whole room, so they are capped more tightly than chat. An edit over
+     * the cap waits, and a newer one replaces it. Dropping it would leave the sender with a
+     * playlist that nobody else has (#271).
+     */
+    private fun handlePlaylist(w: ServerWatcher, files: List<String>?, index: Int?) {
+        if (files == null && index == null) return
+        if (heldEdits?.isActive != true && playlistLimiter.allow(SyncClock.nowSeconds())) {
+            files?.let { server.setPlaylist(w, it) }
+            index?.let { server.setPlaylistIndex(w, it) }
+            return
+        }
+        files?.let { heldFiles = it }
+        index?.let { heldIndex = it }
+        if (heldEdits?.isActive == true) return
+        val room = w.room
+        heldEdits = server.launchOnServerThread {
+            while (!playlistLimiter.allow(SyncClock.nowSeconds())) delay(HELD_EDIT_RETRY_MS)
+            val newestFiles = heldFiles.also { heldFiles = null }
+            val newestIndex = heldIndex.also { heldIndex = null }
+            // The edit belongs to the room that it was made in.
+            if (dropped || w.room !== room) return@launchOnServerThread
+            newestFiles?.let { server.setPlaylist(w, it) }
+            newestIndex?.let { server.setPlaylistIndex(w, it) }
         }
     }
 
@@ -510,7 +540,7 @@ class ClientConnection(
                 wt.name to ListUserData(
                     position = wt.getPosition() ?: 0.0,
                     isReady = wt.isReady(),
-                    file = wt.file,
+                    file = wt.file ?: FileData(),
                     controller = wt.isController(),
                     features = wt.features
                 )
@@ -535,6 +565,9 @@ class ClientConnection(
 
     private companion object {
         const val LOGGED_LINE_MAX = 200
+
+        /** How often a held playlist edit asks the cap again. */
+        const val HELD_EDIT_RETRY_MS = 250L
 
         /** A descriptor with every candidate fits in well under this. */
         const val MAX_VOICE_TOKEN = 200

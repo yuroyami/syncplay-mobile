@@ -36,7 +36,10 @@ class Session(val protocol: ProtocolManager) {
      */
     var localNetworkBlocksServer: Boolean = false
     var currentUsername: String = "Anonymous${(1000..9999).random()}"
-    var currentRoom: String = "roomname"
+
+    /** The name of the room, as state that the status line follows. */
+    val room = MutableStateFlow("roomname")
+    var currentRoom: String by room::value
     var currentPassword: String = ""
     var currentOperatorPassword: String = ""
 

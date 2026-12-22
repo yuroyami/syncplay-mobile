@@ -3,6 +3,7 @@ package app.voice
 import app.protocol.WireMessage
 import app.protocol.event.RoomEventDispatcher
 import app.protocol.wire.FileData
+import app.protocol.wire.FileSize
 import app.protocol.wire.ListUserData
 import app.voice.protocol.KEY_BYTES
 import app.voice.protocol.VoiceEntry
@@ -24,7 +25,7 @@ class CrowdedListTest {
             "member-$i".padEnd(16, 'x') to ListUserData(
                 position = 0.0,
                 isReady = true,
-                file = FileData(name = "A long episode name with its group and its codec, season 01 episode $i.mkv", duration = 1440.0, size = "1468006400"),
+                file = FileData(name = "A long episode name with its group and its codec, season 01 episode $i.mkv", duration = 1440.0, size = FileSize.bytes("1468006400")),
                 features = features,
             )
         }

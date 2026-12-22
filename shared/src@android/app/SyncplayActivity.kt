@@ -230,7 +230,8 @@ class SyncplayActivity : ComponentActivity() {
                 port = extras.getInt("serverport", JoinConfig().port),
                 pw = extras.getString("serverpw") ?: "",
             )
-        )
+            // An invite link never carries this one, so sanitize leaves it out.
+        )?.copy(operatorPassword = extras.getString("operatorpw") ?: "")
     }
 
     override fun attachBaseContext(newBase: Context?) {
@@ -551,11 +552,11 @@ class SyncplayActivity : ComponentActivity() {
                     return true
                 }
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                    vm.dispatcher.seekFrwrd()
+                    vm.dispatcher.stepFrwrd()
                     return true
                 }
                 KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                    vm.dispatcher.seekBckwd()
+                    vm.dispatcher.stepBckwd()
                     return true
                 }
             }
@@ -577,12 +578,12 @@ class SyncplayActivity : ComponentActivity() {
                         return true
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        vm.dispatcher.seekBckwd()
+                        vm.dispatcher.stepBckwd()
                         vm.uiState.showHud()
                         return true
                     }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        vm.dispatcher.seekFrwrd()
+                        vm.dispatcher.stepFrwrd()
                         vm.uiState.showHud()
                         return true
                     }

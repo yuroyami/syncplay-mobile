@@ -104,6 +104,7 @@ internal class WebVideoImpl(
         loadedUri = location.url
         positionMs = 0L
         playing = false
+        playerManager.isBuffering.value = false
     }
 
     override suspend fun injectVideoFileImpl(location: MediaFileLocation.Local) {
@@ -112,6 +113,7 @@ internal class WebVideoImpl(
         loadedUri = location.commonUri
         positionMs = 0L
         playing = false
+        playerManager.isBuffering.value = false
     }
 
     override suspend fun play() {

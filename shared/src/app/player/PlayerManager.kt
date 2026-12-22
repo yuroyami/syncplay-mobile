@@ -44,6 +44,35 @@ class PlayerManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
 
     val isNowPlaying = MutableStateFlow(false)
 
+    /** The media that the engine last reported as open. */
+    @Volatile
+    private var openedMedia: MediaFile? = null
+
+    /**
+     * True once the engine has opened the current file. It is false while a file loads and after
+     * a failure, and then this device has no position and no play state that the room may hear.
+     */
+    val isFileOpen: Boolean get() = media.value.let { it != null && it === openedMedia }
+
+    /** A load starts, so the last file no longer speaks for this device. */
+    fun noteLoading() {
+        openedMedia = null
+        isNowPlaying.value = false
+        isBuffering.value = true
+    }
+
+    /** The engine opened [file]. */
+    fun noteOpened(file: MediaFile) {
+        openedMedia = file
+        isBuffering.value = false
+    }
+
+    /** The engine could not open or play [file]. */
+    fun noteFailed(file: MediaFile) {
+        if (openedMedia === file) openedMedia = null
+        if (media.value === file) isBuffering.value = false
+    }
+
     /**
      * Whether the room shows a picture now: a file is loaded and its video is not switched off. The
      * engine's track list decides once it is known, so the cover art of a sound file counts as no

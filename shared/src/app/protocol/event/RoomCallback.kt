@@ -60,6 +60,10 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
     @Volatile
     private var lastLeft: Pair<String, Instant>? = null
 
+    /** True after the first login of this room. */
+    @Volatile
+    private var connectedBefore = false
+
     fun String.isSelf(): Boolean = (this == session.currentUsername)
     fun String.isNotSelf(): Boolean = (this != session.currentUsername)
 
@@ -327,13 +331,17 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
         // once it is waiting for nobody.
         viewmodel.readiness.start()
 
-        val initialReady = if (viewmodel.media == null && READY_FIRST_HAND.value()) true else session.ready.value
+        // The start preference counts once. A reconnect restores what the user has set since (#268).
+        val initialReady = if (!connectedBefore && viewmodel.media == null && READY_FIRST_HAND.value()) true else session.ready.value
+        connectedBefore = true
+        session.ready.value = initialReady
         network.sendAsync(WireMessage.readiness(isReady = initialReady, manuallyInitiated = false))
 
         // No join line for our own join, as in Syncplay PC: the server does not send us our own join.
         dispatcher.broadcastMessage(message = { Localization.strings.roomConnectedToServer }, isChat = false)
 
-        viewmodel.media?.let { network.sendAsync(WireMessage.file(it.toFileData())) }
+        // A file that still opens is announced when it has opened, with its length (#262).
+        viewmodel.media?.takeIf { viewmodel.playerManager.isFileOpen }?.let { network.sendAsync(WireMessage.file(it.toFileData())) }
 
         /* The room changed while the handshake ran: the Hello asked for the old room, and a room
          * change written before the login was dropped. So ask again, then for the new roster. */
@@ -547,6 +555,7 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
     fun onNewControlledRoom(data: NewControlledRoom) {
         session.currentRoom = data.roomName
         session.currentOperatorPassword = data.password
+        viewmodel.playlistManager.onRoomChanged()
         viewmodel.voice?.controller?.onRoomSwitch()
 
         /* The notice tells the user that the operator join string is on their clipboard. The

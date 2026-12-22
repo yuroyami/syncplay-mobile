@@ -3,6 +3,7 @@ package app.protocol
 import app.protocol.event.RoomEventDispatcher
 import app.protocol.models.RoomFeatures
 import app.protocol.wire.FileData
+import app.protocol.wire.FileSize
 import app.protocol.wire.HelloData
 import app.protocol.wire.IgnoringOnTheFlyData
 import app.protocol.wire.ListUserData
@@ -98,7 +99,7 @@ class WireMessageTest {
     @Test
     fun `Set file encodes`() {
         val json = syncplayJson.encodeToString(
-            WireMessage.file(FileData(name = "movie.mkv", duration = 7200.0, size = "1024"))
+            WireMessage.file(FileData(name = "movie.mkv", duration = 7200.0, size = FileSize.bytes("1024")))
         )
         assertContainsKey(json, "Set")
         assertContainsKey(json, "file")
@@ -110,12 +111,12 @@ class WireMessageTest {
         // Python wire shape: raw byte counts (and the hidden-size sentinel 0) are numbers.
         // Only the 12-character privacy hash is a string.
         val numeric = syncplayJson.encodeToString(
-            WireMessage.file(FileData(name = "movie.mkv", duration = 7200.0, size = "1024"))
+            WireMessage.file(FileData(name = "movie.mkv", duration = 7200.0, size = FileSize.bytes("1024")))
         )
         assertTrue("\"size\":1024" in numeric, "raw size should encode as a number: $numeric")
 
         val hashed = syncplayJson.encodeToString(
-            WireMessage.file(FileData(name = "abc123", duration = 7200.0, size = "deadbeef0000"))
+            WireMessage.file(FileData(name = "abc123", duration = 7200.0, size = FileSize.hash("deadbeef0000")))
         )
         assertTrue("\"size\":\"deadbeef0000\"" in hashed, "hashed size should stay a string: $hashed")
     }
@@ -126,14 +127,14 @@ class WireMessageTest {
         val decoded = syncplayJson.decodeFromString(FileData.serializer(), raw)
         assertEquals("ReZero.mp4", decoded.name)
         assertEquals(1420.138, decoded.duration)
-        assertEquals("351594465", decoded.size)
+        assertEquals("351594465", decoded.size?.text)
     }
 
     @Test
     fun `FileData size accepts JSON string from hashed-privacy client`() {
         val raw = """{"name":"a1b2c3","duration":0.0,"size":"deadbeef0000"}"""
         val decoded = syncplayJson.decodeFromString(FileData.serializer(), raw)
-        assertEquals("deadbeef0000", decoded.size)
+        assertEquals("deadbeef0000", decoded.size?.text)
     }
 
     @Test
@@ -472,7 +473,7 @@ class WireMessageTest {
         assertNotNull(user, "alice should be present despite features:[]")
         assertNull(user.features, "features:[] is no features object")
         // A bare-number `size` becomes its string form (FileSizeSerializer).
-        assertEquals("401358678", user.file?.size)
+        assertEquals("401358678", user.file?.size?.text)
     }
 
     @Test
@@ -517,7 +518,7 @@ class WireMessageTest {
         val decoded = syncplayJson.decodeFromString(WireMessageDeserializer, json) as WireMessage.Set
         val u = decoded.data.user?.get("dave")
         assertNotNull(u)
-        assertEquals("hashed", u.file?.size)
+        assertEquals("hashed", u.file?.size?.text)
     }
 
     @Test
@@ -533,8 +534,8 @@ class WireMessageTest {
         val asString = """{"Set":{"file":{"name":"a.mkv","duration":1.0,"size":"401358678"}}}"""
         val n = syncplayJson.decodeFromString(WireMessageDeserializer, asNumber) as WireMessage.Set
         val s = syncplayJson.decodeFromString(WireMessageDeserializer, asString) as WireMessage.Set
-        assertEquals("401358678", n.data.file?.size)
-        assertEquals("401358678", s.data.file?.size)
+        assertEquals("401358678", n.data.file?.size?.text)
+        assertEquals("401358678", s.data.file?.size?.text)
     }
 
     /**
@@ -575,19 +576,23 @@ class WireMessageTest {
         assertions(decoded)
     }
 
+    /** A TLS proxy in front of a server compares the raw line with the one Syncplay PC sends (#252). */
     @Test
-    fun `a digit-only hash with a leading zero stays a string while a byte count stays a number`() {
-        // A privacy hash is twelve hex characters, and about one in 2800 is all digits with a
-        // leading zero. As a number it loses that zero, and two people with the same file are
-        // told they differ.
-        val hashed = syncplayJson.encodeToString(FileData(name = "a", duration = 1.0, size = "045784691835"))
-        assertTrue("\"045784691835\"" in hashed, hashed)
+    fun `the TLS request goes out byte for byte as Syncplay PC writes it`() {
+        assertEquals("""{"TLS": {"startTLS": "send"}}""", WireMessage.tlsRequest().toJson())
+    }
 
-        val counted = syncplayJson.encodeToString(FileData(name = "a", duration = 1.0, size = "4064"))
+    @Test
+    fun `a digit-only hash stays a string while a byte count stays a number`() {
+        // About one privacy hash in 300 is all digits. Syncplay PC compares a number and a text as
+        // different sizes (#317).
+        val hashed = syncplayJson.encodeToString(FileData(name = "a", duration = 1.0, size = FileSize.hash("945784691835")))
+        assertTrue("\"945784691835\"" in hashed, hashed)
+
+        val counted = syncplayJson.encodeToString(FileData(name = "a", duration = 1.0, size = FileSize.bytes("4064")))
         assertTrue(":4064" in counted && "\"4064\"" !in counted, counted)
 
-        // The hidden-size sentinel is a real zero, not a hash that starts with one.
-        val hidden = syncplayJson.encodeToString(FileData(name = "a", duration = 1.0, size = "0"))
+        val hidden = syncplayJson.encodeToString(FileData(name = "a", duration = 1.0, size = FileSize.bytes("0")))
         assertTrue(":0" in hidden, hidden)
     }
 

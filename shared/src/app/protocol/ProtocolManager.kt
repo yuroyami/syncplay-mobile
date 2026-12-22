@@ -354,6 +354,14 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
     private var expectedPaused: Boolean = true
 
     /**
+     * Whether the engine reached the expected state since [expectedPaused] was last set. An engine
+     * can buffer for many seconds before it starts, so a pause may only go to the room when
+     * playback had started and then stopped (#254). The same holds for a play after a pause.
+     */
+    @Volatile
+    private var expectationMet = true
+
+    /**
      * The room's *intended* play state as the app knows it, with no engine probe. Set
      * synchronously by [noteExpectedPlaybackState] before the player is touched, and by the
      * divergence check. Outbound paths must read this instead of `player.isPlaying()`. On
@@ -443,6 +451,7 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
         playbackBroadcastJob = viewmodel.viewModelScope.launch(viewmodel.workDispatcher) {
             var seenInitial = false
             viewmodel.playerManager.isNowPlaying.collect { isPlaying ->
+                if (isPlaying == expectedPlaying) expectationMet = true
                 if (!seenInitial) {
                     seenInitial = true
                     return@collect
@@ -456,13 +465,12 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
                 // A room away from the screen never moves the room. An engine that stops by
                 // itself there, before the end of the file, holds this device instead.
                 if (viewmodel.uiState.isAway) {
-                    if (!isPlaying && !expectedPaused && !nearTheEnd()) {
+                    if (!isPlaying && !expectedPaused && viewmodel.playerManager.isFileOpen && !nearTheEnd()) {
                         viewmodel.uiState.onMainThread { viewmodel.uiState.hold(HoldReason.ListeningEnded) }
                     }
                     return@collect
                 }
 
-                val expectedPlaying = !expectedPaused
                 broadcastPlaybackDivergence(isPlaying)
             }
         }
@@ -478,9 +486,15 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
         if (viewmodel.networkManager.state.value != ConnectionState.CONNECTED) return
         if (lastGlobalUpdate == null || isRoomChanging) return
         if (viewmodel.uiState.isHeld || viewmodel.uiState.isAway) return
-        if (isPlaying == expectedPlaying) return
+        // Without an open file, the engine never plays, and that is not a pause (#253).
+        if (!viewmodel.playerManager.isFileOpen) return
+        if (isPlaying == expectedPlaying) {
+            expectationMet = true
+            return
+        }
+        if (!expectationMet) return
 
-        expectedPaused = !isPlaying
+        noteExpectedPlaybackState(paused = !isPlaying)
         sendLocalState(position = reportableStatePositionSec(), play = isPlaying)
     }
 
@@ -513,6 +527,12 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
      */
     fun noteExpectedPlaybackState(paused: Boolean) {
         expectedPaused = paused
+        noteEngineStartsOver()
+    }
+
+    /** The engine starts over, as for a new file: what it did before counts no more. */
+    fun noteEngineStartsOver() {
+        expectationMet = viewmodel.playerManager.isNowPlaying.value == expectedPlaying
     }
 
     override fun invalidate() {
@@ -533,6 +553,7 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
         isRoomChanging = false
         awaitingRoomResyncDeadline = null
         expectedPaused = true
+        expectationMet = true
         pingService = PingService()
     }
 
@@ -596,6 +617,8 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
      */
     fun reanchorSyncOnFileLoad() = synchronized(syncLock) {
         lastGlobalUpdate = null
+        // A slow file can open after the deadline of its load. It needs the time to catch up now.
+        if (viewmodel.media != null && !viewmodel.isSoloMode) awaitingRoomResyncDeadline = roomResyncDeadline()
     }
 
     /** Everything [reportablePosition] needs, gathered from the room. */
@@ -605,6 +628,7 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
         globalPositionSetAt = lastGlobalPositionSetAt,
         globalPaused = globalPaused,
         hasMedia = viewmodel.media != null,
+        fileOpen = viewmodel.playerManager.isFileOpen,
         isInBackground = viewmodel.uiState.isHeld,
         isAway = viewmodel.uiState.isAway,
         localPositionMs = viewmodel.playerManager.estimatedPositionMs().toDouble(),
@@ -644,8 +668,10 @@ class ProtocolManager(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel)
 
     fun markAwaitingRoomResync() {
         clearLocalStateIntents()
-        awaitingRoomResyncDeadline = SyncClock.now() + AWAITING_ROOM_RESYNC_TIMEOUT_SECONDS.seconds
+        awaitingRoomResyncDeadline = roomResyncDeadline()
     }
+
+    private fun roomResyncDeadline() = SyncClock.now() + AWAITING_ROOM_RESYNC_TIMEOUT_SECONDS.seconds
 
     /**
      * Builds an outbound `State` packet, with the same `ignoringOnTheFly` bookkeeping as the

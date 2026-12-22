@@ -7,7 +7,6 @@ import androidx.media3.common.PriorityTaskManager
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.SimpleCache
 import kotlinx.coroutines.ensureActive
@@ -91,7 +90,7 @@ internal class ExoBufferAhead(
      * PriorityTooLowException, and the caller tries again later.
      */
     suspend fun cache(ranges: List<CacheRange>) {
-        val http = DefaultHttpDataSource.Factory()
+        val http = ExoMediaCache.httpDataSourceFactory()
         val factory = ExoMediaCache.fillDataSourceFactory(cache, priority)
             .setUpstreamDataSourceFactory(DataSource.Factory {
                 ValidatingRangeDataSource(http.createDataSource(), contentLength)
@@ -153,7 +152,7 @@ internal class ValidatingRangeDataSource(
 /** The length of the file at [uri], or null when its server does not answer byte range requests. */
 @OptIn(UnstableApi::class)
 internal fun probeRangeMedia(uri: Uri): Long? {
-    val source = DefaultHttpDataSource.Factory()
+    val source = ExoMediaCache.httpDataSourceFactory()
         .setConnectTimeoutMs(5_000)
         .setReadTimeoutMs(5_000)
         .createDataSource()

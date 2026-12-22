@@ -18,25 +18,36 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * `size` is polymorphic on the wire: the reference Python client sends a JSON **number** at
  * default privacy (raw byte count), a **string** when hashed, and `0` (number) when hidden.
- * [FileSizeSerializer] normalizes both shapes to [String] on decode. On encode it writes a
- * number for a value that reads as a byte count, and a string otherwise.
+ * [FileSize] keeps which of the two it was.
  */
 @Serializable
 data class FileData(
     val name: String? = null,
     val duration: Double? = null,
-    @Serializable(with = FileSizeSerializer::class)
-    val size: String? = null
+    val size: FileSize? = null
 )
 
 /**
- * Accepts a JSON number or string for `size` and normalizes to [String]. See [FileData].
+ * A file size on the wire: a byte count, or a privacy hash when [isHash]. The characters cannot
+ * tell them apart, because about one hash in 300 is all digits (#317).
  */
-internal object FileSizeSerializer : KSerializer<String> {
+@Serializable(with = FileSizeSerializer::class)
+data class FileSize(val text: String, val isHash: Boolean) {
+    /** The bare value, as the log and the recorded sessions show it. */
+    override fun toString(): String = text
+
+    companion object {
+        fun bytes(count: String) = FileSize(count, isHash = false)
+        fun hash(hash: String) = FileSize(hash, isHash = true)
+    }
+}
+
+/** Accepts a JSON number or string for `size`, and writes back the same kind. See [FileSize]. */
+internal object FileSizeSerializer : KSerializer<FileSize> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("FileSize", PrimitiveKind.STRING)
 
-    override fun deserialize(decoder: Decoder): String {
+    override fun deserialize(decoder: Decoder): FileSize {
         if (decoder !is JsonDecoder) {
             // SerializationException, not require(): it is the one type that both inbound paths
             // catch (the client skips the line, the server drops the peer with an error).
@@ -46,26 +57,17 @@ internal object FileSizeSerializer : KSerializer<String> {
         // SerializationException again, not error() or IllegalStateException: the server relays
         // file dicts from other clients verbatim, so a malformed `size` from any peer must fail
         // as a parse error that both inbound paths handle.
-        return (element as? JsonPrimitive)?.content
+        return (element as? JsonPrimitive)?.let { FileSize(it.content, isHash = it.isString) }
             ?: throw SerializationException("Expected JSON primitive for FileData.size, got: $element")
     }
 
-    override fun serialize(encoder: Encoder, value: String) {
-        /* Match the Python wire shape: a raw byte count (and the hidden-size value 0) goes out
-         * as a JSON number, and only the 12-character privacy hash is a string. PC's comparisons
-         * survive a stringified number through the hash path, but its UI parses the size as an
-         * int, and exact parity costs nothing here.
-         *
-         * A privacy hash is twelve hex characters. When all twelve are decimal digits and the
-         * first is a zero (about one hash in 2800), sending it as a number drops that zero, and
-         * two people with the same file are told their files differ. A real byte count never
-         * starts with a zero, which is how the two are told apart. */
-        val asLong = value.toLongOrNull()
-        val isByteCount = asLong != null && (value == "0" || !value.startsWith("0"))
-        if (encoder is JsonEncoder && isByteCount) {
-            encoder.encodeJsonElement(JsonPrimitive(asLong))
+    override fun serialize(encoder: Encoder, value: FileSize) {
+        // The Python wire shape: a byte count (and the hidden-size value 0) is a JSON number.
+        val count = value.text.toLongOrNull().takeIf { !value.isHash }
+        if (encoder is JsonEncoder && count != null) {
+            encoder.encodeJsonElement(JsonPrimitive(count))
         } else {
-            encoder.encodeString(value)
+            encoder.encodeString(value.text)
         }
     }
 }

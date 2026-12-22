@@ -308,6 +308,12 @@ internal class KiteImpl(
      */
     override val announcesFileLoadViaEvent: Boolean = true
 
+    private class Opened(val item: MediaItem, val file: MediaFile?)
+
+    /** The item last given to the engine, and the room's file that it stands for. */
+    @Volatile
+    private var opened: Opened? = null
+
     /**
      * Mirrors the engine's state onto the room: the play/pause state that every engine reports
      * through [app.player.PlayerManager.isNowPlaying], the duration from the container, the file
@@ -325,6 +331,17 @@ internal class KiteImpl(
             var lastMedia = player.state.value.media
             var lastPlaying = mirrorOf(player.state.value.status).playing
             player.state.collect { snapshot ->
+                // The room switches files a moment before the engine lets go of the old one. A
+                // report about the old file in that gap must not count for the new one (#261).
+                val reported = snapshot.media
+                val file = opened?.takeIf { reported != null && it.item === reported }?.file
+                if (reported != null && file !== viewmodel.media) {
+                    lastGeneration = snapshot.generation
+                    lastMedia = reported
+                    mirrorOf(snapshot.status).playing?.let { lastPlaying = it }
+                    wasEnded = snapshot.status == PlaybackStatus.Ended
+                    return@collect
+                }
                 // A jump in the same file that the room did not ask for comes from the iOS
                 // picture-in-picture window's skip keys. The window moves only this player, so
                 // the room hears about it here, as it does for a chapter jump.
@@ -378,9 +395,9 @@ internal class KiteImpl(
                 // The first opened snapshot of a file announces it, with whatever duration is
                 // known (a live stream has none). A later HLS or DASH refinement only updates the
                 // room, and never raises the offer to continue again.
-                val opened = snapshot.status != PlaybackStatus.Idle && snapshot.status != PlaybackStatus.Opening
-                if (viewmodel.media != null && opened && snapshot.status != PlaybackStatus.Failed) {
-                    onEngineFileReady(durationMs)
+                val isOpen = snapshot.status != PlaybackStatus.Idle && snapshot.status != PlaybackStatus.Opening
+                if (file != null && isOpen && snapshot.status != PlaybackStatus.Failed) {
+                    onEngineFileReady(durationMs, file)
                 }
 
                 val ended = snapshot.status == PlaybackStatus.Ended
@@ -756,7 +773,9 @@ internal class KiteImpl(
                 player.stop()
                 // No file opens parked. After the stop no session is open, so this costs no seek.
                 player.setVideoEnabled(true)
-                player.open(MediaItem(uri = path.uri, openOptions = path.openOptions, io = path.io))
+                val item = MediaItem(uri = path.uri, openOptions = path.openOptions, io = path.io)
+                opened = Opened(item, viewmodel.media)
+                player.open(item)
             }
             loggy("KitePlayer: opened, status=${player.state.value.status} duration=${player.state.value.duration}")
         } catch (e: Exception) {

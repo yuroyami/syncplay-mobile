@@ -4,6 +4,7 @@ import app.player.models.MediaFile
 import app.preferences.Preferences
 import app.preferences.value
 import app.protocol.wire.FileData
+import app.protocol.wire.FileSize
 import app.utils.FileComparison
 
 /**
@@ -32,9 +33,9 @@ fun MediaFile.toFileData(): FileData {
             else -> FileComparison.PRIVACY_HIDDENFILENAME
         },
         size = when (sizeBehavior) {
-            "1" -> fileSize.ifBlank { "0" }
-            "2" -> FileComparison.hashFilesize(fileSize.ifBlank { "0" })
-            else -> "0"
+            "1" -> FileSize.bytes(fileSize.ifBlank { "0" })
+            "2" -> FileSize.hash(FileComparison.hashFilesize(fileSize.ifBlank { "0" }))
+            else -> FileSize.bytes("0")
         }
     )
 }

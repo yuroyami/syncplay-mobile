@@ -26,7 +26,7 @@ class SetFeaturesIsInboundOnlyTest {
 
     private val everyOutboundSet: List<Pair<String, WireMessage>> = listOf(
         "roomChange" to WireMessage.roomChange("room"),
-        "file" to WireMessage.file(FileData(name = "a.mkv", duration = 1.0, size = "1")),
+        "file" to WireMessage.file(FileData(name = "a.mkv", duration = 1.0, size = app.protocol.wire.FileSize.bytes("1"))),
         "readiness" to WireMessage.readiness(isReady = true, manuallyInitiated = true),
         "playlistChange" to WireMessage.playlistChange(listOf("a.mkv")),
         "playlistIndex" to WireMessage.playlistIndex(0),

@@ -52,6 +52,10 @@ class SyncplayServer(
      */
     val serverDispatcher: CoroutineDispatcher = dispatcher.limitedParallelism(1)
 
+    /** Starts [block] on [serverDispatcher], for work that a connection has to do later. */
+    fun launchOnServerThread(block: suspend CoroutineScope.() -> Unit): Job =
+        scope.launch(serverDispatcher, block = block)
+
     /** Runs [block] on [serverDispatcher], so it can safely touch shared state. */
     suspend fun <T> onServerThread(block: suspend () -> T): T =
         withContext(serverDispatcher) { block() }

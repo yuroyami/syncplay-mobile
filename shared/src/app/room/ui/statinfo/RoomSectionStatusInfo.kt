@@ -144,7 +144,8 @@ private fun roomStatus(): RoomStatus {
             "S" + e.season.toString().padStart(2, '0') + "E" + e.episode.toString().padStart(2, '0')
         }
     }
-    return RoomStatus(connectionState, encrypted, viewmodel.session.currentRoom, state, episode)
+    val room by viewmodel.session.room.collectAsState()
+    return RoomStatus(connectionState, encrypted, room, state, episode)
 }
 
 /**

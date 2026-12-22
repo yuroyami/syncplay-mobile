@@ -43,6 +43,8 @@ data class PositionInputs(
     val pendingSeekPositionMs: Long? = null,
     /** True while the room is not on screen. Such a device follows the room and never moves it. */
     val isAway: Boolean = false,
+    /** False while the file still opens, and after it failed to open. */
+    val fileOpen: Boolean = true,
 )
 
 /** The position to send, and whether masking should stay armed. */
@@ -65,6 +67,10 @@ fun reportablePosition(inputs: PositionInputs): PositionReport {
     // No file: nothing local to report. The reference server already sorts file-less watchers
     // last, but this keeps us from ever announcing a bare zero.
     if (!inputs.hasMedia) return PositionReport(globalMs / 1000.0, keepMasking = true)
+
+    // Not open yet, or never opened: the position still belongs to the last file, or it is a bare
+    // zero. A match with the room proves nothing before the file is open (#273, #275).
+    if (!inputs.fileOpen) return PositionReport(globalMs / 1000.0, keepMasking = true)
 
     // Paused in the background: the room must not adopt a frozen watcher as its slowest.
     if (inputs.isInBackground) return PositionReport(globalMs / 1000.0, keepMasking = true)

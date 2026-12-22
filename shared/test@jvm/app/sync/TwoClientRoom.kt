@@ -32,9 +32,12 @@ import app.utils.platformCallback
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import syncplaymobile.shared.generated.resources.Res
@@ -339,16 +342,51 @@ internal class ClockPlayer(viewmodel: RoomViewmodel) : PlayerImpl(viewmodel, Clo
 
     override suspend fun prepareSeekTarget(targetMs: Long): Long? = prepare(targetMs)
 
+    /** How long this engine buffers before a play starts, as ExoPlayer and AVPlayer do. */
+    @Volatile
+    var startDelayMs = 0L
+
+    /** How long a file takes to open. Zero opens it inside the load, which no real engine does. */
+    @Volatile
+    var openDelayMs = 0L
+
+    /** When true, the engine swallows the report of its next play or pause. The flag then goes back to false. */
+    @Volatile
+    var skipNextReport = false
+
+    /** When true, a load first reports the file that it replaces once more, as KitePlayer can. */
+    @Volatile
+    var reportsOldFileFirst = false
+
+    private fun report(nowPlaying: Boolean) {
+        if (skipNextReport) skipNextReport = false else playerManager.isNowPlaying.value = nowPlaying
+    }
+
+    private var starting: Job? = null
+
     override suspend fun play() {
+        if (playing) return
+        starting?.cancel()
+        if (startDelayMs == 0L) return start()
+        playerManager.isBuffering.value = true
+        starting = playerScopeMain.launch {
+            delay(startDelayMs)
+            playerManager.isBuffering.value = false
+            start()
+        }
+    }
+
+    private fun start() {
         moveTo(currentPositionMs())
         playing = true
-        playerManager.isNowPlaying.value = true
+        report(nowPlaying = true)
     }
 
     override suspend fun pause() {
+        starting?.cancel()
         moveTo(currentPositionMs())
         playing = false
-        playerManager.isNowPlaying.value = false
+        report(nowPlaying = false)
     }
 
     override suspend fun setSpeed(speed: Double) {
@@ -370,15 +408,31 @@ internal class ClockPlayer(viewmodel: RoomViewmodel) : PlayerImpl(viewmodel, Clo
 
     override suspend fun injectVideoURLImpl(location: MediaFileLocation.Remote) {
         loads += viewmodel.media?.fileName.orEmpty()
+        val file = viewmodel.media
+        val replaced = lastFile
+        lastFile = file
+        if (reportsOldFileFirst && replaced != null) onEngineFileReady(replaced.fileDuration?.let { (it * 1000).toLong() }, replaced)
+        starting?.cancel()
         moveTo(0L)
         playing = false
+        // Each new mpv core starts paused, and says so before its file opens.
+        playerManager.isNowPlaying.value = false
+        if (openDelayMs == 0L) return open(file)
+        playerScopeMain.launch {
+            delay(openDelayMs)
+            if (viewmodel.media === file) open(file)
+        }
+    }
+
+    private var lastFile: MediaFile? = null
+
+    private fun open(file: MediaFile?) {
         if (failNextLoad) {
             failNextLoad = false
-            onEngineLoadFailed()
-            return
+            onEngineLoadFailed(file)
+        } else {
+            onEngineFileReady(readyDurationMs, file)
         }
-        // A real engine reports the file once it opens. This one opens at once.
-        onEngineFileReady(readyDurationMs)
     }
 
     override suspend fun injectVideoFileImpl(location: MediaFileLocation.Local) {

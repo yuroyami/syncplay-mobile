@@ -64,15 +64,18 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.concurrent.Volatile
 import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import io.github.yuroyami.libmpvkt.TrackType as MpvTrackType
 
 class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
@@ -133,7 +136,7 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         isInitialized = true
         // An empty core, so the settings have one before the first file. A file that started first keeps its core.
         playerScopeMain.launch {
-            startCore(replace = false)?.let { mpv -> withContext(coreCalls) { onThisCore(mpv, ::prepare) } }
+            startCore(replace = false)?.let { mpv -> withContext(coreCalls) { onThisCore(mpv) { prepare(it, file = null) } } }
         }
         startTrackingProgress()
     }
@@ -290,10 +293,9 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
     override suspend fun jumpToChapter(chapter: Chapter) {
         if (!isInitialized) return
         super.jumpToChapter(chapter)
-
-        withContext(coreCalls) {
-            withCore { it[MpvProperties.Chapter] = chapter.index.toLong() }
-        }
+        // The normal seek records the target at once. mpv's own chapter jump would leave the old
+        // position on the wire until its next report (#280).
+        withContext(Dispatchers.Main.immediate) { seekTo(chapter.timeOffsetMillis) }
     }
 
     /**
@@ -338,7 +340,7 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         val path = withContext(ioDispatcher) {
             installMpvSubfontIfNeeded()
             ctx.resolveUri(location.file.uri)
-        } ?: return
+        } ?: error("mpv: Android gives no access to this file")
         playOnFreshCore(path)
     }
 
@@ -447,10 +449,11 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
      * surface. The settings and the load go to [coreCalls], because each call waits for the core.
      */
     private suspend fun playOnFreshCore(pathOrUrl: String) {
-        val mpv = startCore() ?: return
+        val file = viewmodel.media
+        val mpv = startCore() ?: if (isInitialized) error("mpv did not start") else return
         withContext(coreCalls) {
             onThisCore(mpv) {
-                prepare(it)
+                prepare(it, file)
                 it.command(MpvCommands.loadFile(pathOrUrl)).getOrThrow()
             }
         }
@@ -487,12 +490,16 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
 
     /**
      * Sets what a user's mpv.conf must not override, then follows the core. It runs on [coreCalls]
-     * before any file loads, so the first pause state the room sees is the one set here.
+     * before [file] loads, so the first pause state the room sees is the one set here.
      */
-    private fun prepare(mpv: Mpv) {
+    private fun prepare(mpv: Mpv, file: MediaFile?) {
         val playerOptions = PlayerOptions.get()
         mpv[MpvProperties.SavePositionOnQuit] = false
-        mpv[MpvProperties.Idle] = IdleMode.Once
+        // As Syncplay PC sets them: mpv must outlive the end of the file, so a seek back and a play
+        // still work (#257). The end is read from eof-reached, and [onFileEnded] does the pause.
+        mpv[MpvProperties.Idle] = IdleMode.Yes
+        mpv[MpvProperties.KeepOpen] = KeepOpenMode.Always
+        mpv[MpvProperties.KeepOpenPause] = false
         mpv[MpvProperties.Alang] = languages(playerOptions.audioPreference)
         mpv[MpvProperties.Slang] = languages(playerOptions.ccPreference)
         mpv[MpvProperties.Pause] = true
@@ -501,7 +508,7 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         // Each file starts on a new core at mpv's default of 100. The level the user chose, boost
         // included, comes back here, after the cap that lets it go past 100.
         mpv[MpvProperties.Volume] = mpvVolume.toDouble()
-        watch(mpv)
+        watch(mpv, file)
     }
 
     /**
@@ -534,8 +541,7 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         tlsCaFile = File(ctx.filesDir, "cacert.pem"),
         demuxerMaxBytes = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64L else 32L) * 1024 * 1024,
         inputDefaultBindings = true,
-        // The room learns that a file ended through EndFile, which keep-open would hold back.
-        keepOpen = KeepOpenMode.No,
+        keepOpen = KeepOpenMode.Always,
         // mpv has a script of its own that hands a page link to a yt-dlp program. No app with
         // mpv has a media resolver, so the script stays off.
         extra = mapOf("ytdl" to "no"),
@@ -562,8 +568,12 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         mpvSeekable = true
     }
 
-    /** Follows [mpv]'s events and the properties the room uses, until [releaseCore]. */
-    private fun watch(mpv: Mpv) {
+    /**
+     * Follows [mpv]'s events and the properties the room uses, until [releaseCore]. This core plays
+     * [file] alone, so every report names it: the room can already hold the next file while the
+     * old core still runs.
+     */
+    private fun watch(mpv: Mpv, file: MediaFile?) {
         val job = SupervisorJob(playerSupervisorJob)
         coreJob = job
         // A newer load may have released this core meanwhile. Its flows must not start then.
@@ -578,34 +588,46 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
                 when (event) {
                     // Each core plays one file, so its first FileLoaded is that file opening. A
                     // live stream has no duration yet, and the observer below sends one later.
-                    is MpvEvent.FileLoaded -> onEngineFileReady(playerManager.timeFullMillis.value)
-                    is MpvEvent.EndFile -> scope.launch(Dispatchers.Main) { onFileEnded(event.reason) }
+                    // mpv sends the duration a moment after this event. Waiting for it saves the
+                    // room a first "is playing" line with 00:00 (#260).
+                    is MpvEvent.FileLoaded -> scope.launch {
+                        val known = withTimeoutOrNull(DURATION_WAIT) { playerManager.timeFullMillis.first { it > 0L } }
+                        onEngineFileReady(known, file)
+                    }
+                    is MpvEvent.EndFile -> scope.launch(Dispatchers.Main) { onFileEnded(event.reason, file) }
                     else -> Unit
                 }
             }
         }
         scope.follow(mpv, mpv.observe(MpvProperties.TimePos)) { if (it != null) mpvPos = (it * 1000).toLong() }
+        // keep-open holds the last frame, so the end arrives here and not as an EndFile.
+        scope.follow(mpv, mpv.observe(MpvProperties.EofReached)) {
+            if (it == true) withContext(Dispatchers.Main) { onFileEnded(EndFileReason.Eof, file) }
+        }
         scope.follow(mpv, mpv.observe(MpvProperties.DemuxerCacheTime)) { mpvCacheEndMs = it?.let { seconds -> (seconds * 1000).toLong() } }
         // Callers read the next two on the UI thread, so they are observed here instead of
         // queried. See [coreCalls].
         scope.follow(mpv, mpv.observe(MpvProperties.Seekable)) { if (it != null) mpvSeekable = it }
         scope.follow(mpv, mpv.observe(MpvProperties.Volume)) { if (it != null) mpvVolume = it.toInt() }
         scope.follow(mpv, mpv.observe(MpvProperties.Duration)) {
-            if (it != null) onEngineDurationChanged((it * 1000).toLong())
+            if (it != null) onEngineDurationChanged((it * 1000).toLong(), file)
         }
         // isNowPlaying drives the UI, and ProtocolManager compares it with the room's state.
         scope.follow(mpv, mpv.observe(MpvProperties.VideoOutParams)) { params ->
             params?.aspect?.takeIf { it > 0 }?.let { playerManager.videoAspect.value = it.toFloat() }
         }
-        scope.follow(mpv, mpv.observe(MpvProperties.Pause)) { if (it != null) playerManager.isNowPlaying.value = !it }
+        scope.follow(mpv, mpv.observe(MpvProperties.Pause)) {
+            if (it != null && viewmodel.media === file) playerManager.isNowPlaying.value = !it
+        }
         // mpv stalling on its cache, which the room shows as a waiting indicator and never treats as a pause.
         scope.follow(mpv, mpv.observe(MpvProperties.PausedForCache)) {
-            if (it != null) playerManager.isBuffering.value = it
+            // A core reports false before its file opens. The load itself is over at the open.
+            if (it != null && playerManager.isFileOpen && viewmodel.media === file) playerManager.isBuffering.value = it
         }
     }
 
     /** Collects [flow] in this scope. A flow that fails ends there, with a log line unless its core closed. */
-    private fun <T> CoroutineScope.follow(mpv: Mpv, flow: Flow<T>, action: (T) -> Unit) = launch {
+    private fun <T> CoroutineScope.follow(mpv: Mpv, flow: Flow<T>, action: suspend (T) -> Unit) = launch {
         flow.catch { if (!mpv.isClosed) loggy("mpv: an observed property failed: ${it.message}") }
             .collect { action(it) }
     }
@@ -615,7 +637,8 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
      * the position has to agree. Anything else (a decode error, a stop) ends locally, and the room is
      * told nothing.
      */
-    private suspend fun onFileEnded(reason: EndFileReason) {
+    private suspend fun onFileEnded(reason: EndFileReason, file: MediaFile?) {
+        if (viewmodel.media !== file) return
         val dur = playerManager.timeFullMillis.value
         val pos = playerManager.timeCurrentMillis.value
         val atEnd = reason == EndFileReason.Eof && dur > 0L && pos >= dur - 1500L
@@ -692,6 +715,9 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
     private companion object {
         /** The video-sync modes the setting offers, in mpv's order. */
         val vidsyncEntries = VideoSyncMode.entries.map { it.mpvName }
+
+        /** How long the first announce of a file waits for its duration. A live stream has none. */
+        val DURATION_WAIT = 1.seconds
 
         val profileEntries = listOf("fast", "high-quality", "gpu-hq", "low-latency", "sw-fast")
 

@@ -81,7 +81,11 @@ sealed interface WireMessage {
     @Serializable
     data class TLS(@SerialName("TLS") val data: TLSData) : WireMessage {
         override suspend fun dispatch(handler: WireMessageHandler) = handler.onTLS(this)
-        override fun toJson(): String = syncplayJson.encodeToString(this)
+
+        /** The request goes out byte for byte as Syncplay PC writes it, because a TLS proxy in
+         *  front of a server compares the raw line and hangs up on any other spelling (#252). */
+        override fun toJson(): String =
+            if (data.startTLS == "send") """{"TLS": {"startTLS": "send"}}""" else syncplayJson.encodeToString(this)
     }
 
     @Serializable

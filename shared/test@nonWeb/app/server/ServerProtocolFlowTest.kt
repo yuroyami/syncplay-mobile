@@ -490,7 +490,7 @@ class ServerProtocolFlowTest {
         bob.receive(helloFor("bob", "lobby"))
         bob.clearSent()
 
-        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = "1024")))
+        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = app.protocol.wire.FileSize.bytes("1024"))))
 
         val fileSet = bob.allOf<WireMessage.Set>().lastOrNull { it.data.user?.get("alice")?.file != null }
         assertNotNull(fileSet, "Bob should be notified of alice's file")
@@ -556,7 +556,7 @@ class ServerProtocolFlowTest {
         val alice = TestClient(srv)
         alice.receive(helloFor("alice", "lobby"))
         alice.ackInitialState()
-        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = "1")))
+        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = app.protocol.wire.FileSize.bytes("1"))))
 
         alice.receive(stateOf(position = 100.0, paused = true))
         assertEquals(100.0, alice.positionSeenByServer("alice", "lobby"))
@@ -572,7 +572,7 @@ class ServerProtocolFlowTest {
         val alice = TestClient(srv)
         alice.receive(helloFor("alice", "lobby"))
         alice.ackInitialState()
-        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = "1")))
+        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = app.protocol.wire.FileSize.bytes("1"))))
 
         // Playing, with a ping block that carries no latencyCalculation echo: the server must not
         // compute an RTT against the epoch and add half of it as message age.
@@ -685,7 +685,7 @@ class ServerProtocolFlowTest {
         val alice = TestClient(srv)
         val bob = TestClient(srv)
         alice.receive(helloFor("alice", "lobby"))
-        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = "1")))
+        alice.receive(WireMessage.file(app.protocol.wire.FileData(name = "movie.mkv", duration = 7200.0, size = app.protocol.wire.FileSize.bytes("1"))))
         bob.receive(helloFor("bob", "foyer"))
         bob.clearSent()
 

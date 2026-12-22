@@ -99,7 +99,7 @@ These limits are real and open.
   a line goes out can still get that line.
 - **Saved passwords are stored as plain text.** When the app remembers your join details, it keeps
   the server password and a controlled room's operator password in ordinary preferences. A
-  home-screen shortcut carries the server password as well, and on iOS also the operator password.
+  home-screen shortcut carries both passwords as well.
   The hosted server's password is an ordinary preference too. Anything that can read the app's data
   can read them. The list of recent rooms keeps no password.
 

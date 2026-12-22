@@ -94,10 +94,14 @@ internal object ExoMediaCache {
         (uri.scheme == "http" || uri.scheme == "https") &&
             Util.inferContentType(uri) == C.CONTENT_TYPE_OTHER
 
+    /** Every HTTP source comes from here. Media3 refuses a redirect from http to https by default (#296). */
+    fun httpDataSourceFactory(): DefaultHttpDataSource.Factory =
+        DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+
     fun cacheDataSourceFactory(cache: SimpleCache): CacheDataSource.Factory =
         CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
+            .setUpstreamDataSourceFactory(httpDataSourceFactory())
             .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(FRAGMENT_BYTES))
 
     /** A media source factory that reads [cache] and reports each container's seek index to [onSeekMap]. */

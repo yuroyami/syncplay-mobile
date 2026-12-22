@@ -154,9 +154,13 @@ class KtorNetworkManager(viewmodel: RoomViewmodel) : NetworkManager(viewmodel) {
      * depending on the connection state.
      */
     private fun lost(sock: Socket) {
-        if (socket !== sock) return
-        socket = null
-        connection = null
+        synchronized(socketLock) {
+            if (socket !== sock) return
+            socket = null
+            connection = null
+        }
+        // Nothing refers to this socket after the lines above, so close it here or never.
+        val _ = runCatching { sock.close() }
         when (state.value) {
             ConnectionState.CONNECTING -> viewmodel.callback.onConnectionFailed()
             ConnectionState.CONNECTED -> viewmodel.callback.onDisconnected()

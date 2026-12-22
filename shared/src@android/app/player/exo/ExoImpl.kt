@@ -180,28 +180,37 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
                 super.onPlaybackStateChanged(playbackState)
                 viewmodel.playerManager.isBuffering.value = playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_READY) exoplayer?.let { onEngineFileReady(knownDuration(it)) }
+                val reachedEnd = playbackState == Player.STATE_ENDED && exoplayer?.playWhenReady == true
+                mirrorPlayState()
+                if (reachedEnd) onPlaybackEnded()
             }
 
-            /* Tracks local pause/play transitions. */
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                super.onIsPlayingChanged(isPlaying)
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = mirrorPlayState()
 
+            override fun onIsPlayingChanged(isPlaying: Boolean) = mirrorPlayState()
+
+            /* The play state comes from playWhenReady and the player state together. isPlaying
+             * alone is already false while the player buffers, so a pause that comes then would
+             * change nothing and stay unseen (#256). */
+            private fun mirrorPlayState() {
                 val player = exoplayer ?: return
                 if (player.mediaItemCount == 0) return
+                val nowPlaying = viewmodel.playerManager.isNowPlaying
                 when (player.playbackState) {
-                    Player.STATE_BUFFERING -> return
+                    // A refill is not a pause, so it only counts when nothing asks to play.
+                    Player.STATE_BUFFERING -> if (!player.playWhenReady) nowPlaying.value = false
                     Player.STATE_IDLE -> {
                         // The engine gave up (a stream error, a stop), but the room did not. Mark
                         // the pause as expected, so the collector does not broadcast it.
-                        viewmodel.protocol.noteExpectedPlaybackState(paused = true)
-                        viewmodel.playerManager.isNowPlaying.value = false
-                        return
+                        if (nowPlaying.value) viewmodel.protocol.noteExpectedPlaybackState(paused = true)
+                        nowPlaying.value = false
                     }
-                }
-                viewmodel.playerManager.isNowPlaying.value = isPlaying
-
-                if (player.playbackState == Player.STATE_ENDED) {
-                    onPlaybackEnded()
+                    Player.STATE_ENDED -> {
+                        nowPlaying.value = false
+                        // Left on, a seek back from the end would start playback by itself (#277).
+                        if (player.playWhenReady) player.playWhenReady = false
+                    }
+                    else -> nowPlaying.value = player.isPlaying
                 }
             }
 
@@ -534,6 +543,8 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
      */
     private fun setMediaItem(item: MediaItem, positionMs: Long? = null, sameLoad: Boolean = false) {
         val player = exoplayer ?: return
+        // A new file opens paused, as on the other engines. The room's state starts it.
+        if (!sameLoad) player.playWhenReady = false
         val context = contextObtainer()
         val uri = item.localConfiguration?.uri
         val cache = if (uri != null && ExoMediaCache.supports(uri)) ExoMediaCache.cache(context) else null
@@ -589,7 +600,10 @@ class ExoImpl(vm: RoomViewmodel) : PlayerImpl(vm, ExoEngine) {
         if (!isInitialized) return
 
         withContext(Dispatchers.Main.immediate) {
-            exoplayer?.play()
+            val player = exoplayer ?: return@withContext
+            // An error leaves the player idle, and it plays nothing until it is prepared again (#276).
+            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
+            player.play()
         }
     }
 

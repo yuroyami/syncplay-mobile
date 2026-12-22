@@ -242,12 +242,14 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         // The serial inbound consumer never waits on Main. Each command keeps the media it was
         // decided for, so a queued correction cannot seek or pause a newly loaded file.
         val job = viewmodel.viewModelScope.launch(Dispatchers.Main.immediate) {
-            if (viewmodel.media !== media) return@launch
+            // A speed action is about the player and not about the file. The decision already
+            // counts it as done, so a file change must not drop it (#319).
+            val changesTransport = action !is SyncAction.SlowDown && action != SyncAction.RestoreSpeed && action !is SyncAction.Nudge
+            if (changesTransport && viewmodel.media !== media) return@launch
             // A local command can arrive after the decision but before this Main task, and its
             // seek or pause must win. Speed actions still apply: the decision already changed its
             // speedChanged flag or nudge level, so skipping only the player call could leave the
             // rate at 0.95 or one nudge off.
-            val changesTransport = action !is SyncAction.SlowDown && action != SyncAction.RestoreSpeed && action !is SyncAction.Nudge
             if (changesTransport && !protocol.isLocalStateRevisionCurrent(revision)) return@launch
             when (action) {
                 is SyncAction.FirstSync -> {
@@ -328,7 +330,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
                         MediaFile().apply {
                             fileName = fileData.name.take(MAX_FILENAME_CHARS)
                             fileDuration = fileData.duration ?: 0.0
-                            fileSize = fileData.size ?: ""
+                            fileSize = fileData.size?.text.orEmpty()
                         }
                     } else null
                 },
@@ -483,7 +485,7 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
                 val mediaFile = MediaFile().apply {
                     fileName = name
                     fileDuration = file.duration ?: 0.0
-                    fileSize = file.size ?: ""
+                    fileSize = file.size?.text.orEmpty()
                 }
                 updated[idx] = updated[idx].copy(file = mediaFile)
                 changed = true
@@ -544,7 +546,9 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
     }
 
     private fun handlePlaylistIndex(playlistIndex: PlaylistIndexData) {
-        val user = playlistIndex.user ?: return
+        // The user is missing when the server states the selection on a join, or when it changed on
+        // its own. Syncplay PC accepts such an index (#318).
+        val user = playlistIndex.user ?: ""
         val index = playlistIndex.index ?: return
         // A change by the local user already set spIndex before the round trip. The echo is
         // skipped, so an echo that arrives before the matching playlistChange cannot show a
@@ -560,11 +564,12 @@ class RoomServerMessageHandler(private val viewmodel: RoomViewmodel) : WireMessa
         val files = playlistChange.files ?: return
         // Replace the list in one atomic step. A separate clear and addAll from this thread
         // would let the playlist panel draw an empty list between the two.
+        val before = session.sharedPlaylist.toList()
         Snapshot.withMutableSnapshot {
             session.sharedPlaylist.clear()
             session.sharedPlaylist.addAll(files)
         }
-        viewmodel.playlistManager.onServerPlaylist(user)
+        viewmodel.playlistManager.onServerPlaylist(user, before)
         callback.onPlaylistUpdated(user)
     }
 

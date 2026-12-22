@@ -41,6 +41,9 @@ import io.github.vinceglb.filekit.stopAccessingSecurityScopedResource
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +66,11 @@ private const val PLAYLIST_ADVANCE_MIN_DURATION_MS = 10_000L
 /** Auto-advance happens only within this distance of the media's end, so an early "ended"
  *  callback (for example from a load error) does not skip ahead. */
 private const val PLAYLIST_ADVANCE_NEAR_END_MS = 5_000L
+
+/** A new length this close behind the announced one, and this close to the playhead, only follows
+ *  the playhead. */
+private const val LENGTH_FOLLOWS_WITHIN_MS = 2_000L
+private const val LENGTH_FOLLOWS_AHEAD_MS = 10_000L
 
 /** The position tracker's interval while the engine neither plays nor buffers. A stopped playhead
  *  needs only a slow check, to notice a position that the seek path did not record itself. */
@@ -206,6 +214,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
     internal suspend fun destroyAndReleaseMedia() {
         if (!closing.compareAndSet(false, true)) return
         onClosing()
+        pageLookup.getAndSet(null)?.cancel()
         mediaInjectionMutex.withLock {
             try {
                 destroy()
@@ -390,31 +399,50 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
         injectResolved(url, onInstalled)
     }
 
-    private suspend fun injectResolved(url: String, onInstalled: (MediaFile) -> Unit) = inject(
-        source = url,
-        onInstalled = onInstalled,
-        toMedia = { input ->
-            val resolved = maybeResolve(input)
-            val finalUrl = resolved?.directUrl ?: input
-            finalUrl.mediaFromUrl(pageUrl = input.takeIf { resolved != null }).also { media ->
-                resolved?.title?.takeIf { it.isNotBlank() }?.let { media.fileName = it }
-                resolved?.durationSec?.let { media.fileDuration = it }
-            }
-        },
-    ) {
-        // A remote source needs no local file, so release any local file scope.
-        releaseScopedFileAccess()
-        injectVideoURLImpl(it.location as MediaFileLocation.Remote)
+    private suspend fun injectResolved(url: String, onInstalled: (MediaFile) -> Unit) {
+        // The lookup ends before the load takes its lock, so a slow page never blocks another
+        // file or the way out of the room (#320).
+        val resolved = lookUpPage(url)
+        inject(
+            source = url,
+            onInstalled = onInstalled,
+            toMedia = { input ->
+                val finalUrl = resolved?.directUrl ?: input
+                finalUrl.mediaFromUrl(pageUrl = input.takeIf { resolved != null }).also { media ->
+                    resolved?.title?.takeIf { it.isNotBlank() }?.let { media.fileName = it }
+                    resolved?.durationSec?.let { media.fileDuration = it }
+                }
+            },
+        ) {
+            // A remote source needs no local file, so release any local file scope.
+            releaseScopedFileAccess()
+            injectVideoURLImpl(it.location as MediaFileLocation.Remote)
+        }
     }
 
-    suspend fun injectVideoFile(file: PlatformFile, onInstalled: (MediaFile) -> Unit = {}) = inject(file, onInstalled, { it.mediaFromFile() }) {
-        val location = it.location as MediaFileLocation.Local
-        // Open this file's security scope (iOS) before the engine touches the file, and release
-        // the previous file's scope. Without an open scope, a bookmark-resolved URL becomes
-        // inaccessible as soon as FileKit's short scope (for reading the name and size) closes,
-        // and the engine fails to open it.
-        beginScopedFileAccess(location.file)
-        injectVideoFileImpl(location)
+    suspend fun injectVideoFile(file: PlatformFile, onInstalled: (MediaFile) -> Unit = {}) {
+        // The newest pick wins over a page that is still being looked up.
+        pageLookup.getAndSet(null)?.cancel()
+        inject(file, onInstalled, { it.mediaFromFile() }) {
+            val location = it.location as MediaFileLocation.Local
+            // Open this file's security scope (iOS) before the engine touches the file, and release
+            // the previous file's scope. Without an open scope, a bookmark-resolved URL becomes
+            // inaccessible as soon as FileKit's short scope (for reading the name and size) closes,
+            // and the engine fails to open it.
+            beginScopedFileAccess(location.file)
+            injectVideoFileImpl(location)
+        }
+    }
+
+    /** The page lookup that runs now. A newer load and the teardown cancel it. */
+    private val pageLookup = atomic<Job?>(null)
+
+    /** Runs [maybeResolve]. A newer load ends the wait here with a CancellationException. */
+    private suspend fun lookUpPage(url: String) = coroutineScope {
+        val lookup = async { maybeResolve(url) }
+        pageLookup.getAndSet(lookup)?.cancel()
+        if (closing.value) lookup.cancel()
+        lookup.await().also { val _ = pageLookup.compareAndSet(lookup, null) }
     }
 
     private suspend fun maybeResolve(url: String) = when {
@@ -500,7 +528,11 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
         viewmodel.resume.onMediaReplaced()
         // A track index from the previous file means nothing in this one. Only a language carries over.
         playerManager.currentTrackChoices = playerManager.currentTrackChoices.forNextFile()
+        // The old file's play state must not count for the new one (#274). It goes before the
+        // media, so nobody sees the new file with the old answer.
+        playerManager.noteLoading()
         playerManager.media.value = media
+        viewmodel.protocol.noteEngineStartsOver()
         // Arm the room re-anchor for this new file (see [fileLoadResyncPending] and
         // ProtocolManager.reanchorSyncOnFileLoad).
         fileLoadResyncPending = true
@@ -616,10 +648,14 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
      * An engine calls this once the current file has opened, with its duration in milliseconds
      * when it is known (null or 0 for a live stream). The first call for each media announces it:
      * the offer to continue when watching alone, the file itself in a room. Neither the mode nor
-     * the duration decides whether that happens. A later call counts as a duration change.
+     * the duration decides whether that happens. A later call counts as a duration change. An
+     * engine whose report can still be [about] the last file must say so, and that report is
+     * dropped (#261).
      */
-    fun onEngineFileReady(durationMs: Long?) {
+    fun onEngineFileReady(durationMs: Long?, about: MediaFile? = viewmodel.media) {
         val media = viewmodel.media ?: return
+        if (about !== media) return
+        playerManager.noteOpened(media)
         if (media === announcedMedia) return onEngineDurationChanged(durationMs)
         publishDuration(media, durationMs)
         announcedMedia = media
@@ -640,12 +676,18 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
      * refines its length. A room hears the new duration once the file was announced. It never
      * raises the offer to continue again.
      */
-    fun onEngineDurationChanged(durationMs: Long?) {
+    fun onEngineDurationChanged(durationMs: Long?, about: MediaFile? = viewmodel.media) {
         val media = viewmodel.media ?: return
+        if (about !== media) return
+        // Some music files store no length. The engine guesses one, and past that guess the length
+        // only follows the playhead, which is news to nobody (#264).
+        val positionMs = playerManager.estimatedPositionMs()
+        val followsPlayhead = durationMs != null && announcedSeconds > 0.0 &&
+            positionMs >= announcedSeconds * 1000 - LENGTH_FOLLOWS_WITHIN_MS && durationMs - positionMs <= LENGTH_FOLLOWS_AHEAD_MS
         val changed = publishDuration(media, durationMs)
         // An engine can refine the length by a fraction of a second after the load. The room hears
         // only a change that Syncplay's file comparison sees, or every member reads a second "is playing" line.
-        if (changed && media === announcedMedia && !viewmodel.isSoloMode &&
+        if (changed && media === announcedMedia && !viewmodel.isSoloMode && !followsPlayhead &&
             !FileComparison.sameFileduration(announcedSeconds, media.fileDuration ?: 0.0)
         ) announceFileLoaded()
     }
@@ -665,7 +707,10 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
      * then forgets that it loaded the file, so selecting its entry again loads it again.
      */
     fun onEngineLoadFailed(media: MediaFile? = viewmodel.media) {
-        media?.let { viewmodel.playlistManager.onLoadFailed(it) }
+        // A late failure of a file that was replaced says nothing about the current one.
+        if (media == null || media !== viewmodel.media) return
+        playerManager.noteFailed(media)
+        viewmodel.playlistManager.onLoadFailed(media)
     }
 
     /** Only [onEngineFileReady] and [onEngineDurationChanged] call this, so a file is announced once. */
@@ -741,11 +786,11 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
     val shouldTrackTimeManually: Boolean
         get() = trackerJobInterval != 0.seconds
 
-    /** Publishes the engine's position and buffered position while the media is seekable. An engine
-     *  whose native position can be unknown may override this to skip the sample, so that a stale
-     *  position never gets a new timestamp. */
+    /** Publishes the engine's position and buffered position while a file is open. A stream that
+     *  cannot seek still has a position (#272). An engine whose native position can be unknown may
+     *  override this to skip the sample, so that a stale position never gets a new timestamp. */
     protected open suspend fun updatePlaybackProgress() {
-        if (isSeekable()) {
+        if (playerManager.isFileOpen) {
             playerManager.samplePosition(currentPositionMs())
             playerManager.timeBufferedMillis.value = bufferedPositionMs() ?: -1L
         }

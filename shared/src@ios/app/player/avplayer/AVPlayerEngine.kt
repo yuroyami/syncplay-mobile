@@ -56,6 +56,7 @@ import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.AVPlayerItemStatusUnknown
 import platform.AVFoundation.AVPlayerLayer
 import platform.AVFoundation.AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible
 import platform.AVFoundation.audiovisualBackgroundPlaybackPolicy
@@ -68,6 +69,7 @@ import platform.AVFoundation.currentTime
 import platform.AVFoundation.mediaSelectionGroupForMediaCharacteristic
 import platform.AVFoundation.pause
 import platform.AVFoundation.rate
+import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.seekableTimeRanges
 import platform.AVFoundation.currentMediaSelection
@@ -106,6 +108,8 @@ import platform.QuartzCore.kCATransactionDisableActions
 import platform.UIKit.UIColor
 import platform.UIKit.UIView
 import platform.darwin.NSObject
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import platform.foundation.NSKeyValueObservingProtocol
 import syncplaymobile.shared.generated.resources.Res
 import syncplaymobile.shared.generated.resources.swift
@@ -115,6 +119,15 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+/** How often a load asks AVPlayer whether its item has opened. */
+private val OPENING_POLL = 100.milliseconds
+
+/** How long a tap on the window action waits for the controller to be possible. */
+private val PIP_READY_TIMEOUT = 2.seconds
+
+/** How long a PiP pause waits for the route note that may explain it. */
+private val PIP_ROUTE_WINDOW = 300.milliseconds
+
 /**
  * The AVPlayer engine: Apple's native media player from AVFoundation. An engine is one of the
  * video players the app can drive.
@@ -123,12 +136,6 @@ import kotlin.time.Duration.Companion.seconds
  * formats that Apple supports (mainly MP4 and HLS/m3u8), and it cannot load external subtitles.
  * The narrow format support is why it is not the default engine.
  */
-/** How long a tap on the window action waits for the controller to be possible. */
-private val PIP_READY_TIMEOUT = 2.seconds
-
-/** How long a PiP pause waits for the route note that may explain it. */
-private val PIP_ROUTE_WINDOW = 300.milliseconds
-
 object AVPlayerEngine: PlayerEngine {
     override val isAvailable: Boolean = true
     override val isDefault: Boolean = false
@@ -170,16 +177,15 @@ object AVPlayerEngine: PlayerEngine {
             get() = 250.milliseconds
 
         /**
-         * Whether [observer] is registered on [avPlayer]. Each `inject*Impl` creates a new
-         * `AVPlayer`, so on every media switch the observer must leave the old instance and
-         * join the new one.
+         * Whether [observer] is registered on [avPlayer]. A failed `AVPlayer` gets replaced, and
+         * then the observer must leave the old instance and join the new one.
          */
         private var observerAttached = false
 
         /**
          * Starts progress tracking. The KVO (key-value observing) `timeControlStatus` observer is
-         * not attached here, because `avPlayer` is still null at this point. [injectVideoFileImpl]
-         * and [injectVideoURLImpl] create the player, then call [attachTimeControlObserver].
+         * not attached here, because `avPlayer` is still null at this point. [openItem] creates the
+         * player for the first file, then calls [attachTimeControlObserver].
          */
         override fun initialize() {
             configurePlaybackAudioSession()
@@ -467,15 +473,7 @@ object AVPlayerEngine: PlayerEngine {
                         val failure = avPlayer?.error ?: avMedia?.error
                         if (!isPlaying && failure != null) {
                             viewmodel.protocol.noteExpectedPlaybackState(paused = true)
-                            if (failure !== reportedFailure) {
-                                reportedFailure = failure
-                                val reason = failure.localizedDescription
-                                viewmodel.dispatchOSD(OSDCategory.WARNING) { Localization.strings.roomPlaybackError(reason) }
-                                viewmodel.dispatcher.broadcastMessage(isChat = false, isError = true) {
-                                    Localization.strings.roomPlaybackError(reason)
-                                }
-                                onEngineLoadFailed()
-                            }
+                            reportFailure(failure)
                         }
 
                         // A stall is not a pause, and the room must never hear it as one. So while
@@ -686,24 +684,36 @@ object AVPlayerEngine: PlayerEngine {
         }
 
         override suspend fun injectVideoFileImpl(location: MediaFileLocation.Local) {
-            // Detach the observer from the previous AVPlayer (if any) before the reference
-            // changes, or the old instance leaks its KVO registration.
-            detachTimeControlObserver()
             // PlayerImpl holds the file's security scope for the whole playback.
-            val nsUrl = location.file.nsUrl
-            val asset = AVAsset.assetWithURL(nsUrl)
-            avMedia = AVPlayerItem(asset).also(::allowAnyRate)
-            avPlayer = AVPlayer.playerWithPlayerItem(avMedia).also(::keepSoundInBackground)
-            attachTimeControlObserver()
-            attachEndOfItemObserver()
+            openItem(AVPlayerItem(AVAsset.assetWithURL(location.file.nsUrl)))
         }
 
         override suspend fun injectVideoURLImpl(location: MediaFileLocation.Remote) {
-            detachTimeControlObserver()
             val nsUrl = NSURL.URLWithString(location.url)
                 ?: throw IllegalArgumentException("Not a URL AVPlayer can open: ${location.url}")
-            avMedia = AVPlayerItem(uRL = nsUrl).also(::allowAnyRate)
-            avPlayer = AVPlayer.playerWithPlayerItem(avMedia).also(::keepSoundInBackground)
+            openItem(AVPlayerItem(uRL = nsUrl))
+        }
+
+        /**
+         * Puts [item] into the one player of this engine, paused at the start. A new player for
+         * each file would leave the old one sounding and lose its volume (#258). Only a player that
+         * failed is replaced, because AVPlayer never recovers from that.
+         */
+        private fun openItem(item: AVPlayerItem) {
+            allowAnyRate(item)
+            roomWantsPlaying = false
+            seekTargetMs = null
+            avPlayer?.pause()
+            avMedia = item
+            val current = avPlayer
+            if (current == null || current.error != null) {
+                // The old instance leaks its KVO registration if the reference changes first.
+                detachTimeControlObserver()
+                val fresh = AVPlayer().also(::keepSoundInBackground)
+                current?.let { fresh.setVolume(it.volume) }
+                avPlayer = fresh
+            }
+            avPlayer?.replaceCurrentItemWithPlayerItem(item)
             attachTimeControlObserver()
             attachEndOfItemObserver()
         }
@@ -741,36 +751,48 @@ object AVPlayerEngine: PlayerEngine {
             item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmTimeDomain
         }
 
-        /* No onClosing override. The readiness wait in parseMedia checks isClosing on every turn,
-         * and that check is what ends the wait on exit. The wait can last ten seconds while it
-         * holds the media transaction mutex, and teardown waits for the same mutex. Without the
-         * check, leaving a room during a slow load blocks the exit and queues the next room behind
-         * the teardown. Cancelling the supervisor in onClosing would kill the engine's scopes while
-         * isInitialized is still true, which is the reverse of the destroy contract. */
-
-        // parseMedia reports the file itself, after the item is ready, so the base does not.
+        // [followOpening] reports the file itself, once the item is ready, so the base does not.
         override val announcesFileLoadViaEvent: Boolean = true
+
+        /** Waits for the current item to open. The next file replaces it. */
+        private var opening: Job? = null
 
         override suspend fun parseMedia(media: MediaFile) {
             hookPlayerAgain()
+            super.parseMedia(media)
+            avMedia?.let { followOpening(it, media) }
+        }
 
-            withTimeoutOrNull(10.seconds) {
-                while (avMedia?.status != AVPlayerItemStatusReadyToPlay) {
-                    if (!isInitialized || isClosing) return@withTimeoutOrNull
-                    delay(250)
+        /**
+         * Reports [item] when it opens or fails. It has no time limit, because a slow link can
+         * still open, and it runs apart from the load, so another file or the way out of the room
+         * never waits for a broken one (#278).
+         */
+        private fun followOpening(item: AVPlayerItem, media: MediaFile) {
+            opening?.cancel()
+            opening = playerScopeMain.launch {
+                while (item.status == AVPlayerItemStatusUnknown) delay(OPENING_POLL)
+                if (!isInitialized || isClosing || avMedia !== item) return@launch
+                if (item.status == AVPlayerItemStatusFailed) {
+                    playerManager.isNowPlaying.value = false
+                    item.error?.let(::reportFailure) ?: onEngineLoadFailed(media)
+                } else {
+                    // A live stream has no duration, and still opens.
+                    onEngineFileReady(item.asset.duration.toMillis().coerceAtLeast(0L), media)
                 }
             }
+        }
 
-            // The item is ready, or the wait ended. A live stream has no duration, and still
-            // opens. An item that failed is not announced: its error is already on screen.
-            val item = avMedia
-            if (item?.status == AVPlayerItemStatusFailed) {
-                onEngineLoadFailed()
-            } else if (item != null) {
-                onEngineFileReady(item.asset.duration.toMillis().coerceAtLeast(0L))
+        /** Shows [failure] once. The room only hears that this member's file did not open. */
+        private fun reportFailure(failure: NSError) {
+            if (failure === reportedFailure) return
+            reportedFailure = failure
+            val reason = failure.localizedDescription
+            viewmodel.dispatchOSD(OSDCategory.WARNING) { Localization.strings.roomPlaybackError(reason) }
+            viewmodel.dispatcher.broadcastMessage(isChat = false, isError = true) {
+                Localization.strings.roomPlaybackError(reason)
             }
-
-            super.parseMedia(media)
+            onEngineLoadFailed()
         }
 
         override suspend fun pause() {
@@ -804,14 +826,32 @@ object AVPlayerEngine: PlayerEngine {
             if (!isInitialized) return
 
             super.seekTo(toPositionMs)
-            avPlayer?.seekToTime(CMTimeMake(toPositionMs, 1000))
+            // Zero tolerance: by default AVPlayer lands on a nearby keyframe, seconds away (#279).
+            val target = CMTimeMake(toPositionMs, 1000)
+            val exact = CMTimeMake(0, 1000)
+            // AVPlayer refuses a completion handler for an item that has not opened yet.
+            if (avMedia?.status != AVPlayerItemStatusReadyToPlay) {
+                avPlayer?.seekToTime(target, toleranceBefore = exact, toleranceAfter = exact)
+                return
+            }
+            seekTargetMs = toPositionMs.coerceAtLeast(0L)
+            val serial = ++seekSerial
+            avPlayer?.seekToTime(target, toleranceBefore = exact, toleranceAfter = exact) { _ ->
+                dispatch_async(dispatch_get_main_queue()) { if (seekSerial == serial) seekTargetMs = null }
+            }
         }
+
+        /** Where the running seek goes, or null when none runs. AVPlayer reports the old time until then. */
+        private var seekTargetMs: Long? = null
+
+        /** Counts the seeks, so the end of an older one does not clear the target of a newer one. */
+        private var seekSerial = 0
 
         @OptIn(ExperimentalForeignApi::class)
         override fun currentPositionMs(): Long {
             if (!isInitialized) return 0L
 
-            return avPlayer?.currentTime()?.toMillis() ?: 0L
+            return seekTargetMs ?: avPlayer?.currentTime()?.toMillis() ?: 0L
         }
 
         /** The end of the loaded time range that holds the playhead, or null when none does. */

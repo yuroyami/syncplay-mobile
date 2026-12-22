@@ -152,28 +152,27 @@ internal class AndroidPlatformCallback(
         appContext.stopService(Intent(appContext, SyncplayMediaSessionService::class.java))
     }
 
+    // These three use the application context: the server goes on after its activity is swiped
+    // away, and its notification must still follow it (#304).
     override fun serverServiceStart(port: Int) {
-        val a = activity ?: return
-        a.startForegroundService(
-            Intent(a, SyncplayServerService::class.java).apply {
+        appContext.startForegroundService(
+            Intent(appContext, SyncplayServerService::class.java).apply {
                 putExtra(SyncplayServerService.EXTRA_PORT, port)
             }
         )
     }
 
     override fun serverServiceStop() {
-        val a = activity ?: return
-        a.stopService(Intent(a, SyncplayServerService::class.java))
+        appContext.stopService(Intent(appContext, SyncplayServerService::class.java))
     }
 
     override fun serverClientsChanged(port: Int, clients: Int) {
-        val a = activity ?: return
         // The same start intent updates the running notification's client count.
-        val intent = Intent(a, SyncplayServerService::class.java).apply {
+        val intent = Intent(appContext, SyncplayServerService::class.java).apply {
             putExtra(SyncplayServerService.EXTRA_PORT, port)
             putExtra(SyncplayServerService.EXTRA_CLIENTS, clients)
         }
-        val _ = runCatching { a.startForegroundService(intent) }
+        val _ = runCatching { appContext.startForegroundService(intent) }
     }
 
     /**
@@ -194,6 +193,7 @@ internal class AndroidPlatformCallback(
             putExtra("serverip", ip)
             putExtra("serverport", joinInfo.port)
             putExtra("serverpw", joinInfo.pw)
+            putExtra("operatorpw", joinInfo.operatorPassword)
         }
 
         // Built from exactly what the extras carry. The launch path builds this id again from the
