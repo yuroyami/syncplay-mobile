@@ -34,8 +34,8 @@ class VisualizerNoticeTest {
         DesignHarness.drive(widthDp = 400, content = { calm = rememberVisualizerCalm() }) {
             assertEquals(false, calm, "the desktop has no platform setting, so the switch decides")
             runBlocking { REDUCE_MOTION.set(true) }
-            await { REDUCE_MOTION.value() }
-            frames(5)
+            // The composition collects the store on its own thread, so it can follow a few frames later.
+            await { frames(1); calm == true }
             assertEquals(true, calm, "turning Reduce motion on calms the visualizer")
         }
     }

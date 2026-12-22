@@ -5,6 +5,7 @@ import app.player.encodeResumePoints
 import app.preferences.Preferences.RESUME_PLAYBACK
 import app.preferences.Preferences.RESUME_POSITIONS
 import app.preferences.set
+import app.preferences.value
 import app.room.RoomViewmodel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,10 +64,13 @@ class FileAnnounceTest {
 
     /** A room with no server, watching alone, with a saved point two minutes into the clip. */
     private fun soloRoom(test: (RoomViewmodel, ClockPlayer) -> Unit) = withSoloRoom { viewmodel, player ->
+        val saved = encodeResumePoints(listOf(ResumePoint("clip.mp4", 120_000, TwoClientRoom.CLIP_LENGTH_MS, 1)))
         drive {
             RESUME_PLAYBACK.set(true)
-            RESUME_POSITIONS.set(encodeResumePoints(listOf(ResumePoint("clip.mp4", 120_000, TwoClientRoom.CLIP_LENGTH_MS, 1))))
+            RESUME_POSITIONS.set(saved)
         }
+        // The app reads a snapshot that follows the store on a real thread.
+        waitFor("the saved point") { RESUME_PLAYBACK.value() && RESUME_POSITIONS.value() == saved }
         try {
             test(viewmodel, player)
         } finally {

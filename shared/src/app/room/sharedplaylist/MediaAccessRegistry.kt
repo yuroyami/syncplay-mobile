@@ -21,7 +21,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import app.preferences.prefKey
 import app.preferences.update
-import app.preferences.value
 import app.utils.ioDispatcher
 import app.utils.LogRedactor
 import app.utils.loggy
@@ -169,7 +168,8 @@ object MediaAccessRegistry {
      */
     private suspend fun searchFolders(maxAge: Duration) {
         val search = searchLock.withLock {
-            val folders = Preferences.MEDIA_DIRECTORIES.value()
+            // The hot snapshot can still miss a folder that was added a moment ago.
+            val folders = datastore.data.first()[Preferences.MEDIA_DIRECTORIES.prefKey()].orEmpty()
             if (folders.isEmpty()) return
             finished?.let { (of, at) -> if (of == folders && at.elapsedNow() < maxAge) return }
             running?.let { (of, job) -> if (of == folders && job.isActive) return@withLock job }
