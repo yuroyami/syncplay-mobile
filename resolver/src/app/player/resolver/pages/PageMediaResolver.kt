@@ -4,10 +4,14 @@ import app.player.resolver.MediaResolver
 import app.player.resolver.ResolvedMedia
 import app.utils.loggy
 import com.eygraber.uri.Uri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
@@ -53,7 +57,19 @@ internal object PageMediaResolver : MediaResolver {
 
     override fun streamLabel(streamUrl: String, pageUrl: String?): String? = youTubeStreamLabel(streamUrl, pageUrl)
 
-    override suspend fun resolve(url: String): ResolvedMedia? = withContext(Dispatchers.IO) {
+    override suspend fun resolve(url: String): ResolvedMedia? = coroutineScope {
+        val calls = LookupCalls()
+        val lookup = async(Dispatchers.IO) { calls.onThisThread { lookUp(url) } }
+        try {
+            lookup.await()
+        } catch (cancelled: CancellationException) {
+            // The extractor blocks its thread, so only a closed socket ends it (#320).
+            calls.cancel()
+            throw cancelled
+        }
+    }
+
+    private fun lookUp(url: String): ResolvedMedia? =
         runCatching {
             ensureInit()
             val info = StreamInfo.getInfo(url)
@@ -66,7 +82,6 @@ internal object PageMediaResolver : MediaResolver {
         }.onFailure {
             loggy("MediaResolver(NewPipe): no resolution for $url: ${it.message}")
         }.getOrNull()
-    }
 
     private fun ensureInit() {
         if (initialized) return
@@ -109,6 +124,51 @@ internal object PageMediaResolver : MediaResolver {
         resolution?.substringBefore('p')?.toIntOrNull() ?: 0
 }
 
+/**
+ * The network calls of one lookup, so a lookup that nobody waits for any more can end. NewPipe
+ * calls the downloader on the thread that asked, which is how a call finds its lookup.
+ */
+internal class LookupCalls {
+    private val running = mutableSetOf<Call>()
+    private var cancelled = false
+
+    fun <T> onThisThread(block: () -> T): T {
+        current.set(this)
+        return try {
+            block()
+        } finally {
+            current.remove()
+        }
+    }
+
+    fun cancel() = synchronized(running) {
+        cancelled = true
+        running.forEach(Call::cancel)
+    }
+
+    private fun add(call: Call) = synchronized(running) {
+        running += call
+        if (cancelled) call.cancel()
+    }
+
+    private fun remove(call: Call) = synchronized(running) { running -= call }
+
+    companion object {
+        private val current = ThreadLocal<LookupCalls>()
+
+        /** Runs [use] on [call], which the current lookup can cancel meanwhile. */
+        fun <T> tracked(call: Call, use: (Call) -> T): T {
+            val lookup = current.get()
+            lookup?.add(call)
+            return try {
+                use(call)
+            } finally {
+                lookup?.remove(call)
+            }
+        }
+    }
+}
+
 /** Bridges NewPipe's [Downloader] to OkHttp. OkHttp comes with the OkHttp engine of Ktor. */
 private object NewPipeOkHttpDownloader : Downloader() {
     private val client = OkHttpClient.Builder()
@@ -124,7 +184,10 @@ private object NewPipeOkHttpDownloader : Downloader() {
         val body = request.dataToSend()?.toRequestBody(null)
         builder.method(request.httpMethod(), body)
 
-        val response = client.newCall(builder.build()).execute()
+        return LookupCalls.tracked(client.newCall(builder.build())) { read(it.execute(), request) }
+    }
+
+    private fun read(response: Response, request: NpRequest): NpResponse {
         if (response.code == 429) {
             response.close()
             throw ReCaptchaException("reCaptcha required", request.url())

@@ -18,8 +18,48 @@ import KotlinModules
 class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked Sendable {
     typealias InboundIn = ByteBuffer
 
-    private var channel: Channel?
-    private var eventLoopGroup: EventLoopGroup?
+    /// The network thread reads the connection while the app's threads replace and clear it, so
+    /// every access goes through the lock.
+    private let connectionLock = NSLock()
+    private var lockedChannel: Channel?
+    private var lockedGroup: EventLoopGroup?
+
+    private var channel: Channel? {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
+        return lockedChannel
+    }
+
+    private func setChannel(_ new: Channel?) {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
+        lockedChannel = new
+    }
+
+    private func setGroup(_ new: EventLoopGroup) {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
+        lockedGroup = new
+    }
+
+    /// Clears the connection and hands it to the caller, in one step.
+    private func takeConnection() -> (Channel?, EventLoopGroup?) {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
+        let taken = (lockedChannel, lockedGroup)
+        lockedChannel = nil
+        lockedGroup = nil
+        return taken
+    }
+
+    /// Clears the channel if it is still `closed`. False when a newer connection has replaced it.
+    private func forget(_ closed: Channel) -> Bool {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
+        guard lockedChannel === closed else { return false }
+        lockedChannel = nil
+        return true
+    }
 
     override init(viewmodel: RoomViewmodel) {
         super.init(viewmodel: viewmodel)
@@ -33,7 +73,7 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
      */
     override func connectSocket() async throws {
         let group = NIOTSEventLoopGroup()
-        eventLoopGroup = group
+        setGroup(group)
 
         let host = self.viewmodel.session.serverHost
         let port = Int(self.viewmodel.session.serverPort)
@@ -64,9 +104,9 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
         }
         // A server that closed the socket before this point went unnoticed, because
         // channelInactive found no current channel, so that close is reported here as a failed connect.
-        let open = try await adoptIfOpen(connected) { self.channel = connected }.get()
+        let open = try await adoptIfOpen(connected) { self.setChannel(connected) }.get()
         if !open {
-            self.channel = nil
+            setChannel(nil)
             throw NSError(domain: "SwiftNioNetworkManager", code: 2, userInfo: [NSLocalizedDescriptionKey: "The server closed the connection"])
         }
         print("Connected!")
@@ -84,11 +124,9 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
 
     /// Closes the channel and shuts down the event loop group without blocking the caller.
     override func terminateExistingConnection() {
-        let closing = channel
-        channel = nil
+        let (closing, group) = takeConnection()
         closing?.close(promise: nil)
-        eventLoopGroup?.shutdownGracefully { _ in }
-        eventLoopGroup = nil
+        group?.shutdownGracefully { _ in }
     }
 
     /// Writes a UTF-8 string and waits until the transport accepts it. A failed write throws, so
@@ -125,7 +163,10 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
         let sslContext = try NIOSSLContext(configuration: configuration)
         let peerHost = self.viewmodel.session.tlsPeerHost
         let pinned = self.pinnedCertificateFingerprint()
-        let tlsHandler = try NIOSSLClientHandler(context: sslContext, serverHostname: peerHost) { [weak self] certificates, promise in
+        // SNI carries names only, and the library throws on an IP address. The check below still
+        // compares the certificate with the address (#270).
+        let serverName = SwiftNioNetworkManager.isIpAddress(peerHost) ? nil : peerHost
+        let tlsHandler = try NIOSSLClientHandler(context: sslContext, serverHostname: serverName) { [weak self] certificates, promise in
             guard let leaf = certificates.first, let der = try? leaf.toDERBytes() else {
                 promise.succeed(.failed)
                 return
@@ -155,6 +196,12 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
         try await handshakePromise.futureResult.get()
     }
 
+    /// Whether `host` is an IPv4 or IPv6 address, not a name.
+    private static func isIpAddress(_ host: String) -> Bool {
+        var v4 = in_addr()
+        var v6 = in6_addr()
+        return inet_pton(AF_INET, host, &v4) == 1 || inet_pton(AF_INET6, host, &v6) == 1
+    }
 
     /// The SHA-256 of a certificate's DER bytes, as colon-separated pairs of uppercase hex. It must
     /// match `CertificatePins.fingerprintOf` in the shared code, which the pins are compared with.
@@ -182,7 +229,6 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
         }
     }
 
-
     // MARK: - Channel Handler Methods
 
     /// Decodes the inbound `ByteBuffer` as UTF-8 and forwards it to `handlePacket(jsonString:)`.
@@ -208,11 +254,10 @@ class SwiftNioNetworkManager: NetworkManager, ChannelInboundHandler, @unchecked 
     /// (after a wrong password, for example). That case must report `onConnectionFailed()`, or the
     /// room stays stuck with no callback at all.
     func channelInactive(context: ChannelHandlerContext) {
-        guard context.channel === channel else {
+        guard forget(context.channel) else {
             context.fireChannelInactive()
             return
         }
-        channel = nil
         let current = self.state.value as? ConnectionState
         if current == ConnectionState.connecting {
             viewmodel.callback.onConnectionFailed()
