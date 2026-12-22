@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.AbstractManager
 import app.i18n.Localization
 import app.player.Playback
+import app.player.models.MediaFile
 import app.preferences.Preferences
 import app.preferences.Preferences.UNPAUSE_ACTION
 import app.preferences.value
@@ -25,6 +26,9 @@ import app.utils.loggy
 import app.utils.md5
 import app.utils.platformCallback
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -214,6 +218,7 @@ class RoomEventDispatcher(val viewmodel: RoomViewmodel) : AbstractManager(viewmo
         // Chat commands and hardware media keys remain reachable during room startup.
         if (!viewmodel.playerManager.isPlayerReady.value) return
         val media = viewmodel.media ?: return
+        dropSteps()
         viewmodel.player.playerScopeMain.launch {
             if (viewmodel.media !== media) return@launch
             seekNow(targetMs, fromMs, recordUndo)
@@ -228,6 +233,46 @@ class RoomEventDispatcher(val viewmodel: RoomViewmodel) : AbstractManager(viewmo
 
     fun seekBckwd() = seekBy(-Preferences.SEEK_BACKWARD_JUMP.value())
     fun seekFrwrd() = seekBy(Preferences.SEEK_FORWARD_JUMP.value())
+
+    /** Where the arrow-key jumps that still add up will land, or null when none are waiting. */
+    val steppingTo = MutableStateFlow<Long?>(null)
+    private var stepJob: Job? = null
+    private var stepFromMs = 0L
+    private var stepMedia: MediaFile? = null
+
+    fun stepBckwd() = stepBy(-Preferences.SEEK_BACKWARD_JUMP.value())
+    fun stepFrwrd() = stepBy(Preferences.SEEK_FORWARD_JUMP.value())
+
+    /**
+     * One jump of an arrow key. A held key repeats many times a second, so the jumps add up and the
+     * room gets one seek once the key rests (#309). Call it on the main thread.
+     */
+    fun stepBy(deltaSeconds: Int) {
+        if (!viewmodel.playerManager.isPlayerReady.value) return
+        val media = viewmodel.media ?: return
+        val waiting = steppingTo.value.takeIf { stepMedia === media }
+        if (waiting == null) stepFromMs = viewmodel.player.currentPositionMs()
+        val duration = viewmodel.playerManager.timeFullMillis.value
+        steppingTo.value = ((waiting ?: stepFromMs) + deltaSeconds * 1000L)
+            .coerceIn(0L, if (duration > 0L) duration else Long.MAX_VALUE)
+        stepMedia = media
+        stepJob?.cancel()
+        stepJob = viewmodel.player.playerScopeMain.launch {
+            delay(STEP_REST_MS)
+            val target = steppingTo.value
+            steppingTo.value = null
+            if (target != null && viewmodel.media === media) seekNow(target, stepFromMs, recordUndo = true)
+        }
+    }
+
+    /** A seek to a named place wins over jumps that still add up. */
+    private fun dropSteps() {
+        stepJob?.cancel()
+        stepJob = null
+        steppingTo.value = null
+    }
+
+    override fun invalidate() = dropSteps()
 
     fun seekBy(deltaSeconds: Int) {
         if (!viewmodel.playerManager.isPlayerReady.value) return
@@ -311,6 +356,9 @@ class RoomEventDispatcher(val viewmodel: RoomViewmodel) : AbstractManager(viewmo
     }
 
     companion object {
+        /** Longer than the wait before a held key starts to repeat, so a hold is one seek. */
+        const val STEP_REST_MS = 600L
+
         /**
          * Static feature manifest the client advertises in its `Hello`. The persistentRooms claim
          * tells a Syncplay server that this client shows the persistent rooms notice itself. The

@@ -118,12 +118,15 @@ fun RoomSeekbar(modifier: Modifier) {
     val hasChapterList = viewmodel.player.supportsChapters && chapters.isNotEmpty()
 
     val known = durationMs > 0L
+    // The landing point of the arrow-key jumps that still add up.
+    val steppingMs by viewmodel.dispatcher.steppingTo.collectAsState()
+    val restingMs = steppingMs ?: positionMs
     val fraction = when {
         dragging -> preview
-        known -> (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+        known -> (restingMs.toFloat() / durationMs).coerceIn(0f, 1f)
         else -> 0f
     }
-    val shownMs = if (dragging) (preview * durationMs).roundToLong() else positionMs
+    val shownMs = if (dragging) (preview * durationMs).roundToLong() else restingMs
 
     /* Marks skip anything in the first second, because a chapter mark at zero carries no
      * information. */
@@ -147,8 +150,8 @@ fun RoomSeekbar(modifier: Modifier) {
     val keys = Modifier.onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (event.key) {
-            Key.DirectionLeft -> { viewmodel.dispatcher.seekBckwd(); true }
-            Key.DirectionRight -> { viewmodel.dispatcher.seekFrwrd(); true }
+            Key.DirectionLeft -> { viewmodel.dispatcher.stepBckwd(); true }
+            Key.DirectionRight -> { viewmodel.dispatcher.stepFrwrd(); true }
             else -> false
         }
     }

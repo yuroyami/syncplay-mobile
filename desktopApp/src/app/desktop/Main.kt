@@ -32,6 +32,7 @@ import app.preferences.Preferences
 import app.preferences.set
 import app.preferences.value
 import app.protocol.WireMessage
+import app.utils.fitWindow
 import app.utils.initializeDatastore
 import app.utils.loggy
 import app.utils.platformCallback
@@ -44,7 +45,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.awt.Dimension
-import java.awt.Toolkit
+import java.awt.GraphicsEnvironment
+import java.awt.Rectangle
 import kotlin.math.roundToInt
 
 private val isMac = System.getProperty("os.name").orEmpty().lowercase().contains("mac")
@@ -143,7 +145,7 @@ fun main(args: Array<String>) {
 
 private class RestoredWindow(val placement: WindowPlacement, val position: WindowPosition, val size: DpSize)
 
-/** The saved window, clamped to the display that exists now; fullscreen is never restored. */
+/** The saved window, clamped to the display that it was on; fullscreen is never restored. */
 private fun restoreWindow(): RestoredWindow {
     val fallback = RestoredWindow(WindowPlacement.Floating, WindowPosition.PlatformDefault, DpSize(1280.dp, 800.dp))
     val parts = Preferences.DESKTOP_WINDOW.value().split(",")
@@ -152,13 +154,15 @@ private fun restoreWindow(): RestoredWindow {
     val y = parts[1].toIntOrNull() ?: return fallback
     val w = parts[2].toIntOrNull() ?: return fallback
     val h = parts[3].toIntOrNull() ?: return fallback
-    val screen = runCatching { Toolkit.getDefaultToolkit().screenSize }.getOrNull()
-    val width = (if (screen != null) w.coerceAtMost(screen.width) else w).coerceAtLeast(800)
-    val height = (if (screen != null) h.coerceAtMost(screen.height) else h).coerceAtLeast(480)
-    val left = if (screen != null) x.coerceIn(0, (screen.width - width).coerceAtLeast(0)) else x
-    val top = if (screen != null) y.coerceIn(0, (screen.height - height).coerceAtLeast(0)) else y
+    val displays = runCatching {
+        GraphicsEnvironment.getLocalGraphicsEnvironment().run {
+            // The main display first: a window whose display is gone opens there.
+            (listOf(defaultScreenDevice) + screenDevices).map { it.defaultConfiguration.bounds }
+        }
+    }.getOrDefault(emptyList())
+    val fitted = fitWindow(Rectangle(x, y, w, h), displays)
     val placement = if (parts[4] == "Maximized") WindowPlacement.Maximized else WindowPlacement.Floating
-    return RestoredWindow(placement, WindowPosition.Absolute(left.dp, top.dp), DpSize(width.dp, height.dp))
+    return RestoredWindow(placement, WindowPosition.Absolute(fitted.x.dp, fitted.y.dp), DpSize(fitted.width.dp, fitted.height.dp))
 }
 
 private suspend fun saveWindow(state: WindowState) {
@@ -234,8 +238,8 @@ private fun handleArrowKey(event: KeyEvent): Boolean {
     val volume = vm.player.volume
     val volumeStep = 5
     return when (event.key) {
-        Key.DirectionLeft -> { vm.dispatcher.seekBy(-Preferences.SEEK_BACKWARD_JUMP.value() * times); true }
-        Key.DirectionRight -> { vm.dispatcher.seekBy(Preferences.SEEK_FORWARD_JUMP.value() * times); true }
+        Key.DirectionLeft -> { vm.dispatcher.stepBy(-Preferences.SEEK_BACKWARD_JUMP.value() * times); true }
+        Key.DirectionRight -> { vm.dispatcher.stepBy(Preferences.SEEK_FORWARD_JUMP.value() * times); true }
         Key.DirectionUp -> { volume.set(volume.current() + volumeStep); true }
         Key.DirectionDown -> { volume.set(volume.current() - volumeStep); true }
         else -> false
