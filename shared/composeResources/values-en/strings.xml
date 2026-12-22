@@ -231,6 +231,12 @@
     <string name="room_card_title_user_info">User info</string>
     <string name="room_card_title_in_room_prefs">In-room Preferences</string>
     <string name="room_msg_problem_loading_file">There was a problem loading this file.</string>
+    <!-- The web app only. %1$s is the file name, and %2$s is its format, such as MKV. -->
+    <string name="room_web_format_refused">This browser cannot play %1$s. It may not support the %2$s format or the codecs in the file.</string>
+    <!-- The web app only. %1$s is the file name. -->
+    <string name="room_web_no_picture">This browser plays only the sound of %1$s, because it cannot show this kind of video.</string>
+    <!-- The web app only. -->
+    <string name="room_web_click_to_play">Click anywhere to start playing. The browser waits for a click before it plays sound.</string>
     <!-- %1$s is the engine's own error message, in English. -->
     <string name="room_playback_error">Media player error: "%1$s"</string>
     <string name="room_no_player_engine">No video engine is available on this device.</string>

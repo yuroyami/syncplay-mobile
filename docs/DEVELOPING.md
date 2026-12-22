@@ -334,8 +334,8 @@ controls over the video can take clicks. To log every protocol line, set
 
 ## Web
 
-The web target is early work. It builds, and the interface runs in a browser. It cannot reach a
-server, and it cannot play video.
+The web target is early work. It runs in a browser, plays video and joins a room that a Synkplay app
+hosts. It cannot reach the official servers. Nothing publishes the web app yet.
 
 Build the web app:
 
@@ -354,18 +354,20 @@ Compile the shared code for the browser without the app:
 ./kotlin build -m shared -p wasmJs
 ```
 
-Two gaps block a usable web client. Both are tracked:
-[#218](https://github.com/yuroyami/syncplay-mobile/issues/218) and [#217](https://github.com/yuroyami/syncplay-mobile/issues/217).
+- **Servers.** A browser tab cannot open a TCP socket, so `WebSocketNetworkManager` sends the same JSON
+  lines over a WebSocket. The app's own built-in server takes TCP and WebSocket clients on one port.
+  It looks at the first bytes of each connection (`WebSocketGate` on Android and the desktop,
+  `ClientLines` on iOS). The official servers and the server of Syncplay PC take only TCP.
+- **Serve the page over http, or from localhost.** A page served over https can open only a `wss`
+  socket, and the built-in server has no certificate that a browser trusts.
+- **Video.** `WebVideoImpl` puts one `<video>` element in the page under the Compose canvas and erases
+  the canvas over it. The browser decides which formats play. MP4 and WebM play everywhere, and other
+  formats depend on the browser. A refused file shows a message that names its format.
+- **Subtitles.** A browser reads only WebVTT, so `WebVtt.kt` converts SRT, SSA and ASS. The styling of
+  SSA and ASS is lost.
 
-- **No server to reach.** A browser tab cannot open a TCP socket, and the Syncplay protocol runs
-  over TCP. `WebSocketNetworkManager` sends the same JSON lines, each one ending in CRLF, over a
-  WebSocket. No Syncplay server accepts WebSocket connections today. One fix is a bridge process
-  that translates WebSocket to TCP. The other fix is a WebSocket listener beside the TCP listener
-  in the app's own built-in server. The second fix needs no hosting.
-- **No video.** Every other engine decodes in native code, which a browser cannot load. The web
-  engine, `WebVideoImpl`, wraps the browser's `<video>` element, but no element is attached yet.
-  The engine follows the engine contract and records state, so the rest of the app runs. To
-  attach the element, place one `<video>` through Compose Multiplatform's `HtmlElementView`.
+To try it, host a room from the desktop app, serve the page, and open
+`http://127.0.0.1:8080/?user=Web&room=<room>&server=127.0.0.1&port=<port>`.
 
 Some features cannot exist in a browser:
 
@@ -391,7 +393,7 @@ the engine once. The room settings configure that engine, and they do not switch
 | iOS, AVPlayer | No | The formats that iOS supports. Embedded text tracks. No external subtitle files. | No | Yes |
 | iOS, KitePlayer | No (experimental) | FFmpeg playback. Embedded and external subtitles, with styled ASS. | Yes | Yes |
 | Desktop, KitePlayer | Yes (the only engine) | FFmpeg playback. Embedded and external subtitles, with styled ASS. | Yes | No |
-| Web, browser video | Yes (the only engine) | Nothing plays yet. See [Web](#web). | No | No |
+| Web, browser video | Yes (the only engine) | The formats that the browser supports. Embedded text tracks, and external subtitles without their styling. See [Web](#web). | No | No |
 
 On Android, picture-in-picture belongs to the app window, so it works with every engine. The
 window opens by itself when you leave the app from a room that shows a video, so the Android room

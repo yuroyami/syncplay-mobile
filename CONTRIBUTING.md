@@ -346,6 +346,8 @@ protocol) mark a play state change that the other side has not confirmed yet.
   the web engine do nothing there.
 - The base `jumpToChapter` only announces the seek, because each engine moves itself. Never add a
   seek to the base.
+- On the web, the `<video>` element lies under the Compose canvas, which is erased over it. Do not move
+  it into `HtmlElementView`: that covers the room's controls and takes their clicks (#217).
 - Keep every engine's position sample fresh on a timer. The room reports that cached sample and
   extrapolates it for 2 seconds at most, so a frozen sample pulls every peer back (#158).
 - Keep the video surface composed once the player is ready. Hide it with an `alpha` modifier placed
@@ -529,6 +531,8 @@ the playlist) and `List` (the user list).
   sit behind a proxy that compares the raw line and drops anything else (#252).
 - Syncplay PC reads many keys without a default and disconnects when one is missing, such as `file`
   in each `List` row. `SyncplayPcKeysTest` checks the raw JSON of the hosted server (#255).
+- The hosted server takes browsers on the TCP port. `WebSocketGate` must stay the first handler of
+  both Netty pipelines, and the iOS server must read and write only through `ClientLines` (#218).
 - `Hello`, `State`, the TLS request and every `List` request never go into the replay queue for a
   reconnect. A replayed `State` carries an old position and pulls the room back.
 - The reconnect re-anchor (`resetSyncAnchorForReconnect`) also clears the ignore counters. The
