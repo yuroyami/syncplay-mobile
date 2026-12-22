@@ -17,9 +17,7 @@ import org.w3c.dom.events.Event
  * newlines, and each piece is handled separately.
  *
  * **Servers.** The official server (`syncplay.pl`) speaks TCP only and has no WebSocket endpoint.
- * A web client needs either a bridge that translates WebSocket to TCP, or a server with a
- * WebSocket listener beside its TCP one. A listener in the app's own hosted server needs no extra
- * hosting.
+ * The app's own hosted server takes a WebSocket on the port where it takes TCP clients.
  *
  * **Encryption.** This class does not negotiate it. A page served over https must use `wss`, and
  * the browser does the TLS itself before any Syncplay protocol byte moves; a page served over

@@ -400,7 +400,7 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
                             tip = if (mode == ServerMode.Custom) strings.connectCustomTip else null,
                         )
                         Segmented(
-                            options = listOf(strings.connectOfficial, strings.connectCustom, strings.connectHostMine),
+                            options = listOfNotNull(strings.connectOfficial, strings.connectCustom, strings.connectHostMine.takeIf { hostingSupported }),
                             selected = mode?.ordinal ?: -1,
                             onSelect = { index ->
                                 val next = ServerMode.entries[index]

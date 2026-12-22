@@ -75,6 +75,8 @@ actual class ServerNetworkEngine actual constructor(
             .childHandler(object : ChannelInitializer<SocketChannel>() {
                 override fun initChannel(ch: SocketChannel) {
                     val pipeline = ch.pipeline()
+                    // Before the framer: it sees the raw bytes and answers a browser (#218).
+                    pipeline.addLast("webSocketGate", WebSocketGate())
                     pipeline.addLast("framer", DelimiterBasedFrameDecoder(65536, *Delimiters.lineDelimiter()))
                     pipeline.addLast("decoder", StringDecoder(StandardCharsets.UTF_8))
                     pipeline.addLast("encoder", StringEncoder(StandardCharsets.UTF_8))

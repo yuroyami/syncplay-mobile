@@ -9,7 +9,7 @@ import kotlinx.coroutines.CoroutineScope
  *
  * Android and desktop use Netty's ServerBootstrap, and iOS uses Ktor raw sockets. A browser tab
  * cannot listen on a port, so the web version only refuses. Each real implementation listens on
- * a port, accepts connections and passes each incoming JSON line to
+ * a port, accepts TCP clients and the WebSockets of browsers, and passes each JSON line to
  * [ClientConnection.handlePacket], which decodes it with [app.protocol.WireMessageDeserializer].
  */
 expect class ServerNetworkEngine(

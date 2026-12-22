@@ -7,9 +7,14 @@ import app.preferences.Preferences
 import app.preferences.value
 import app.protocol.OFFICIAL_SERVER_ADDRESS
 import app.protocol.OFFICIAL_SERVER_NAME
+import app.utils.Platform
+import app.utils.platform
 
 /** Where the room runs: the official server, someone else's, or the one that this app hosts. */
 internal enum class ServerMode { Official, Custom, Host }
+
+/** False in a browser, where a tab cannot listen on a port. [ServerMode.Host] is last, so the picker leaves it out. */
+internal val hostingSupported: Boolean get() = platform != Platform.Web
 
 /**
  * What the join form holds. It lives in [HomeViewmodel], because the home screen leaves the
@@ -43,7 +48,7 @@ class JoinForm {
         mode = when {
             saved == null -> null
             officialServers.contains("${config.ip.replace(OFFICIAL_SERVER_ADDRESS, OFFICIAL_SERVER_NAME)}:${config.port}") -> ServerMode.Official
-            config.ip == LOCAL_HOST || config.ip == "localhost" -> ServerMode.Host
+            hostingSupported && (config.ip == LOCAL_HOST || config.ip == "localhost") -> ServerMode.Host
             else -> ServerMode.Custom
         }
     }

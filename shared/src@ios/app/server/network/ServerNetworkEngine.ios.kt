@@ -11,8 +11,6 @@ import io.ktor.network.sockets.Socket
 import io.ktor.network.sockets.aSocket
 import io.ktor.network.sockets.openReadChannel
 import io.ktor.network.sockets.openWriteChannel
-import io.ktor.utils.io.readUTF8Line
-import io.ktor.utils.io.writeStringUtf8
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -120,8 +118,8 @@ actual class ServerNetworkEngine actual constructor(
         val remoteAddress = clientSocket.remoteAddress.toString()
         loggy("Server: Client connected from $remoteAddress")
 
-        val readChannel = clientSocket.openReadChannel()
-        val writeChannel = clientSocket.openWriteChannel(autoFlush = true)
+        // Plain TCP or the WebSocket of a browser (#218).
+        val lines = ClientLines(clientSocket.openReadChannel(), clientSocket.openWriteChannel(autoFlush = true), MAX_LINE_CHARS)
         liveClients.incrementAndGet()
         // Unlimited in count, bounded in bytes: a client that stops reading is dropped.
         val outbound = Channel<String>(capacity = Channel.UNLIMITED)
@@ -149,7 +147,7 @@ actual class ServerNetworkEngine actual constructor(
             try {
                 for (line in outbound) {
                     // A client that stops reading fills the socket buffer, and the write then waits forever.
-                    withTimeout(WRITE_TIMEOUT_MS) { writeChannel.writeStringUtf8(line + "\r\n") }
+                    withTimeout(WRITE_TIMEOUT_MS) { lines.write(line) }
                     budget.give(line.length)
                 }
             } catch (e: TimeoutCancellationException) {
@@ -166,7 +164,7 @@ actual class ServerNetworkEngine actual constructor(
         val reader = scope.launch(Dispatchers.IO) {
             try {
                 while (isActive) {
-                    val line = readChannel.readUTF8Line(MAX_LINE_CHARS) ?: break
+                    val line = lines.read() ?: break
                     if (line.isNotBlank()) connection.handlePacket(line)
                 }
             } catch (e: CancellationException) {

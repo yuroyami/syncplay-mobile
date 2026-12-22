@@ -130,6 +130,9 @@ If you contribute, these rules are not optional.
   no upgrade path, so it cannot be the default where encryption matters.
 - **The web build does not use the protocol's encryption upgrade.** It uses `wss` when the page
   loads over https, and plain `ws` otherwise.
+- **The hosted server takes the WebSocket of any web page** and does not check its `Origin` header,
+  because the web app has no fixed address. So a page that is open on the host's network can try to
+  join, as any TCP client can. The server password keeps both out.
 - **The hosted server does not run a command that arrives before the handshake**, and it drops
   that client. The reference server still runs the command, so this is stricter on purpose. Keep it
   when you add a message type.

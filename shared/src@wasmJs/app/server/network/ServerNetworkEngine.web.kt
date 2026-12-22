@@ -10,8 +10,7 @@ import kotlinx.coroutines.CoroutineScope
  * A browser tab cannot listen on a port, so the hosted server has no web implementation. The
  * class exists because the shared server code names the type, and [startListening] throws.
  *
- * To reach a web client, an Android or desktop host needs a WebSocket listener beside its TCP
- * one; browsers then connect to that listener.
+ * The servers of the other platforms also take the WebSocket of a browser, on the same port.
  */
 actual class ServerNetworkEngine actual constructor(
     @Suppress("UNUSED_PARAMETER") server: SyncplayServer,
