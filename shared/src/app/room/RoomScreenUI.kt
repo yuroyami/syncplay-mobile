@@ -322,13 +322,7 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
         Box(Modifier.fillMaxSize().then(ground).roomPointer(viewmodel.uiState, pointerHidden).mediaDropTarget(drop).arrowEntersAt(initialFocusRequester)) {
             /* In portrait, the video layer takes the bounds of the stage. It keeps this place in the
              * composition in both layouts, so a rotation keeps the engine and its surface. */
-            val typing by viewmodel.uiState.composerFocused.collectAsState()
-            val lift = rememberPictureLift(
-                typing = typing && !portrait && !isInPipMode,
-                keyboardPx = WindowInsets.ime.getBottom(LocalDensity.current),
-                windowPx = window.height,
-            )
-            val videoBounds = if (portrait) Modifier.portraitStage(stripHeight) else Modifier.matchParentSize().padding(bottom = lift)
+            val videoBounds = if (portrait) Modifier.portraitStage(stripHeight) else Modifier.matchParentSize().padding(bottom = pictureLift(viewmodel.uiState, isInPipMode))
             Box(videoBounds.glassBackdropLayer(roomHazeState)) {
                 if (!hasVideo) RoomBackgroundArtwork(stage = portrait)
 
