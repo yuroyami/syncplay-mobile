@@ -4,16 +4,24 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import app.utils.ioDispatcher
+import app.utils.loggy
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -146,11 +154,46 @@ val LocalPrefsState = staticCompositionLocalOf<State<Preferences>> {
  */
 fun createDataStore(
     producePath: () -> String,
-): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
-    corruptionHandler = ReplaceFileCorruptionHandler { failure ->
-        preferencesLoadFailure = failure
-        emptyPreferences()
-    },
-    migrations = listOf(ChatColorCleanup, RoomOrientationMigration),
-    produceFile = { producePath().toPath() },
+): DataStore<Preferences> = WriteFailureStore(
+    PreferenceDataStoreFactory.createWithPath(
+        corruptionHandler = ReplaceFileCorruptionHandler { failure ->
+            preferencesLoadFailure = failure
+            emptyPreferences()
+        },
+        migrations = listOf(ChatColorCleanup, RoomOrientationMigration),
+        produceFile = { producePath().toPath() },
+    )
 )
+
+private val writeFailures = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+/** One element for each settings write that failed. The root composable shows a notice for it. */
+val preferenceWriteFailures: SharedFlow<Unit> = writeFailures.asSharedFlow()
+
+/**
+ * Catches a failed write (a full disk, for example), logs it and reports it, and returns the
+ * settings as they still are. Settings are written from many places, some of them on every pause,
+ * and an uncaught write error there closes the app (#282).
+ */
+internal class WriteFailureStore(private val store: DataStore<Preferences>) : DataStore<Preferences> {
+    override val data: Flow<Preferences> = store.data
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = try {
+        store.updateData(transform)
+    } catch (failure: Exception) {
+        // The file system and DataStore each have an IOException of their own on iOS.
+        if (failure !is IOException && failure !is okio.IOException) throw failure
+        loggy("The settings could not be saved: $failure")
+        writeFailures.tryEmit(Unit)
+        runCatching { store.data.first() }.getOrElse { emptyPreferences() }
+    }
+
+    /** Writes and throws when the write fails, for a caller that reports the failure itself. */
+    suspend fun updateOrThrow(transform: suspend (t: Preferences) -> Preferences): Preferences = store.updateData(transform)
+}
+
+/** Like `edit`, but throws when the write fails. */
+suspend fun DataStore<Preferences>.editOrThrow(transform: suspend (MutablePreferences) -> Unit): Preferences {
+    val change: suspend (Preferences) -> Preferences = { it.toMutablePreferences().apply { transform(this) } }
+    return if (this is WriteFailureStore) updateOrThrow(change) else updateData(change)
+}

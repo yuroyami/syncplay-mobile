@@ -86,6 +86,8 @@ fun parseSlashCommand(input: String): SlashCommand {
 
 private val OPERATOR_PASSWORD = Regex("""[A-Z]{2}-\d{3}-\d{3}""")
 
+private const val MAX_SEEK_DIGITS = 9
+
 /**
  * Parses a seek argument: `mm:ss`, `hh:mm:ss` or plain seconds. A leading `+` or `-` moves by
  * that amount instead of jumping to it.
@@ -97,7 +99,8 @@ private fun parseSeek(argument: String): SlashCommand {
     val digits = argument.removePrefix("+").removePrefix("-")
 
     val parts = digits.split(":")
-    if (parts.size > 3 || parts.any { it.isEmpty() || !it.all(Char::isDigit) }) {
+    // The length limit keeps the sum far from an overflow (#297). No video needs a longer part.
+    if (parts.size > 3 || parts.any { it.length !in 1..MAX_SEEK_DIGITS || !it.all { c -> c in '0'..'9' } }) {
         return SlashCommand.BadArgument("seek", CommandArgument.SeekTime)
     }
     val seconds = parts.fold(0L) { acc, part -> acc * 60 + part.toLong() }

@@ -10,7 +10,7 @@ import java.io.File
  * plain filesystem recursion, with no SAF (Android's Storage Access Framework) and no security
  * scopes. Each media file is stored as the bytes of its absolute path, which reopen it directly.
  */
-actual suspend fun PlatformFile.indexMediaTree(): Map<String, ByteArray>? {
+actual suspend fun PlatformFile.indexMediaTree(keepGoing: () -> Boolean): Map<String, ByteArray>? {
     val out = LinkedHashMap<String, ByteArray>()
     val root = File(this.path)
     if (!root.isDirectory || !root.canRead()) return null
@@ -18,6 +18,7 @@ actual suspend fun PlatformFile.indexMediaTree(): Map<String, ByteArray>? {
     fun walk(dir: File) {
         val files = dir.listFiles() ?: return
         for (child in files) {
+            if (!keepGoing()) return
             if (child.isDirectory) {
                 walk(child)
             } else {

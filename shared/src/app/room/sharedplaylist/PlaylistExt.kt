@@ -15,6 +15,7 @@ import io.github.vinceglb.filekit.PlatformFile
  *
  * Implementations open and close every security scope and permission themselves, and must not
  * leave a scope open on return. Returns null when the app cannot open the directory: it is gone,
- * or the app lost access to it. An empty map means the directory holds no media files.
+ * or the app lost access to it. An empty map means the directory holds no media files. The walk
+ * asks [keepGoing] before each entry, and returns what it has found so far when that is false.
  */
-expect suspend fun PlatformFile.indexMediaTree(): Map<String, ByteArray>?
+expect suspend fun PlatformFile.indexMediaTree(keepGoing: () -> Boolean = { true }): Map<String, ByteArray>?

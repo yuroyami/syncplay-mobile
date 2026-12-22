@@ -1,7 +1,7 @@
 package app.home
 
 import app.preferences.Preferences
-import app.preferences.set
+import app.preferences.update
 import app.preferences.value
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -52,9 +52,11 @@ object RecentJoins {
         return (listOf(entry) + list.filterNot { it.sameRoomAs(entry) }).take(MAX)
     }
 
-    suspend fun add(config: JoinConfig) = write(withJoin(read(), config))
+    suspend fun add(config: JoinConfig) = change { withJoin(it, config) }
 
-    suspend fun remove(entry: RecentJoin) = write(read().filterNot { it.sameRoomAs(entry) })
+    suspend fun remove(entry: RecentJoin) = change { list -> list.filterNot { it.sameRoomAs(entry) } }
 
-    private suspend fun write(list: List<RecentJoin>) = Preferences.RECENT_JOINS.set(Json.encodeToString(list))
+    private suspend fun change(transform: (List<RecentJoin>) -> List<RecentJoin>) {
+        Preferences.RECENT_JOINS.update { Json.encodeToString(transform(decode(it))) }
+    }
 }

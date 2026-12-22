@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.LocalGlobalViewmodel
+import app.Screen
 import app.i18n.strings
 import app.uicomponents.LocalWidthClass
 import app.uicomponents.WidthClass
@@ -55,13 +57,15 @@ fun SettingsScreenUI(categoryKey: String?) {
     var query by remember { mutableStateOf("") }
     val index = settingsIndex(categories)
     val hits = remember(query, index) { index.search(query) }
-    val scroll = rememberScrollState()
+    // Each page keeps a scroll position of its own. The null key is the category list.
+    val scrolls = remember { mutableMapOf<String?, ScrollState>() }
+    val current = open ?: if (expanded) categories.first() else null
+    val scroll = scrolls.getOrPut(current?.key) { ScrollState(0) }
     /* Read through derivedStateOf, so this scope recomposes only when the answer changes, not on
      * every pixel of scroll. Reading scroll.value straight into a parameter would recompose the
      * whole settings screen for the length of a fling. */
-    val scrolled by remember { derivedStateOf { scroll.value > 0 } }
+    val scrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
 
-    val current = open ?: if (expanded) categories.first() else null
     val title = if (!expanded && current != null) current.title(strings) else strings.settingsTitle
 
     CompositionLocalProvider(LocalSettingsDensity provides density) {
@@ -69,7 +73,12 @@ fun SettingsScreenUI(categoryKey: String?) {
             title = title,
             onBack = {
                 if (!expanded && open != null) { open = null; highlight = null }
-                else backstack.removeLastOrNull()
+                else {
+                    // The page still takes taps while it fades out, so a second tap must not remove
+                    // the page under it (#259).
+                    val page = backstack.indexOfLast { it is Screen.Settings }
+                    if (page > 0) backstack.removeAt(page)
+                }
             },
             scrolled = scrolled,
         ) {

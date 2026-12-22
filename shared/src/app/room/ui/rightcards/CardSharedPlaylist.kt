@@ -103,6 +103,7 @@ import syncplaymobile.shared.generated.resources.delete
 import syncplaymobile.shared.generated.resources.done
 import syncplaymobile.shared.generated.resources.play
 import androidx.compose.material.icons.filled.Undo
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 
 /** The header key whose strip is open. */
@@ -124,17 +125,18 @@ object CardSharedPlaylist {
     @Composable
     fun SharedPlaylistCard(shape: Shape = Radius.panelShape) {
         val viewmodel = LocalRoomViewmodel.current
-        val scope = rememberCoroutineScope { ioDispatcher }
+        // The scope of the room. Work on the list goes on when the panel closes (#287).
+        val scope = viewmodel.viewModelScope
         val playlist = viewmodel.playlistManager
         val p = palette
 
         val mediaFilePicker = rememberFilePickerLauncher(type = mediaFileKitType, mode = FileKitMode.Multiple()) { files ->
             if (files.isNullOrEmpty()) return@rememberFilePickerLauncher
-            viewmodel.viewModelScope.launch(ioDispatcher) { playlist.addFiles(files) }
+            scope.launch(ioDispatcher) { playlist.addFiles(files) }
         }
         val mediaDirectoryPicker = rememberDirectoryPickerLauncher { directory ->
             directory ?: return@rememberDirectoryPickerLauncher
-            scope.launch { playlist.addFolderToPlaylist(directory) }
+            scope.launch(ioDispatcher) { playlist.addFolderToPlaylist(directory) }
         }
         var shouldShuffle by remember { mutableStateOf(false) }
         val playlistLoadPicker = rememberFilePickerLauncher(type = FileKitType.File(extensions = playlistExs)) { file ->
@@ -151,7 +153,8 @@ object CardSharedPlaylist {
         var group by remember { mutableStateOf<PlaylistGroup?>(null) }
         // Clearing empties the list for the whole room, so the panel asks first.
         val askClear = remember { mutableStateOf(false) }
-        var itemActions by remember { mutableStateOf<Int?>(null) }
+        // The entry whose menu is open, with its position.
+        var itemActions by remember { mutableStateOf<Pair<Int, String>?>(null) }
 
         val items = viewmodel.session.sharedPlaylist
         val current by remember { viewmodel.session.spIndex }
@@ -200,8 +203,8 @@ object CardSharedPlaylist {
                                 Chip(Icons.Filled.AddLink, strings.roomSharedPlaylistButtonAddUrl) { group = null; urlsOpen = true }
                             }
                             PlaylistGroup.Shuffle -> {
-                                Chip(Icons.Filled.Shuffle, strings.roomSharedPlaylistButtonShuffle) { group = null; scope.launch { playlist.shuffle(false) } }
-                                Chip(Icons.Filled.Shuffle, strings.roomSharedPlaylistButtonShuffleRest) { group = null; scope.launch { playlist.shuffle(true) } }
+                                Chip(Icons.Filled.Shuffle, strings.roomSharedPlaylistButtonShuffle) { group = null; scope.launch(ioDispatcher) { playlist.shuffle(false) } }
+                                Chip(Icons.Filled.Shuffle, strings.roomSharedPlaylistButtonShuffleRest) { group = null; scope.launch(ioDispatcher) { playlist.shuffle(true) } }
                             }
                             PlaylistGroup.More -> {
                                 Chip(Icons.Filled.Download, strings.roomSharedPlaylistButtonPlaylistImport) { group = null; playlistLoadPicker.launch() }
@@ -261,7 +264,7 @@ object CardSharedPlaylist {
                     itemsIndexed(rows, key = { _, (source, entry) -> "$source:$entry" }) { index, (source, entry) ->
                         val held = lifted != null && index == drag.draggedAt
                         ListRow(
-                            onClick = { itemActions = source },
+                            onClick = { itemActions = source to entry },
                             selected = source == current,
                             modifier = when {
                                 held -> Modifier.zIndex(1f).graphicsLayer { translationY = drag.draggedOffset }
@@ -277,17 +280,20 @@ object CardSharedPlaylist {
             }
         }
 
-        val target = itemActions
+        // Someone can change the list while the menu is open. It closes then, because its actions
+        // go to the whole room and would hit whatever is in that place now (#286).
+        val target = itemActions?.let { (at, entry) -> at.takeIf { items.getOrNull(it) == entry } }
+        if (itemActions != null && target == null) SideEffect { itemActions = null }
         Modal(open = target != null, onDismiss = { itemActions = null }, title = target?.let { items.getOrNull(it) }, size = ModalSize.Ask, inset = false) {
             if (target != null) {
                 ActionRow(PlayGlyph, strings.play) { itemActions = null; playlist.sendPlaylistSelection(target) }
                 // Each move is one step, and the modal stays on the moved entry, so a remote user
                 // can keep moving it.
                 if (target > 0) {
-                    ActionRow(Icons.Filled.KeyboardArrowUp, strings.roomSharedPlaylistMoveUp) { playlist.moveItem(target, target - 1); itemActions = target - 1 }
+                    ActionRow(Icons.Filled.KeyboardArrowUp, strings.roomSharedPlaylistMoveUp) { itemActions = target - 1 to items[target]; playlist.moveItem(target, target - 1) }
                 }
                 if (target < items.lastIndex) {
-                    ActionRow(Icons.Filled.KeyboardArrowDown, strings.roomSharedPlaylistMoveDown) { playlist.moveItem(target, target + 1); itemActions = target + 1 }
+                    ActionRow(Icons.Filled.KeyboardArrowDown, strings.roomSharedPlaylistMoveDown) { itemActions = target + 1 to items[target]; playlist.moveItem(target, target + 1) }
                 }
                 ActionRow(Icons.Filled.Delete, strings.delete) { itemActions = null; playlist.deleteItemFromPlaylist(target) }
             }

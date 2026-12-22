@@ -55,6 +55,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.combine
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -106,7 +108,6 @@ import app.preferences.preferencesLoadFailure
 import app.preferences.set
 import app.preferences.value
 import app.preferences.watchPref
-import app.protocol.OFFICIAL_SERVER_ADDRESS
 import app.protocol.OFFICIAL_SERVER_NAME
 import app.protocol.Session
 import app.server.ui.ServerHostPanel
@@ -157,9 +158,6 @@ val officialPorts = listOf("8995", "8996", "8997", "8998", "8999")
 
 private const val OFFICIAL_HOST = OFFICIAL_SERVER_NAME
 internal const val LOCAL_HOST = "127.0.0.1"
-
-/** Where the join goes: the official server, someone else's, or the one this app hosts. */
-private enum class ServerMode { Official, Custom, Host }
 
 /** The widest that one column of the form gets. Two columns get twice this plus one gutter. */
 private val FORM_MAX_WIDTH = 420.dp
@@ -220,19 +218,17 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
 
     // The preference store is an in-memory snapshot, so the saved join details are read in the
     // first composition. The fields never show defaults first and then swap values while the
-    // user types.
-    val savedConfig by remember { mutableStateOf(JoinConfig.savedConfigNow()) }
-    // A fresh install has no saved join details, so the server choice starts empty and the user
-    // must pick one.
-    val hasSavedConfig = remember { Preferences.JOIN_CONFIG.value() != null }
+    // user types. A fresh install has no saved details, and the user must pick a server.
+    remember(viewmodel) { viewmodel.form.fillFromSaved() }
 
     // A join from a link, a shortcut or the command line runs once, with the same limits as the
     // form: when the screen appears, and at once when one arrives while the screen shows.
     LaunchedEffect(Unit) {
         consumePendingShortcut()?.let(PendingJoin::post)
-        PendingJoin.waiting.collect { waiting ->
-            if (waiting != null) PendingJoin.take()?.let { viewmodel.joinRoom(it.sanitised()) }
-        }
+        // An open room asks before it leaves for another one, so a link waits for that answer (#284).
+        // A back swipe also draws this screen under the room.
+        combine(PendingJoin.waiting, snapshotFlow { viewmodel.backStack.none { it is Screen.Room } }) { waiting, free -> free && waiting != null }
+            .collect { join -> if (join) PendingJoin.take()?.let { viewmodel.joinRoom(it.sanitised()) } }
     }
 
     // When the settings file could not be read, the app runs on defaults. The screen says so once,
@@ -282,7 +278,6 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
              * the form measures the window without the keyboard, so an opening keyboard changes
              * neither the arrangement nor the spacing. The keyboard pads the scroll container
              * further down, and only scrolls the form. */
-            val config = savedConfig
             BoxWithConstraints(
                 Modifier
                     .weight(1f)
@@ -290,23 +285,15 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
                     .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
             ) {
                 val viewport = maxHeight
-                var username by remember(savedConfig) { mutableStateOf(config.user) }
-                var room by remember(savedConfig) { mutableStateOf(config.room) }
-                var mode by remember(savedConfig) {
-                    mutableStateOf<ServerMode?>(
-                        when {
-                            !hasSavedConfig -> null
-                            officialServers.contains("${config.ip.replace(OFFICIAL_SERVER_ADDRESS, OFFICIAL_HOST)}:${config.port}") -> ServerMode.Official
-                            config.ip == LOCAL_HOST || config.ip == "localhost" -> ServerMode.Host
-                            else -> ServerMode.Custom
-                        }
-                    )
-                }
+                val form = viewmodel.form
+                var username by form::username
+                var room by form::room
+                var mode by form::mode
                 val hostPort by SERVER_PORT.watchPref()
                 val hostPassword by SERVER_PASSWORD.watchPref()
-                var address by remember(savedConfig) { mutableStateOf(config.ip) }
-                var port by remember(savedConfig) { mutableStateOf(config.port.toString()) }
-                var password by remember(savedConfig) { mutableStateOf(config.pw) }
+                var address by form::address
+                var port by form::port
+                var password by form::password
                 var error by remember { mutableStateOf<JoinError?>(null) }
                 // The hosted port is edited in the hosting panel, so a port error clears when that
                 // port changes.

@@ -10,16 +10,19 @@ import app.preferences.Preferences.CUSTOM_THEMES
 import app.preferences.Preferences.USER_ID
 import app.preferences.flow
 import app.preferences.set
+import app.preferences.update
 import app.preferences.value
 import app.room.RoomViewmodel
 import app.theme.SaveableTheme
 import app.theme.SaveableTheme.Companion.toTheme
+import app.theme.SaveableTheme.Companion.toThemeOrNull
 import app.theme.defaultTheme
 import app.utils.WeakRef
 import app.utils.ioDispatcher
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.SharingStarted.Companion.Lazily
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -62,18 +65,18 @@ class SyncplayViewmodel : ViewModel() {
     /**
      * The active theme.
      */
-    val currentTheme: StateFlow<SaveableTheme> = CURRENT_THEME.flow()
+    val currentTheme: StateFlow<SaveableTheme> = combine(CURRENT_THEME.flow(), CUSTOM_THEMES.flow(), ::activeTheme)
         .flowOn(ioDispatcher)
-        .map { it.toTheme().migrated() }
-        .stateIn(scope = viewModelScope, started = Eagerly, defaultTheme)
+        // The settings are in memory by now, so the first frame already has the saved theme.
+        .stateIn(scope = viewModelScope, started = Eagerly, activeTheme(CURRENT_THEME.value(), CUSTOM_THEMES.value()))
 
     val customThemes = CUSTOM_THEMES.flow()
+        .map { saved -> saved.mapNotNull { it.toThemeOrNull() } }
         .flowOn(ioDispatcher)
-        .map { stringSet ->
-            stringSet.map { it.toTheme() }.toList()
-        }
         .stateIn(scope = viewModelScope, started = Lazily, emptyList())
 
+    private fun activeTheme(saved: String, custom: Set<String>): SaveableTheme =
+        saved.toTheme().migrated(custom.mapNotNull { it.toThemeOrNull() })
 
     fun changeTheme(theme: SaveableTheme) {
         viewModelScope.launch(ioDispatcher) {
@@ -88,29 +91,23 @@ class SyncplayViewmodel : ViewModel() {
      */
     suspend fun saveNewTheme(theme: SaveableTheme): Boolean {
         return withContext(ioDispatcher) {
-            val themeJson = theme.asString()
-
-            val customThemes = CUSTOM_THEMES.value().toMutableSet()
-            if (customThemes.contains(themeJson)) return@withContext false
-
-            customThemes.add(themeJson)
-            CUSTOM_THEMES.set(customThemes)
-
-            changeTheme(theme)
-            return@withContext true
+            var added = false
+            CUSTOM_THEMES.update { saved ->
+                added = saved.none { it.toThemeOrNull() == theme }
+                if (added) saved + theme.asString() else saved
+            }
+            if (added) changeTheme(theme)
+            added
         }
     }
 
     fun deleteTheme(theme: SaveableTheme) {
         viewModelScope.launch(ioDispatcher) {
-            val themeJson = theme.asString()
-            val customThemes = CUSTOM_THEMES.value().toMutableSet()
-            customThemes.remove(themeJson)
-            CUSTOM_THEMES.set(customThemes)
+            val left = CUSTOM_THEMES.update { saved -> saved.filterNotTo(LinkedHashSet()) { it.toThemeOrNull() == theme } }
 
             // Deleting the active theme falls back to the first remaining custom one, else the default.
-            if (currentTheme.value == theme) {
-                changeTheme(customThemes.firstOrNull()?.toTheme() ?: defaultTheme)
+            if (CURRENT_THEME.value().toThemeOrNull() == theme) {
+                changeTheme(left.firstNotNullOfOrNull { it.toThemeOrNull() } ?: defaultTheme)
             }
         }
     }
@@ -121,15 +118,13 @@ class SyncplayViewmodel : ViewModel() {
      * nothing when [new] already exists as another theme.
      */
     suspend fun replaceTheme(old: SaveableTheme, new: SaveableTheme): Boolean = withContext(ioDispatcher) {
-        val oldJson = old.asString()
-        val newJson = new.asString()
-        val customThemes = CUSTOM_THEMES.value().toMutableSet()
-        if (newJson != oldJson && newJson in customThemes) return@withContext false
-        customThemes.remove(oldJson)
-        customThemes.add(newJson)
-        CUSTOM_THEMES.set(customThemes)
-        changeTheme(new)
-        true
+        var replaced = false
+        CUSTOM_THEMES.update { saved ->
+            replaced = new == old || saved.none { it.toThemeOrNull() == new }
+            if (replaced) saved.filterNotTo(LinkedHashSet()) { it.toThemeOrNull() == old } + new.asString() else saved
+        }
+        if (replaced) changeTheme(new)
+        replaced
     }
 
     init {

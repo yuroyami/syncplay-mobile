@@ -87,9 +87,13 @@ val SILVER_LAKE = SaveableTheme(
     syncplayGradients = true
 )
 
-/** Maps a built-in theme that was saved under its old name to the current theme object. */
-fun SaveableTheme.migrated(): SaveableTheme = when (name) {
-    "Trinity" -> TRINITY
-    "PyncSlay" -> PYNCSLAY
+/**
+ * Maps a built-in theme that was saved under its old name to the current theme object. A theme in
+ * [custom], the user's own themes, stays as it is, even under such a name (#307).
+ */
+fun SaveableTheme.migrated(custom: Collection<SaveableTheme>): SaveableTheme = when {
+    this in custom -> this
+    name == "Trinity" -> TRINITY
+    name == "PyncSlay" -> PYNCSLAY
     else -> this
 }

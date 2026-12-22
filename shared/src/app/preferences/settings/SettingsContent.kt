@@ -2,7 +2,11 @@ package app.preferences.settings
 
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,7 +65,14 @@ fun SettingsCategoryBody(category: SettingCategory, modifier: Modifier = Modifie
                 group.entries.forEach { entry ->
                     val open = showAll || inline || expanded[entry.pref.key] == true
                     if ((open || previousOpen) && !afterGroupRule) InsetRule()
-                    entry.Render(highlighted = entry.pref.key == highlightKey)
+                    if (entry.pref.key == highlightKey) {
+                        // A row opened from the search can sit below the fold.
+                        val intoView = remember { BringIntoViewRequester() }
+                        LaunchedEffect(Unit) { intoView.bringIntoView() }
+                        Box(Modifier.bringIntoViewRequester(intoView)) { entry.Render(highlighted = true) }
+                    } else {
+                        entry.Render(highlighted = false)
+                    }
                     previousOpen = open
                     afterGroupRule = false
                 }

@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.preferences.Preferences
 import app.preferences.set
 import app.preferences.settings.AskModal
-import app.preferences.value
 import app.preferences.watchPref
 import app.room.sharedplaylist.MediaAccessRegistry
 import app.room.sharedplaylist.MediaAccessRegistry.FolderState
@@ -161,11 +160,5 @@ object PopupMediaDirs {
         }
     }
 
-    private suspend fun removeFolder(dirId: String) {
-        val paths = Preferences.MEDIA_DIRECTORIES.value().toMutableSet()
-        if (paths.remove(dirId)) {
-            Preferences.MEDIA_DIRECTORIES.set(paths)
-            MediaAccessRegistry.forgetDirectory(dirId)
-        }
-    }
+    private suspend fun removeFolder(dirId: String) = MediaAccessRegistry.forgetDirectory(dirId)
 }

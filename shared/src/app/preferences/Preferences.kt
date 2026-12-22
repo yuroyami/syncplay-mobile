@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FileDownload
 import app.i18n.strings
 import app.player.resolver.mediaResolver
+import app.room.sharedplaylist.MediaAccessRegistry
 import app.utils.ioDispatcher
 import app.utils.rememberFileSaver
 import app.utils.writeBytesCompat
@@ -1095,6 +1096,8 @@ object Preferences {
                 // join config are not settings and survive a reset.
                 datastore.edit { preferences ->
                     SETTINGS_GLOBAL.flatMap { it.settings }.forEach { preferences.remove(it.anyKey) }
+                    // The list of media folders goes with them, so the access to them goes too.
+                    MediaAccessRegistry.clear(preferences)
                 }
             }
         )
@@ -1200,7 +1203,7 @@ object Preferences {
                         }
                         // One transaction: a half-applied settings file is worse than none.
                         val wrote = runCatching {
-                            datastore.edit { preferences ->
+                            datastore.editOrThrow { preferences ->
                                 values.forEach { (pref, value) -> preferences[pref.anyKey] = value }
                             }
                         }.isSuccess

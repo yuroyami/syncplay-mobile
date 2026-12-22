@@ -74,6 +74,17 @@ class SlashCommandsTest {
     }
 
     @Test
+    fun a_seek_number_too_long_for_a_time_is_refused_and_never_overflows() {
+        val expected = SlashCommand.BadArgument("seek", CommandArgument.SeekTime)
+        assertEquals(expected, parseSlashCommand("/seek 12345678901234567890"))
+        assertEquals(expected, parseSlashCommand("/seek 1234567890123456"))
+        assertEquals(expected, parseSlashCommand("/seek 1:12345678901234567890"))
+        // Digits of other scripts pass Char.isDigit, but they do not parse as a number.
+        assertEquals(expected, parseSlashCommand("/seek ٣٠"))
+        assertEquals(SlashCommand.Seek(999_999_999_000, relative = false), parseSlashCommand("/seek 999999999"))
+    }
+
+    @Test
     fun an_operator_password_must_have_the_shape_the_server_issues() {
         assertEquals(SlashCommand.Identify("AB-123-456"), parseSlashCommand("/op ab-123-456"))
         assertEquals(

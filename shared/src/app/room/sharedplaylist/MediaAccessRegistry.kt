@@ -1,5 +1,6 @@
 package app.room.sharedplaylist
 
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.preferences.Preferences
@@ -8,9 +9,20 @@ import app.utils.durableBookmark
 import app.utils.platformFileAt
 import app.utils.platformFileFromBookmark
 import app.utils.stillExists
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-import app.preferences.set
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import app.preferences.prefKey
+import app.preferences.update
 import app.preferences.value
+import app.utils.ioDispatcher
 import app.utils.LogRedactor
 import app.utils.loggy
 import io.github.vinceglb.filekit.PlatformFile
@@ -21,6 +33,10 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * A lasting, cross-platform registry of access to the local media of the shared playlist (the
@@ -57,6 +73,10 @@ object MediaAccessRegistry {
     private val DIR_BOOKMARKS = stringPreferencesKey("pref_media_dir_bookmarks_v1")
     private val FILE_BOOKMARKS = stringPreferencesKey("pref_media_file_bookmarks_v1")
 
+    /** How long a folder search counts as fresh, and how long one may take. The values are PC's. */
+    private val SEARCH_KEPT = 30.seconds
+    private val SEARCH_LIMIT = 20.seconds
+
     private val json = Json { ignoreUnknownKeys = true }
     private val mapSerializer = MapSerializer(String.serializer(), String.serializer())
 
@@ -74,8 +94,7 @@ object MediaAccessRegistry {
             .onSuccess { putBookmark(DIR_BOOKMARKS, id, it) }
             .onFailure { loggy("MediaAccessRegistry: failed to bookmark directory $id — ${it.message}") }
 
-        val paths = Preferences.MEDIA_DIRECTORIES.value().toMutableSet()
-        if (paths.add(id)) Preferences.MEDIA_DIRECTORIES.set(paths)
+        Preferences.MEDIA_DIRECTORIES.update { it + id }
     }
 
     /**
@@ -114,34 +133,56 @@ object MediaAccessRegistry {
      * Resolution order:
      *  1. **Direct file bookmark**: instant. It covers files that the user picked and files that
      *     an earlier index of a media directory found.
-     *  2. **Directory re-index**: when the name is not known yet, walk each remembered directory
-     *     again, save everything found and retry the direct lookup. This finds a file that a peer
-     *     added and that arrived in a media directory after the last index. The walk stops as
-     *     soon as the file turns up.
+     *  2. **Folder search** ([searchFolders]): when the name is not known yet, walk the remembered
+     *     directories again and retry the direct lookup. This finds a file that a peer added and
+     *     that arrived in a media directory after the last search.
      */
     suspend fun resolvePlayableFile(filename: String): PlatformFile? {
         directFile(filename)?.let { return it }
-
-        for (dirId in Preferences.MEDIA_DIRECTORIES.value()) {
-            if (indexFolder(dirId).isNullOrEmpty()) continue
-            directFile(filename)?.let { return it }
-        }
-        return null
+        searchFolders(maxAge = Duration.ZERO)
+        return directFile(filename)
     }
 
     /**
      * The entries of [names] that this device cannot find, for the marks on the playlist rows.
-     * Links are never missing. It walks the media folders once, and only when a name is not
-     * known yet.
+     * Links are never missing. It searches the media folders only when a name is not known yet,
+     * and at most once in [SEARCH_KEPT].
      */
     suspend fun missingFiles(names: Collection<String>): Set<String> {
-        var missing = unresolved(names.filterNot { it.contains("://") }.toSet())
-        for (dirId in Preferences.MEDIA_DIRECTORIES.value()) {
-            if (missing.isEmpty()) break
-            if (indexFolder(dirId).isNullOrEmpty()) continue
-            missing = unresolved(missing)
+        val missing = unresolved(names.filterNot { it.contains("://") }.toSet())
+        if (missing.isEmpty()) return missing
+        searchFolders(maxAge = SEARCH_KEPT)
+        return unresolved(missing)
+    }
+
+    /* The search belongs to the app and not to its caller. A panel that closes or a list that
+     * changes stops waiting for it, and the next caller joins the same search (#285). */
+    private val searchScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val searchLock = Mutex()
+    private var running: Pair<Set<String>, Deferred<Unit>>? = null
+    private var finished: Pair<Set<String>, TimeMark>? = null
+
+    /**
+     * Walks every remembered folder and saves a handle for each media file found. A search that
+     * already runs over the same folders is joined, and one that ended less than [maxAge] ago is
+     * enough. A search stops after [SEARCH_LIMIT] and keeps what it found.
+     */
+    private suspend fun searchFolders(maxAge: Duration) {
+        val search = searchLock.withLock {
+            val folders = Preferences.MEDIA_DIRECTORIES.value()
+            if (folders.isEmpty()) return
+            finished?.let { (of, at) -> if (of == folders && at.elapsedNow() < maxAge) return }
+            running?.let { (of, job) -> if (of == folders && job.isActive) return@withLock job }
+            searchScope.async {
+                val start = TimeSource.Monotonic.markNow()
+                for (dirId in folders) {
+                    if (start.elapsedNow() >= SEARCH_LIMIT) break
+                    indexFolder(dirId) { start.elapsedNow() < SEARCH_LIMIT }
+                }
+                searchLock.withLock { finished = folders to TimeSource.Monotonic.markNow() }
+            }.also { running = folders to it }
         }
-        return missing
+        search.await()
     }
 
     /** The entries of [names] with no saved handle to a file that still exists. One read of the store. */
@@ -166,18 +207,24 @@ object MediaAccessRegistry {
     }
 
     /** Opens the remembered folder [dirId] and counts its media files. The walk also saves their handles. */
-    suspend fun folderState(dirId: String): FolderState =
-        indexFolder(dirId)?.let { FolderState.Open(it.size) } ?: FolderState.Lost
+    suspend fun folderState(dirId: String): FolderState {
+        // The row that asks can leave the screen, and its walk ends with it.
+        val caller = currentCoroutineContext()
+        val index = indexFolder(dirId) { caller.isActive }
+        caller.ensureActive()
+        return index?.let { FolderState.Open(it.size) } ?: FolderState.Lost
+    }
 
     /** Walks [dirId] and saves a handle for each media file. Null when the folder cannot be opened. */
-    private suspend fun indexFolder(dirId: String): Map<String, ByteArray>? {
+    private suspend fun indexFolder(dirId: String, keepGoing: () -> Boolean): Map<String, ByteArray>? {
         val dir = resolveDirectory(dirId)
-        val index = dir?.let { runCatching { it.indexMediaTree() }.onFailure { e -> loggy("MediaAccessRegistry: indexing $dirId failed: ${e.message}") }.getOrNull() }
+        val index = dir?.let { runCatching { it.indexMediaTree(keepGoing) }.onFailure { e -> loggy("MediaAccessRegistry: indexing $dirId failed: ${e.message}") }.getOrNull() }
         if (index == null) {
             loggy("MediaAccessRegistry: cannot open the media folder $dirId")
             return null
         }
-        if (index.isNotEmpty()) rememberFileBookmarks(index)
+        // A folder that was removed during the walk must not get its files back.
+        if (index.isNotEmpty()) mergeBookmarks(FILE_BOOKMARKS, index) { dirId in it[Preferences.MEDIA_DIRECTORIES.prefKey()].orEmpty() }
         return index
     }
 
@@ -206,15 +253,40 @@ object MediaAccessRegistry {
 
     /* ----------------------------- Maintenance ----------------------------- */
 
-    /** Drops a directory's bookmark (called when the user removes it from media directories). */
-    suspend fun forgetDirectory(dirId: String) = removeBookmark(DIR_BOOKMARKS, dirId)
+    /**
+     * Takes [dirId] off [Preferences.MEDIA_DIRECTORIES] and drops the saved access to it and to
+     * the files in it. A file that another remembered folder also holds is found again there.
+     */
+    @OptIn(ExperimentalEncodingApi::class)
+    suspend fun forgetDirectory(dirId: String) {
+        datastore.edit { prefs ->
+            val listed = Preferences.MEDIA_DIRECTORIES.prefKey()
+            prefs[listed] = prefs[listed].orEmpty() - dirId
+            prefs[DIR_BOOKMARKS] = json.encodeToString(mapSerializer, decode(prefs[DIR_BOOKMARKS]) - dirId)
+            val kept = decode(prefs[FILE_BOOKMARKS]).filterValues { b64 ->
+                val path = runCatching { platformFileFromBookmark(Base64.decode(b64)).path }.getOrNull()
+                path == null || !isInside(path, dirId)
+            }
+            prefs[FILE_BOOKMARKS] = json.encodeToString(mapSerializer, kept)
+        }
+        searchLock.withLock { finished = null }
+    }
+
+    /** A file in a SAF tree has a URI that starts with the URI of the tree, so one rule fits both. */
+    internal fun isInside(path: String, dirId: String): Boolean {
+        val folder = dirId.trimEnd('/', '\\')
+        return path.startsWith(folder) && path.getOrNull(folder.length).let { it == '/' || it == '\\' }
+    }
 
     /** Clears every saved handle, for the "clear all media directories" action. */
     suspend fun clear() {
-        datastore.edit { prefs ->
-            prefs.remove(DIR_BOOKMARKS)
-            prefs.remove(FILE_BOOKMARKS)
-        }
+        datastore.edit { prefs -> clear(prefs) }
+    }
+
+    /** Clears every saved handle as part of a larger change to [prefs]. */
+    fun clear(prefs: MutablePreferences) {
+        prefs.remove(DIR_BOOKMARKS)
+        prefs.remove(FILE_BOOKMARKS)
     }
 
     /* ------------------------------ Storage -------------------------------- */
@@ -240,20 +312,19 @@ object MediaAccessRegistry {
     }
 
     @OptIn(ExperimentalEncodingApi::class)
-    private suspend fun mergeBookmarks(key: androidx.datastore.preferences.core.Preferences.Key<String>, bookmarks: Map<String, ByteArray>) {
+    private suspend fun mergeBookmarks(
+        key: androidx.datastore.preferences.core.Preferences.Key<String>,
+        bookmarks: Map<String, ByteArray>,
+        still: (MutablePreferences) -> Boolean = { true },
+    ) {
         datastore.edit { prefs ->
+            if (!still(prefs)) return@edit
             val map = decode(prefs[key]).toMutableMap()
             for ((id, bytes) in bookmarks) map[id] = Base64.encode(bytes)
             prefs[key] = json.encodeToString(mapSerializer, map)
         }
     }
 
-    private suspend fun removeBookmark(key: androidx.datastore.preferences.core.Preferences.Key<String>, id: String) {
-        datastore.edit { prefs ->
-            val map = decode(prefs[key]).toMutableMap()
-            if (map.remove(id) != null) prefs[key] = json.encodeToString(mapSerializer, map)
-        }
-    }
 
     private fun decode(raw: String?): Map<String, String> =
         if (raw.isNullOrBlank()) emptyMap()

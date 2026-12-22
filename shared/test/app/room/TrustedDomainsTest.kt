@@ -42,4 +42,10 @@ class TrustedDomainsTest {
         assertFalse(matches("example.com/videos", "example.com", "/other/movie.mp4"))
         assertFalse(matches("example.com/videos", "example.com", ""))
     }
+
+    @Test
+    fun `capitals count in the path and not in the host`() {
+        assertTrue(matches("Example.com/Videos", "example.com", "/Videos/a.mp4"))
+        assertFalse(matches("example.com/Videos", "example.com", "/videos/a.mp4"))
+    }
 }

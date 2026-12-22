@@ -26,7 +26,7 @@ import platform.Foundation.NSURLNameKey
  * without the directory scope, so the player can keep a file open for a whole playback.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-actual suspend fun PlatformFile.indexMediaTree(): Map<String, ByteArray>? {
+actual suspend fun PlatformFile.indexMediaTree(keepGoing: () -> Boolean): Map<String, ByteArray>? {
     val out = LinkedHashMap<String, ByteArray>()
     val dirUrl = this.nsUrl
 
@@ -46,7 +46,7 @@ actual suspend fun PlatformFile.indexMediaTree(): Map<String, ByteArray>? {
         } ?: return null
 
         var obj = enumerator.nextObject() as? NSURL
-        while (obj != null) {
+        while (obj != null && keepGoing()) {
             val current = obj
             if (!current.isDirectoryResource()) {
                 val childName = current.lastPathComponent

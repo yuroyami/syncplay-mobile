@@ -682,6 +682,9 @@
     <string name="room_hud_auto_hide_title">Auto-hide controls</string>
     <string name="room_hud_auto_hide_summary">Hide the room controls after this many seconds without interaction while video is playing. Pausing or loading stops the timer. 0 keeps the controls visible. Open panels and unfinished chat messages keep them visible too.</string>
     <string name="room_leave_question">Leave the room?</string>
+    <string name="room_invite_title">Join another room?</string>
+    <!-- Asked when an invite link is opened in a room. %1$s is the name of the room in the link. -->
+    <string name="room_invite_question">You opened an invite link. Leave this room and join %1$s?</string>
     <string name="room_managed_room">Managed room</string>
     <string name="room_lock">Lock the screen</string>
     <string name="room_locked_hint">Screen locked. Tap anywhere to show the unlock key.</string>
@@ -831,6 +834,7 @@
     <!-- %1$s is the reason, in English, such as "not a settings file". -->
     <string name="settings_import_refused">Not imported: %1$s</string>
     <string name="settings_export_done">Settings saved.</string>
+    <string name="settings_write_failed">A setting could not be saved. The storage may be full.</string>
     <string name="settings_file_error">The file could not be read or written.</string>
     <string name="room_gif_untitled">GIF</string>
     <string name="room_subs_all_languages">All languages</string>

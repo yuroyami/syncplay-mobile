@@ -11,6 +11,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /** The media folders list and the playlist marks both ask the registry what this device can open. */
@@ -56,5 +60,41 @@ class MediaAccessRegistryTest {
         MediaAccessRegistry.rememberDirectory(PlatformFile(movies.path))
         val missing = MediaAccessRegistry.missingFiles(listOf("Movie.mkv", "Other.mkv", "https://example.com/stream.m3u8"))
         assertEquals(setOf("Other.mkv"), missing)
+    }
+
+    @Test
+    fun removingAFolderDropsTheFilesInIt() = runBlocking<Unit> {
+        val movies = folder("Movies", "Sub/Movie.mkv")
+        val near = folder("Movies 2", "Kept.mkv")
+        val picked = File(root, "Picked.mkv").apply { writeText("x") }
+        MediaAccessRegistry.rememberDirectory(PlatformFile(movies.path))
+        MediaAccessRegistry.rememberDirectory(PlatformFile(near.path))
+        MediaAccessRegistry.rememberFiles(listOf(PlatformFile(picked.path)))
+        assertEquals(emptySet(), MediaAccessRegistry.missingFiles(listOf("Movie.mkv", "Kept.mkv", "Picked.mkv")))
+
+        MediaAccessRegistry.forgetDirectory(movies.path)
+        assertNull(MediaAccessRegistry.resolvePlayableFile("Movie.mkv"))
+        assertNotNull(MediaAccessRegistry.resolvePlayableFile("Kept.mkv"))
+        assertNotNull(MediaAccessRegistry.resolvePlayableFile("Picked.mkv"))
+    }
+
+    @Test
+    fun theMarksReuseARecentSearchAndASelectionSearchesAgain() = runBlocking<Unit> {
+        val shows = folder("Shows", "One.mkv")
+        MediaAccessRegistry.rememberDirectory(PlatformFile(shows.path))
+        assertEquals(setOf("Two.mkv"), MediaAccessRegistry.missingFiles(listOf("Two.mkv")))
+
+        folder("Shows", "Two.mkv")
+        assertEquals(setOf("Two.mkv"), MediaAccessRegistry.missingFiles(listOf("Two.mkv")), "the last search is still fresh")
+        assertNotNull(MediaAccessRegistry.resolvePlayableFile("Two.mkv"), "a selected entry looks again")
+        assertEquals(emptySet(), MediaAccessRegistry.missingFiles(listOf("Two.mkv")))
+    }
+
+    @Test
+    fun aTreeUriHoldsItsDocumentsAndNoOthers() {
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3AMovies"
+        assertTrue(MediaAccessRegistry.isInside("$tree/document/primary%3AMovies%2FA.mkv", tree))
+        assertFalse(MediaAccessRegistry.isInside("${tree}2/document/primary%3AMovies2%2FA.mkv", tree))
+        assertFalse(MediaAccessRegistry.isInside("content://com.android.externalstorage.documents/document/primary%3AMovies%2FA.mkv", tree))
     }
 }

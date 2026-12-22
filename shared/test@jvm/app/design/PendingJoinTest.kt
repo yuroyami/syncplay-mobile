@@ -12,6 +12,10 @@ import app.preferences.Preferences
 import app.preferences.datastore
 import app.preferences.prefKey
 import app.preferences.value
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,6 +72,32 @@ class PendingJoinTest {
             waitForRoom(backStack)
             assertEquals(listOf("movie night"), rooms(backStack))
             assertNull(PendingJoin.waiting.value, "the join runs once")
+        }
+    }
+
+    @Test
+    fun aLinkWaitsWhileARoomIsOpen() {
+        withHome { backStack ->
+            DesignHarness.onUiThread { backStack.add(Screen.Room(JoinConfig(user = "alice", room = "open room"))) }
+            frames(5)
+            PendingJoin.post(link)
+            frames(10)
+            assertEquals(link, PendingJoin.waiting.value, "the open room asks first")
+            DesignHarness.onUiThread { backStack.removeAt(backStack.lastIndex) }
+            waitForRoom(backStack)
+            assertEquals(listOf("movie night"), rooms(backStack))
+        }
+    }
+
+    @Test
+    fun aDoubleTapOnJoinOpensOneRoom() {
+        withHome { backStack ->
+            val home = HomeViewmodel(backStack as SnapshotStateList<Screen>)
+            runBlocking {
+                val taps = List(2) { async(Dispatchers.Default) { home.joinRoom(link) } }
+                while (taps.any { it.isActive }) { frames(1); delay(5) }
+            }
+            assertEquals(listOf("movie night"), rooms(backStack))
         }
     }
 

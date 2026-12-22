@@ -148,11 +148,11 @@ private class RailClicks(ui: RoomUiStateManager, viewmodel: RoomViewmodel, scope
     val toPortrait: () -> Unit = { scope.launch { ROOM_ORIENTATION.set(RoomOrientation.Portrait.name) } }
 
     // The whole room in one link: the link carries the server, the port and the password, so
-    // nobody has to read out five fields.
+    // nobody has to read out five fields. The room can differ from the one of the join (#290).
     val share = {
         viewmodel.joinConfig?.let { config ->
             val message = Localization.strings.roomShareInviteMessage(viewmodel.session.currentRoom)
-            platformCallback.shareText(message + "\n" + InviteLink.shareUrl(config))
+            platformCallback.shareText(message + "\n" + InviteLink.shareUrl(config.copy(room = viewmodel.session.currentRoom)))
         }
         Unit
     }

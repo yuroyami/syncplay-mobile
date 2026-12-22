@@ -59,6 +59,13 @@ data class SaveableTheme(
     val videoRamp: List<Color> by lazy { if (isDark) brandRamp else buildBrandRamp(rampSeeds, lightInk = false) }
 
     companion object {
-        fun String.toTheme(): SaveableTheme = Json.decodeFromString(this)
+        /** A theme saved by a newer version can hold a field or a style that this version does not know. */
+        private val lenient = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+        /** The saved theme, or null when it cannot be read. */
+        fun String.toThemeOrNull(): SaveableTheme? = runCatching { lenient.decodeFromString<SaveableTheme>(this) }.getOrNull()
+
+        /** The saved theme, or the default theme when it cannot be read (#306). */
+        fun String.toTheme(): SaveableTheme = toThemeOrNull() ?: defaultTheme
     }
 }

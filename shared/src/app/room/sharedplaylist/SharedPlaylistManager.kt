@@ -25,6 +25,9 @@ import io.github.vinceglb.filekit.readString
 import app.preferences.set
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -77,9 +80,15 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
 
     /** Loads the link [url], which is also its entry, and remembers what it installed. */
     private suspend fun loadUrl(url: String) {
-        loadGeneration++
+        val generation = ++loadGeneration
         lastLoadedSource = url
-        viewmodel.player.injectVideoURL(url) { loadedMedia = it }
+        var installed = false
+        try {
+            viewmodel.player.injectVideoURL(url) { loadedMedia = it; installed = true }
+        } finally {
+            // A newer load ended this one before it installed anything, so the entry stays loadable.
+            if (!installed && loadGeneration == generation) lastLoadedSource = null
+        }
     }
 
     /**
@@ -206,6 +215,8 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
      * get it back.
      */
     fun noteConnectionLost() {
+        roomListKnown = false
+        undoInFlight = null
         if (heldAcrossDrop == null && session.sharedPlaylist.isNotEmpty()) {
             heldAcrossDrop = LostPlaylist(session.sharedPlaylist.toList(), session.spIndex.intValue)
         }
@@ -214,19 +225,39 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
     /**
      * Called when the server replaces the list. It finds the loaded entry in the new list, so an
      * index that follows that entry does not load the file again. A room that came back empty is
-     * offered its old list.
+     * offered its old list. [before] is the list that this one replaced.
      */
-    fun onServerPlaylist(setBy: String) {
+    fun onServerPlaylist(setBy: String, before: List<String>) {
         realignLoadedIndex()
+        val list = session.sharedPlaylist.toList()
+        // An empty list has nothing selected, so the next file added to it starts (#288).
+        if (list.isEmpty()) session.spIndex.intValue = -1
+        // The room moved on from the link that the question is about.
+        pendingUntrusted.value?.let { if (it.url !in list) pendingUntrusted.value = null }
+
+        // The first list of a room or a connection is news and not an edit. Neither is our own undo.
+        if (roomListKnown && list != undoInFlight) rememberForUndo(before, list)
+        roomListKnown = true
+        undoInFlight = null
+
         val held = heldAcrossDrop ?: return
         heldAcrossDrop = null
-        if (!cameBackEmpty(held.entries, session.sharedPlaylist, setBy)) return
+        if (!cameBackEmpty(held.entries, list, setBy)) return
         // Undo can bring the list back too, for a user who dismisses the question and then changes
         // their mind.
-        undoStack.addLast(held.entries)
-        while (undoStack.size > MAX_UNDO_STEPS) undoStack.removeFirst()
-        canUndo.value = true
+        rememberForUndo(held.entries, list)
         restoreOffer.value = held
+    }
+
+    /** Called when this client moves to another room. The old room's list must not reach the new one (#267). */
+    fun onRoomChanged() {
+        roomListKnown = false
+        undoInFlight = null
+        heldAcrossDrop = null
+        restoreOffer.value = null
+        pendingUntrusted.value = null
+        undoSteps.value = emptyList()
+        canUndo.value = false
     }
 
     /** Sends the lost list back with its selection, unless someone filled the playlist meanwhile. */
@@ -254,28 +285,41 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
     }
 
     /**
-     * The playlists of this room before the last few edits.
+     * The playlists of this room before the last few edits, whoever made them, as Syncplay PC
+     * keeps them. An undo that knew only our own edits would also take back the others' (#267).
      *
      * A shuffle, a clear or a wrong delete is one tap and reaches everyone, so it needs a way
-     * back. The stack is small on purpose: this is an undo, not a history.
+     * back. The list is short on purpose: this is an undo, not a history.
      */
-    private val undoStack = ArrayDeque<List<String>>()
+    private val undoSteps = MutableStateFlow(emptyList<List<String>>())
+
+    /** True once the server sent the list of this room on this connection. */
+    @Volatile
+    private var roomListKnown = false
+
+    /** The list that an undo just sent. Its echo is not a new edit. */
+    @Volatile
+    private var undoInFlight: List<String>? = null
 
     val canUndo: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
-    /** Called before any edit that replaces the whole list. */
-    private fun rememberForUndo() {
-        undoStack.addLast(session.sharedPlaylist.toList())
-        while (undoStack.size > MAX_UNDO_STEPS) undoStack.removeFirst()
+    /**
+     * Records that the list [before] became [after]. An edit that changes the list here first
+     * calls this itself. Any other edit is recorded when the server sends the new list.
+     */
+    private fun rememberForUndo(before: List<String>, after: List<String>) {
+        if (before == after) return
+        undoSteps.update { (it + listOf(before)).takeLast(MAX_UNDO_STEPS) }
         canUndo.value = true
     }
 
     /** Puts the previous playlist back and tells the room. */
     fun undoLastPlaylistChange() {
         if (playlistsRefused) return
-        val previous = undoStack.removeLastOrNull() ?: return
-        canUndo.value = undoStack.isNotEmpty()
+        val previous = undoSteps.getAndUpdate { it.dropLast(1) }.lastOrNull() ?: return
+        canUndo.value = undoSteps.value.isNotEmpty()
+        undoInFlight = previous
         viewmodel.networkManager.sendAsync(WireMessage.playlistChange(previous))
     }
 
@@ -296,8 +340,8 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
      */
     suspend fun shuffle(mode: Boolean) {
         if (playlistsRefused) return
-        rememberForUndo()
         if (session.spIndex.intValue < 0 || session.sharedPlaylist.isEmpty()) return
+        val before = session.sharedPlaylist.toList()
 
         if (mode) {
             /* Split the playlist in two. grp1 (up to and including the current index) stays as it
@@ -308,12 +352,14 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
             grp1.addAll(grp2)
             session.sharedPlaylist.clear()
             session.sharedPlaylist.addAll(grp1)
+            rememberForUndo(before, grp1)
 
             /* Only the entries after the current index moved, so the current file stays. Sending
              * the new list is all that is needed. */
             viewmodel.networkManager.send(WireMessage.playlistChange(session.sharedPlaylist.toList()))
         } else {
             session.sharedPlaylist.shuffle()
+            rememberForUndo(before, session.sharedPlaylist.toList())
 
             /* A full shuffle moves every entry, so the old index now points at a different file.
              * Like PC's shuffleEntirePlaylist, reset to index 0 and send both the new list and the
@@ -358,7 +404,6 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         }
         if (merged.size == session.sharedPlaylist.size) return
         if (rejectsOversizedPlaylist(merged)) return
-        rememberForUndo()
         viewmodel.networkManager.sendAsync(WireMessage.playlistChange(merged))
     }
 
@@ -376,7 +421,8 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
      */
     suspend fun addFiles(files: List<PlatformFile>) {
         if (playlistsRefused) return
-        val playlistWasEmpty = session.sharedPlaylist.isEmpty() && session.spIndex.intValue == -1
+        val before = session.sharedPlaylist.toList()
+        val playlistWasEmpty = before.isEmpty()
 
         // Collect the new files. Skip duplicates of the existing playlist and within this batch,
         // by file name (the playlist's unit of identity).
@@ -393,6 +439,7 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         MediaAccessRegistry.rememberFiles(toAdd)
         localFilesVersion.value++
         for (file in toAdd) session.sharedPlaylist.add(file.name)
+        rememberForUndo(before, session.sharedPlaylist.toList())
 
         viewmodel.networkManager.send(WireMessage.playlistChange(session.sharedPlaylist.toList()))
 
@@ -430,7 +477,7 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         localFilesVersion.value++
 
         val names = index.keys.sorted()
-        val playlistWasEmpty = session.spIndex.intValue == -1
+        val playlistWasEmpty = session.sharedPlaylist.isEmpty() || session.spIndex.intValue == -1
 
         val merged = session.sharedPlaylist.toMutableList()
         for (n in names) if (!merged.contains(n)) merged.add(n)
@@ -441,6 +488,8 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         viewmodel.networkManager.send(WireMessage.playlistChange(merged))
 
         if (playlistWasEmpty && merged.isNotEmpty()) {
+            // Marked before the load, so the echo of the index does not load the file again (#263).
+            lastLoadedIndex = 0
             session.spIndex.intValue = 0
             retrieveFile(merged.first()) // sets lastLoadedSource on success
             viewmodel.networkManager.send(WireMessage.playlistIndex(0))
@@ -449,14 +498,14 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
 
     fun clearPlaylist() {
         if (playlistsRefused || session.sharedPlaylist.isEmpty()) return
-        rememberForUndo()
         viewmodel.networkManager.sendAsync(WireMessage.playlistChange(emptyList()))
     }
 
     fun deleteItemFromPlaylist(i: Int) {
         if (playlistsRefused || i !in session.sharedPlaylist.indices) return
-        rememberForUndo()
+        val before = session.sharedPlaylist.toList()
         session.sharedPlaylist.removeAt(i)
+        rememberForUndo(before, session.sharedPlaylist.toList())
         viewmodel.networkManager.sendAsync(WireMessage.playlistChange(session.sharedPlaylist.toList()))
 
         // The highlight stays on the same file. Removing an item above it moves it up by one.
@@ -485,8 +534,8 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
     fun moveItem(from: Int, to: Int) {
         val list = session.sharedPlaylist
         if (playlistsRefused || from !in list.indices || to !in list.indices || from == to) return
-        rememberForUndo()
         val reordered = list.toList().moved(from, to)
+        rememberForUndo(list.toList(), reordered)
         val current = session.spIndex.intValue
         Snapshot.withMutableSnapshot {
             list.clear()
@@ -556,6 +605,10 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
      * the user see a "not found" or "no directories" hint.
      */
     suspend fun retrieveFile(fileName: String) {
+        // A newer selection of any kind ends an older search and closes the older questions (#283).
+        val generation = ++loadGeneration
+        pendingUntrusted.value = null
+        missingFile.value = null
         if (isRemoteUrl(fileName)) {
             if (!isUrlTrusted(fileName)) {
                 // A URL with no host still needs a name for the prompt, so the raw string stands in.
@@ -574,7 +627,6 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         // A peer's selection arrives on the main thread. Resolving may walk every remembered media
         // folder, which takes seconds of IO on a SAF tree. A newer selection made meanwhile wins,
         // so this one must not replace it when it finishes late.
-        val generation = ++loadGeneration
         val resolved = withContext(ioDispatcher) { resolveLocalFile(fileName) }
         if (generation != loadGeneration) return
         if (resolved != null) {
@@ -645,7 +697,7 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         if (locallyAddedUrls.contains(url)) return true
 
         val trustedRaw = Preferences.TRUSTED_DOMAINS.value().trim()
-        val trustedEntries = trustedRaw.split("\n", ",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        val trustedEntries = trustedRaw.split("\n", ",").map { it.trim() }.filter { it.isNotEmpty() }
         // Nothing set: do not trust any URL from a peer (the PC safe default).
         if (trustedEntries.isEmpty()) return false
 
@@ -666,13 +718,13 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
          * Matches one trusted-domain entry against one URL, with the exact rules of PC's
          * `_isURITrustableAndTrusted` (client.py):
          *  - An entry `host/path` splits on the first `/`. The path must be a prefix of the URL
-         *    path.
+         *    path, capitals included. Only the host ignores case.
          *  - The host matches itself and its `www.` form, not any other subdomain.
          *  - Wildcards work: each `*` matches exactly one label. For example, `*.example.com`
          *    trusts `cdn.example.com` but not `a.b.example.com`.
          */
         internal fun trustedEntryMatches(entry: String, urlDomain: String, urlPath: String): Boolean {
-            val trustedDomain = entry.substringBefore('/')
+            val trustedDomain = entry.substringBefore('/').lowercase()
             val trustedPath = entry.substringAfter('/', missingDelimiterValue = "")
 
             val hostMatches = when {

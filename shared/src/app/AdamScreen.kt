@@ -26,9 +26,13 @@ import app.preferences.LocalPrefsState
 import app.preferences.Preferences.DISPLAY_LANG
 import app.preferences.watchPref
 import app.preferences.datastoreStateFlow
+import app.preferences.preferenceWriteFailures
 import app.preferences.settings.SettingsScreenUI
 import app.uicomponents.GlassBackdrop
 import app.uicomponents.LocalNetworkNotice
+import app.uicomponents.frames.NoticeHost
+import app.uicomponents.frames.NoticeQueue
+import app.uicomponents.frames.NoticeSeverity
 import app.uicomponents.messagePalette
 import app.utils.ExitRoomMode
 import app.utils.createWeakRef
@@ -40,6 +44,7 @@ import app.room.RoomViewmodel
 import app.room.models.MessagePalette
 import androidx.compose.ui.text.font.FontFamily
 import app.theme.LocalPalette
+import app.theme.Space
 import app.theme.LocalSurfacePalette
 import app.theme.LocalType
 import app.theme.Palette
@@ -47,9 +52,12 @@ import app.theme.SaveableTheme
 import app.theme.ThemeCreatorScreenUI
 import app.theme.TypeRoles
 import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import app.theme.Motion
 import app.uicomponents.LocalIsTelevision
 import app.uicomponents.LocalScreenReaderActive
@@ -228,6 +236,15 @@ fun AdamScreen(onGlobalViewmodel: (SyncplayViewmodel) -> Unit) {
                 )
             }
             LocalNetworkNotice()
+
+            // A settings write can fail on any page, so the page that shows cannot report it.
+            val rootNotices = remember { NoticeQueue(max = 1) }
+            LaunchedEffect(Unit) {
+                preferenceWriteFailures.collect {
+                    rootNotices.post(Localization.strings.settingsWriteFailed, NoticeSeverity.Warn, holdMs = 4000L)
+                }
+            }
+            NoticeHost(rootNotices, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(Space.gutter), overVideo = false)
         }
         }
         }
