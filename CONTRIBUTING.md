@@ -293,6 +293,12 @@ protocol) mark a play state change that the other side has not confirmed yet.
 - **Call `noteExpectedPlaybackState` before you touch the engine, not after.** Some engines,
   ExoPlayer among them, report the change synchronously from inside `play()` and `pause()`, so the
   other order is a race.
+- An engine that never reached the expected state has not left it. While `expectationMet` is false,
+  or while no file is open (`isFileOpen`), a stopped engine is no pause. Without this, a phone that
+  buffers, or a member with no file, pauses the whole room (#253, #254).
+- **An engine's report names its file.** Pass the file to `onEngineFileReady`,
+  `onEngineDurationChanged` and `onEngineLoadFailed`. A late report about the last file otherwise
+  gives the new one the old length (#261).
 - The state acknowledgement sends `play = !paused` from the inbound message. If you put the
   engine's own state there, the room sees an unpause that nobody asked for.
 - `pausedChanged` compares the inbound paused flag with the room's last known state, never with
@@ -330,8 +336,10 @@ protocol) mark a play state change that the other side has not confirmed yet.
 - The seek bar shows a preview while you drag it and seeks once on release. It takes the seek
   origin from the engine on the first drag event.
 - Only a press or a drag puts the seek bar in use. Focus alone must never freeze the track.
+- An arrow key steps with `stepBy`, which adds the jumps of a held key up and seeks once. A
+  `seekBy` for each key repeat floods the room (#309).
 - Key the state of the seek bar, the gestures and the chapters to the loaded file (for example
-  `remember(media?.location)`), and check the media again when the seek commits. Otherwise a drag
+  `remember(media?.location)`), except what a longer-lived pointer handler writes (#312), and check the media again when the seek commits. Otherwise a drag
   that starts on one file seeks the next file (71e1ee6a).
 - `analyzeChapters` has one caller, the seek bar. mpv, VLCKit and KitePlayer clear the chapter
   list before they fill it, so a second caller blanks the chapter marks. ExoPlayer, AVPlayer and
@@ -411,6 +419,10 @@ protocol) mark a play state change that the other side has not confirmed yet.
   `checkDestroyContract` checks the first two steps. It does not check the release step.
 - mpv starts a new core for every file. Stop the old core's flows before that core closes, so that
   its last events (an end of file, a shutdown) never reach the next file.
+- mpv runs with `keep-open=always` and `idle=yes`, so a core survives the end of its file and a file
+  that cannot open. `eof-reached` reports the end then, not the `EndFile` event (#257, #281).
+- AVPlayer keeps one player and swaps its item. A new player for each file leaves the old one sounding
+  and "playing", and loses its volume (#258).
 - ExoPlayer's audio focus handling stays off. With it on, an audio focus loss pauses ExoPlayer, and
   the app sends that pause to the whole room.
 - ExoPlayer's playback reads the video cache but never writes to it, and only `ExoBufferAhead`
@@ -513,6 +525,10 @@ the playlist) and `List` (the user list).
 - Never send a `features` key inside a `Set` message. The reference server has no handler for it
   and drops the sender's connection. `SetFeaturesIsInboundOnlyTest` fails the build if a builder
   emits one. `Hello` sends `features` on purpose.
+- The TLS request is written byte for byte as Syncplay PC writes it, with the spaces. Some servers
+  sit behind a proxy that compares the raw line and drops anything else (#252).
+- Syncplay PC reads many keys without a default and disconnects when one is missing, such as `file`
+  in each `List` row. `SyncplayPcKeysTest` checks the raw JSON of the hosted server (#255).
 - `Hello`, `State`, the TLS request and every `List` request never go into the replay queue for a
   reconnect. A replayed `State` carries an old position and pulls the room back.
 - The reconnect re-anchor (`resetSyncAnchorForReconnect`) also clears the ignore counters. The

@@ -10,6 +10,34 @@ Written for people who use the app. The full engineering history is in the commi
 - Android: picture-in-picture now also opens when you leave the app from a room with no video loaded. The window shows the room artwork and the newest chat messages. This does not apply to a room that you watch alone.
 - Android: fixed the status strip at the top of the portrait room, which could turn white and move when the keyboard or the GIF panel opened, on some phones.
 - Android: page links (YT, SoundCloud and others) now play only in the ExoPlayer-only APK. The Google Play app and the full APK no longer play them, and play only links that point directly at a media file or stream. The desktop app still plays page links.
+- Fixed the connection to servers that answered "This server does not support TLS" although they do support it. (#252)
+- Fixed several ways in which one person could pause or move the whole room without doing anything: with no file open, with a player that starts slowly, or while a file loads or fails to open. (#253, #254, #265, #273, #274, #275)
+- Your room no longer hears about the same file twice or with a wrong length, also for music files that do not store their length. (#260, #261, #262, #264)
+- A reconnect no longer marks you as ready again. (#268)
+- Playback no longer stays slowed down after a file change. (#319)
+- Holding an arrow key on a keyboard or a remote now adds the jumps up and seeks the room once. (#309)
+- Streams that cannot seek now show their position. (#272)
+- A page link that is slow to look up no longer blocks loading another file or leaving the room. (#320)
+- Hosting: Syncplay PC no longer disconnects from a room that you host, and quick changes to the shared playlist all arrive. (#255, #271)
+- ExoPlayer: fixed a pause that was missed while buffering, a next file that started by itself, a player that could not resume after an error, and links that redirect to https. (#256, #276, #277, #296)
+- mpv: fixed the player stopping after a file ends, chapter jumps that sent the old position, and a file that cannot open now shows an error. (#257, #280, #281)
+- iOS, AVPlayer: seeks are now exact, a broken file fails at once instead of after ten seconds, and the play state is right after a file change. (#258, #278, #279)
+- iOS: encrypted connections to a server given by its IP address now work, and the connection itself is more robust. (#270, #315)
+- Fixed crashes: tapping Back twice in Settings, a very long number in /seek, a settings change that cannot be saved, and a saved theme that cannot be read. (#259, #282, #297, #306)
+- Shared playlist: undo no longer brings back the list of another room, files added after a clear now start, and the menu always acts on the entry that you opened it for. (#263, #267, #283, #286, #287, #288, #318)
+- Media folders: the search no longer restarts on each playlist change, and removing a folder now also gives up access to it. (#285, #300)
+- An invite link that you open while in a room now asks whether to switch rooms, and an invite that you share names the room that you are in now. (#284, #290)
+- The join form keeps what you typed when you open Settings, and a double tap on Join opens the room once. (#289, #303)
+- The seek-to field now takes digits in the order that you type them. (#266)
+- Volume and brightness swipes keep the side where they started, and always show their value. (#311, #312)
+- Settings: two quick changes are both kept, the pages open at the top, the app starts in your theme, and a custom theme may be called Trinity. (#301, #305, #307, #308)
+- Trusted domains with capital letters in the path now match. (#302)
+- Subtitle search now understands episode numbers above 99, ignores the "web-dl" tag, and no longer says "No results" after an error. (#298, #299, #322)
+- The status line follows a room change at once. (#310)
+- Screen readers no longer call plain buttons "not selected", and say "GIF" in place of the web address. (#291, #321)
+- Android: a floating keyboard, such as on a TV or a tablet, no longer closes while you type. Room shortcuts keep the operator password, and the hosting notification keeps updating. (#304, #314, #323)
+- Windows: the installer now adds a Start menu entry and offers a desktop shortcut. (#292)
+- Desktop: the window opens again on the display where you closed it. (#324)
 
 ### Dependency Updates:
 - Ktor is updated to 3.6.3, Coil to 3.7.0, kotlinx.coroutines to 1.12.0-rc01, kotlinx-datetime to 0.9.0, AndroidX Core to 1.20.0 and AndroidX DataStore to 1.4.0-alpha01.
