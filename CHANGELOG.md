@@ -7,6 +7,7 @@ Written for people who use the app. The full engineering history is in the commi
 - When you tap a chat message, its time now shows beside the name, as in "Sam - 9:05 PM". The message no longer moves down to make room for it.
 - Fixed the newest chat message in the landscape room, which took no tap on a phone. In both views, the newest message now also stays in view when its time shows.
 - While you type, the newest chat messages now stay above the keyboard. Before, the keyboard could cover them.
+- While you type in the landscape room, the video now shrinks to fit above the keyboard, so you can still read the subtitles. This does not apply to a floating keyboard. (#160, issue by @moohv2)
 - Android: picture-in-picture now also opens when you leave the app from a room with no video loaded. The window shows the room artwork and the newest chat messages. This does not apply to a room that you watch alone.
 - Android: fixed the status strip at the top of the portrait room, which could turn white and move when the keyboard or the GIF panel opened, on some phones.
 - Android: page links (YT, SoundCloud and others) now play only in the ExoPlayer-only APK. The Google Play app and the full APK no longer play them, and play only links that point directly at a media file or stream. The desktop app still plays page links.

@@ -748,6 +748,9 @@ Chat:
   bottom padding is the larger of the keyboard and the bottom bar with the gesture area. The
   composer sits at the top of the dock, so without this the newest messages hide under the
   keyboard while the person types. The other docks do not move.
+- In the landscape room, the picture also ends above the keyboard while the chat field has the focus
+  (`rememberPictureLift`), so the subtitles stay in view. It resizes once, after the keyboard stops
+  moving, because a native video surface stutters when it resizes on every frame (#160).
 - A dock of the landscape room takes every touch inside its bounds, also where it draws nothing
   (`holdsHudWhileHovered` is a pointer input, and the docks are siblings). So a dock must not be
   larger than what it shows. The bottom bar pads for the gesture areas of the sides and the bottom
