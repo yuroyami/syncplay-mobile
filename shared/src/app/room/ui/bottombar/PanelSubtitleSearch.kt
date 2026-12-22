@@ -86,6 +86,7 @@ fun SubtitleSearchModal(open: Boolean, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf(initialQuery) }
     var results by remember { mutableStateOf<List<SubtitleResult>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf<Int?>(null) }
     var downloadedOk by remember { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -120,8 +121,8 @@ fun SubtitleSearchModal(open: Boolean, onDismiss: () -> Unit) {
             }
             val episode = if (fromFile) fileTerms?.episode else null
             when (val outcome = SubtitleSearch.search(query, languageCode, episode, if (fromFile) fileHash else null)) {
-                is SubtitleSearchOutcome.Results -> { results = outcome.items; error = null }
-                is SubtitleSearchOutcome.Failed -> { results = emptyList(); error = outcome.reason }
+                is SubtitleSearchOutcome.Results -> { results = outcome.items; error = null; searched = true }
+                is SubtitleSearchOutcome.Failed -> { results = emptyList(); error = outcome.reason; searched = false }
             }
             searching = false
         }
@@ -160,7 +161,7 @@ fun SubtitleSearchModal(open: Boolean, onDismiss: () -> Unit) {
             Chevron(ChevronDirection.Right)
         }
 
-        SubtitleSearchResults(searching, error, results, downloading, downloadedOk) { result ->
+        SubtitleSearchResults(searching, searched, error, results, downloading, downloadedOk) { result ->
             error = null
             downloading = result.fileId
             // The media that this subtitle was searched for. A download takes seconds, and
@@ -226,6 +227,7 @@ fun SubtitleSearchModal(open: Boolean, onDismiss: () -> Unit) {
 @Composable
 internal fun SubtitleSearchResults(
     searching: Boolean,
+    searched: Boolean,
     error: String?,
     results: List<SubtitleResult>,
     downloading: Int?,
@@ -241,7 +243,8 @@ internal fun SubtitleSearchResults(
         }
     }
 
-    if (!searching && results.isEmpty()) {
+    // Only a search that worked can say that there is nothing.
+    if (searched && !searching && results.isEmpty()) {
         Text(
             text = strings.roomSubSearchNoResults,
             style = Type.note,

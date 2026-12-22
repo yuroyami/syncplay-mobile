@@ -42,7 +42,7 @@ object SubtitleSearch {
         return filename
             .substringBeforeLast('.')
             .replace(Regex("[._\\-\\[\\]()]+"), " ")
-            .replace(Regex("\\b(720p|1080p|2160p|4k|x264|x265|h264|h265|hevc|aac|bluray|brrip|webrip|web-dl|hdtv|dvdrip|yts|yify|rarbg|eztv)\\b", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\b(720p|1080p|2160p|4k|x264|x265|h264|h265|hevc|aac|bluray|brrip|webrip|web[ -]?dl|hdtv|dvdrip|yts|yify|rarbg|eztv)\\b", RegexOption.IGNORE_CASE), "")
             .replace(Regex("\\s{2,}"), " ")
             .trim()
     }

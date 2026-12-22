@@ -3,8 +3,8 @@ package app.subtitles
 /** A season and an episode, from a file name such as `Show.S02E11.mkv`. */
 data class Episode(val season: Int, val episode: Int)
 
-/** "s02e11" or "season2episode11", in a lower-case name. The room's status line uses it too. */
-internal val EPISODE_MARKER = Regex("(?:s|season)(\\d{1,2})(?:e|episode)(\\d{1,2})")
+/** "s02e11", "s01e1071" or "season2episode11", in a lower-case name. The room's status line uses it too. */
+internal val EPISODE_MARKER = Regex("(?:s|season)(\\d{1,2})(?:e|episode)(\\d{1,4})")
 
 /** The season and episode in [filename], or null when it names none. */
 fun episodeOf(filename: String): Episode? =

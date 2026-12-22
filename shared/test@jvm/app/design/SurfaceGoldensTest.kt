@@ -456,7 +456,7 @@ class SurfaceGoldensTest {
             for ((state, s) in states) {
                 DesignHarness.render("subtitle-search-$state", 360, heightDp = 600, fontScale = scale) {
                     ModalFrame(ModalSize.Panel, strings.roomSubSearchTitle, true, {}, actions = null, inset = false) {
-                        SubtitleSearchResults(s.first, s.second, s.third, downloading = null, downloadedOk = null, onPick = {})
+                        SubtitleSearchResults(s.first, searched = s.second == null, s.second, s.third, downloading = null, downloadedOk = null, onPick = {})
                     }
                 }.assertAllTextFits()
             }
