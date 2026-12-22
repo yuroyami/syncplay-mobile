@@ -1,5 +1,6 @@
 package app.design
 
+import app.i18n.EnAppStrings
 import app.room.ui.chat.PIP_MEDIA_SHARE
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -171,7 +172,7 @@ class PipChatTest {
         driver.frames(10)
         send("Mia", "https://static.klipy.com/ii/abc/def.gif")
         driver.frames(20)
-        val row = allNodes().rowsSaying("static.klipy.com").single()
+        val row = allNodes().rowsSaying(EnAppStrings.roomGifUntitled).single()
         val heightDp = boundsOf(row).height / 2f
         // The name line and the gaps take about 20 dp above the image.
         assertTrue(heightDp <= 135 * PIP_MEDIA_SHARE + 24, "the GIF line is $heightDp dp tall in a 135 dp window")
