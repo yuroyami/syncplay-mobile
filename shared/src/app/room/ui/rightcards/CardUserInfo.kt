@@ -172,7 +172,7 @@ private fun RosterUserRow(user: User, isSelf: Boolean, expanded: Boolean, voice:
         modifier = Modifier.background(if (isSelf) p.ink.copy(alpha = 0.045f) else Color.Transparent)
             .semantics(mergeDescendants = true) { stateDescription = state },
         onClick = onClick,
-        selected = user.isController,
+        selected = user.isController.takeIf { it },
         minHeight = Space.touchMin,
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = Space.gapTight), verticalArrangement = Arrangement.spacedBy(Space.gapTight)) {

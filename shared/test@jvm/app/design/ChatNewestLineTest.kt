@@ -130,6 +130,24 @@ class ChatNewestLineTest {
         }
     }
 
+    /** A message taller than the list, which nobody scrolled away from, does not stop the following (#269). */
+    @Test
+    fun aTallMessageDoesNotStopTheFollowing() =
+        RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = 800, heightDp = 360) {
+            fill()
+            driver.frames(40)
+            viewmodel.session.messageSequence.value = viewmodel.session.messageSequence.value +
+                Message(sender = "Leo", content = "a very long story ".repeat(120), timestamp = DesignHarness.CHAT_TIME)
+            driver.frames(60)
+            viewmodel.session.messageSequence.value = viewmodel.session.messageSequence.value +
+                Message(sender = "Mia", content = newest + " again", timestamp = DesignHarness.CHAT_TIME)
+            driver.frames(60)
+            assertTrue(!driver.shows(EnAppStrings.roomChatNewMessages), "Nobody scrolled, so no marker shows")
+            val text = textOf("$newest again")
+            val viewport = viewportOf(rowSaying("$newest again"))
+            assertTrue(text.bottom <= viewport.bottom + 0.5f, "The newest line ($text) shows in the list ($viewport)")
+        }
+
     /** A reader who scrolled back keeps their place when the list gets shorter or a new line arrives. */
     @Test
     fun aReaderWhoScrolledBackKeepsTheirPlace() {

@@ -13,8 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import app.LocalRoomUiState
 import app.LocalRoomViewmodel
@@ -85,7 +89,7 @@ object CardSeekTo {
             actions = { GlyphButton(CloseGlyph, name = strings.actionClose, onClick = ::close) },
         ) {
             SeekControls(
-                value = format(digits), onValue = { digits = it.filter(Char::isDigit).takeLast(6) },
+                digits = digits, onDigits = { digits = it.filter(Char::isDigit).takeLast(6) },
                 canSeek = digits.isNotEmpty(), onSeek = ::commit,
                 skipLabel = customSkipLabel, onSkip = { close(); viewmodel.customSkip() },
                 showShortcut = showShortcut,
@@ -93,26 +97,38 @@ object CardSeekTo {
             )
         }
     }
+}
 
-    /**
-     * Formats the digits as hh:mm:ss, filled from the right. Empty input stays empty, so the
-     * placeholder shows.
-     */
-    private fun format(digits: String): String {
-        if (digits.isEmpty()) return ""
-        val padded = digits.padStart(6, '0')
-        return padded.substring(0, 2) + ":" + padded.substring(2, 4) + ":" + padded.substring(4, 6)
+/**
+ * Draws up to six typed digits as hh:mm:ss, filled from the right. The field keeps the plain digits,
+ * so the cursor never lands among the padding (#266). Empty input stays empty, so the placeholder shows.
+ */
+internal object TimecodeDigits : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val count = text.length
+        if (count == 0) return TransformedText(text, OffsetMapping.Identity)
+        val shown = text.text.padStart(6, '0').chunked(2).joinToString(":")
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                val padded = (6 - count + offset).coerceIn(0, 6)
+                return padded + ((padded - 1) / 2).coerceAtLeast(0)
+            }
+
+            // A tap anywhere puts the cursor after the last digit, where the next digit belongs.
+            override fun transformedToOriginal(offset: Int): Int = count
+        }
+        return TransformedText(AnnotatedString(shown), mapping)
     }
 }
 
 @Composable
 internal fun SeekControls(
-    value: String, onValue: (String) -> Unit, canSeek: Boolean, onSeek: () -> Unit,
+    digits: String, onDigits: (String) -> Unit, canSeek: Boolean, onSeek: () -> Unit,
     skipLabel: String, onSkip: () -> Unit, showShortcut: Boolean, onShowShortcut: (Boolean) -> Unit,
 ) {
     Column(Modifier.padding(Space.gap)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.gap)) {
-            Field(value = value, onValueChange = onValue, modifier = Modifier.weight(1f),
+            Field(value = digits, onValueChange = onDigits, modifier = Modifier.weight(1f), visualTransformation = TimecodeDigits,
                 placeholder = "00:00:00", keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
                 onImeAction = { if (canSeek) onSeek() }, showClear = false,
                 textStyle = Type.label.copy(textAlign = TextAlign.Center), name = strings.roomSeekTopositionTitle)

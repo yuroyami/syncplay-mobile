@@ -548,6 +548,9 @@ fun ChatBox(viewmodel: RoomViewmodel, modifier: Modifier = Modifier, isHUDVisibl
         var following by remember { mutableStateOf(true) }
         var unseen by remember { mutableIntStateOf(0) }
         var ownScrolls by remember { mutableIntStateOf(0) }
+        // Where the list's own last scroll ended. Compose reports that end only after the scroll returns.
+        var ownEnd by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+        fun place() = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
         suspend fun toNewest() {
             if (messages.isEmpty()) return
             ownScrolls++
@@ -555,13 +558,14 @@ fun ChatBox(viewmodel: RoomViewmodel, modifier: Modifier = Modifier, isHUDVisibl
                 // While the HUD is hidden, a new line shows at its place in the list, so the list
                 // jumps there at once. An animation would slide the shown line into place.
                 if (isHUDVisible) listState.animateScrollToItem(messages.lastIndex) else listState.scrollToItem(messages.lastIndex)
+                ownEnd = place()
             } finally {
                 ownScrolls--
             }
         }
         LaunchedEffect(listState) {
             snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
-                if (scrolling || ownScrolls > 0) return@collect
+                if (scrolling || ownScrolls > 0 || place() == ownEnd) return@collect
                 following = !listState.endHidden()
                 if (following) unseen = 0
             }
@@ -588,6 +592,7 @@ fun ChatBox(viewmodel: RoomViewmodel, modifier: Modifier = Modifier, isHUDVisibl
                     ownScrolls++
                     try {
                         listState.showEnd()
+                        ownEnd = place()
                     } finally {
                         ownScrolls--
                     }

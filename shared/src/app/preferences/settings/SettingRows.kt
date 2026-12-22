@@ -172,7 +172,7 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
                         }
                     }
                 }
-                ListRow(onClick = { flip(!on) }, onLongClick = ::toggleExplain, enabled = enabled, selected = highlighted) {
+                ListRow(onClick = { flip(!on) }, onLongClick = ::toggleExplain, enabled = enabled, selected = highlighted.takeIf { it }) {
                     icon?.invoke()
                     RowLabel(title)
                     RowGap()
@@ -191,7 +191,7 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
                 val values = entries.values.toList()
                 val index = values.indexOf(value)
                 if (entries.size < 5 && index >= 0) {
-                    ListRow(onLongClick = ::toggleExplain, enabled = enabled, selected = highlighted) {
+                    ListRow(onLongClick = ::toggleExplain, enabled = enabled, selected = highlighted.takeIf { it }) {
                         icon?.invoke()
                         RowLabel(title)
                         RowGap()
@@ -253,7 +253,7 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
                     else editorOpen.value = true
                 }
                 if (inline != null) LaunchedEffect(inline) { if (inline.takePending(pref.key)) edit() }
-                ListRow(onClick = edit, onLongClick = ::toggleExplain, enabled = enabled, selected = highlighted) {
+                ListRow(onClick = edit, onLongClick = ::toggleExplain, enabled = enabled, selected = highlighted.takeIf { it }) {
                     icon?.invoke()
                     RowLabel(title)
                     RowGap()
@@ -307,7 +307,7 @@ fun SettingEntry.Render(highlighted: Boolean = false) {
                 )
             }
 
-            else -> ListRow(enabled = enabled, selected = highlighted) {
+            else -> ListRow(enabled = enabled, selected = highlighted.takeIf { it }) {
                 icon?.invoke()
                 RowLabel(title)
                 RowGap()
@@ -347,7 +347,7 @@ private fun OpenRow(
     icon: (@Composable () -> Unit)?,
     onOpen: () -> Unit,
 ) {
-    ListRow(onClick = onOpen, enabled = enabled, selected = highlighted) {
+    ListRow(onClick = onOpen, enabled = enabled, selected = highlighted.takeIf { it }) {
         icon?.invoke()
         RowLabel(title)
         RowGap()
@@ -368,7 +368,7 @@ private fun ActionRow(
 ) {
     val p = palette
     // A destructive row says so in its label colour only. The start edge belongs to the selected row.
-    ListRow(onClick = onClick, enabled = enabled, selected = highlighted) {
+    ListRow(onClick = onClick, enabled = enabled, selected = highlighted.takeIf { it }) {
         icon?.invoke()
         RowLabel(title, color = if (destructive) p.bad else p.ink)
         RowGap()
@@ -409,7 +409,7 @@ private fun ScrubRow(
         if (zeroMeansOff && v == 0) offLabel else "${formatValue(v)} $unit".trim()
     var lastLive by remember { mutableStateOf(TimeSource.Monotonic.markNow()) }
 
-    ListRow(onLongClick = onLongPress, enabled = enabled, selected = highlighted, minHeight = LocalListMetrics.current.rowTall) {
+    ListRow(onLongClick = onLongPress, enabled = enabled, selected = highlighted.takeIf { it }, minHeight = LocalListMetrics.current.rowTall) {
         Column(Modifier.fillMaxWidth().padding(vertical = LocalListMetrics.current.pad)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                 icon?.invoke()

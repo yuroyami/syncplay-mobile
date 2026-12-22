@@ -136,7 +136,9 @@ fun RoomGestureInterceptor(modifier: Modifier, hiddenHudFocus: FocusRequester, s
     var heldWakeKey by remember { mutableStateOf<Key?>(null) }
     LaunchedEffect(isHUDVisible) { heldWakeKey = null }
 
-    var readout by remember(media?.location) { mutableStateOf<GestureReadout?>(null) }
+    // Not remembered per file: the swipe handler lives longer than a file, and would write to the old state.
+    var readout by remember { mutableStateOf<GestureReadout?>(null) }
+    LaunchedEffect(media?.location) { readout = null }
 
     // The double-tap chain: the first tap saves the origin, and the chain seeks once when it ends.
     var chainSteps by remember(media?.location) { mutableIntStateOf(0) }
@@ -158,6 +160,8 @@ fun RoomGestureInterceptor(modifier: Modifier, hiddenHudFocus: FocusRequester, s
     var initialBrightness by remember { mutableFloatStateOf(0f) }
     var initialVolume by remember { mutableIntStateOf(0) }
     var dragDistance by remember { mutableFloatStateOf(0f) }
+    // The side where the swipe started. A swipe that drifts over the middle keeps its side.
+    var dragSetsVolume by remember { mutableStateOf(false) }
     // Where the finger first touched. The drag detector reports a later point (#137).
     var touchDown by remember { mutableStateOf(Offset.Zero) }
     var lastAppliedBrightness by remember { mutableFloatStateOf(0f) }
@@ -227,8 +231,8 @@ fun RoomGestureInterceptor(modifier: Modifier, hiddenHudFocus: FocusRequester, s
                                 Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown -> {
                                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                                     when (event.key) {
-                                        Key.DirectionLeft -> viewmodel.dispatcher.seekBckwd()
-                                        Key.DirectionRight -> viewmodel.dispatcher.seekFrwrd()
+                                        Key.DirectionLeft -> viewmodel.dispatcher.stepBckwd()
+                                        Key.DirectionRight -> viewmodel.dispatcher.stepFrwrd()
                                         else -> Unit
                                     }
                                     viewmodel.uiState.showHud()
@@ -338,9 +342,10 @@ fun RoomGestureInterceptor(modifier: Modifier, hiddenHudFocus: FocusRequester, s
                                     lastAppliedBrightness = initialBrightness
                                     lastAppliedVolume = initialVolume
                                     dragDistance = 0f
+                                    dragSetsVolume = !brightnessSide
                                     if (!washSeen) {
                                         washSeen = true
-                                        washKind = if (startOffset.x >= size.width * 0.5f) GestureValueKind.VOLUME else GestureValueKind.BRIGHTNESS
+                                        washKind = if (dragSetsVolume) GestureValueKind.VOLUME else GestureValueKind.BRIGHTNESS
                                         wash = washKind
                                     }
                                 },
@@ -355,11 +360,11 @@ fun RoomGestureInterceptor(modifier: Modifier, hiddenHudFocus: FocusRequester, s
                                     readout = null
                                     wash = null
                                 },
-                                onVerticalDrag = { pointer, delta ->
+                                onVerticalDrag = { _, delta ->
                                     if (initialBrightness < 0f) return@detectVerticalDragGestures
                                     dragDistance += delta
                                     val height = size.height / 2f
-                                    if (pointer.position.x >= size.width * 0.5f) {
+                                    if (dragSetsVolume) {
                                         /* A swipe over half the screen height moves the volume by
                                          * 100. When the engine has a gain range, a longer swipe
                                          * goes on into the gain range at the same rate. */

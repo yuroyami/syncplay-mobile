@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -25,13 +25,8 @@ import app.theme.palette
 @Composable
 fun ProgressBar(progress: Float?, modifier: Modifier = Modifier) {
     val p = palette
-    val transition = rememberInfiniteTransition(label = "progress")
-    val sweep by transition.animateFloat(
-        initialValue = -0.3f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
-        label = "sweep",
-    )
+    // Only a sweep that is drawn may run, because a running animation asks for every frame.
+    val sweep = if (progress == null) sweepPosition() else null
     Canvas(
         modifier
             .fillMaxWidth()
@@ -41,10 +36,18 @@ fun ProgressBar(progress: Float?, modifier: Modifier = Modifier) {
         drawRect(p.trackOff)
         if (progress != null) {
             drawRect(p.accent, Offset.Zero, Size(size.width * progress.coerceIn(0f, 1f), size.height))
-        } else {
+        } else if (sweep != null) {
             val w = size.width * 0.3f
-            val x = size.width * sweep
+            val x = size.width * sweep.value
             drawRect(p.accent, Offset(x, 0f), Size(w, size.height))
         }
     }
 }
+
+@Composable
+private fun sweepPosition(): State<Float> = rememberInfiniteTransition(label = "progress").animateFloat(
+    initialValue = -0.3f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
+    label = "sweep",
+)

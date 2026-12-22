@@ -85,4 +85,21 @@ class GestureGuardTest {
     fun aSlowSwipeFromTheBottomEdgeIsIgnored() = inLandscapeRoom {
         assertFalse(swipe(fromY = 776f, toY = 400f, firstStep = 12f), "A slow push from the bottom edge belongs to the system")
     }
+
+    /** A swipe keeps the side where it started, also after it crosses the middle (#311). */
+    @Test
+    fun aVolumeSwipeThatDriftsOverTheMiddleStaysAVolumeSwipe() = inLandscapeRoom {
+        ui.visibleHUD.value = false
+        driver.frames(20)
+        fun send(type: PointerEventType, at: Offset) {
+            DesignHarness.onUiThread { driver.scene.sendPointerEvent(type, at, type = PointerType.Touch) }
+            driver.frames(1)
+        }
+        send(PointerEventType.Press, Offset(900f, 300f))
+        for (step in 1..20) send(PointerEventType.Move, Offset(900f - step * 20f, 300f + step * 12f))
+        driver.frames(10)
+        val texts = allNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+        send(PointerEventType.Release, Offset(500f, 540f))
+        assertTrue(texts.any { it.startsWith(EnAppStrings.roomVolume + " ") && it.endsWith("%") }, "The readout still shows the volume")
+    }
 }

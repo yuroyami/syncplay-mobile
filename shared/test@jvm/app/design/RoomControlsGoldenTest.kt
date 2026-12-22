@@ -49,7 +49,7 @@ class RoomControlsGoldenTest {
     @Test fun seekAndManagedTabsFitWithoutTrimmingTheirLabels() {
         for (width in listOf(240, 280, 340)) for (scale in listOf(1f, 1.3f)) {
             DesignHarness.render("seek-controls", width, heightDp = 240, fontScale = scale, overVideo = true) {
-                SeekControls("00:12:34", {}, true, {}, "Skip 01:30", {}, false, {})
+                SeekControls("1234", {}, true, {}, "Skip 01:30", {}, false, {})
             }.assertAllTextFits()
         }
         for (language in listOf("en", "fr", "de", "ar")) {

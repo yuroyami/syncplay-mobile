@@ -43,7 +43,8 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    selected: Boolean = false,
+    /** Null for a row that can never be selected, so a screen reader says nothing about it. */
+    selected: Boolean? = null,
     minHeight: Dp = LocalListMetrics.current.row,
     horizontalPadding: Dp = LocalListMetrics.current.gutter,
     content: @Composable RowScope.() -> Unit,

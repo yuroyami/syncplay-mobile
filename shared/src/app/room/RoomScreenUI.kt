@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.LocalGlobalViewmodel
 import app.LocalRoomUiState
+import app.home.InviteLink
+import app.home.PendingJoin
 import app.i18n.strings
 import app.preferences.Preferences.VIDEO_BACKGROUND_COLOR
 import app.preferences.Preferences.HUD_AUTO_HIDE_SECONDS
@@ -163,6 +165,7 @@ import app.protocol.network.CertificatePins
 import app.preferences.Preferences
 import app.preferences.value
 import app.uicomponents.PopupMediaDirs.MediaDirsPopup
+import app.uicomponents.softKeyboardVisible
 import app.utils.ioDispatcher
 import app.utils.mediaFileKitType
 import androidx.compose.runtime.setValue
@@ -208,6 +211,27 @@ private fun RoomAsks(viewmodel: RoomViewmodel) {
     MissingFileAsk(viewmodel)
     ResumeAsk(viewmodel)
     PlaylistRestoreAsk(viewmodel)
+    JoinElsewhereAsk(viewmodel)
+}
+
+/**
+ * Asks whether to leave for the room of an invite link that was opened in this room. A no forgets
+ * the link. After a yes, the home screen joins it.
+ */
+@Composable
+private fun JoinElsewhereAsk(viewmodel: RoomViewmodel) {
+    val waiting by PendingJoin.waiting.collectAsState()
+    val invite = waiting ?: return
+    val room = remember(invite) { InviteLink.splitOperatorRoom(invite.room).first }
+    val open = remember(invite) { mutableStateOf(true) }
+    AskModal(
+        open = open,
+        title = strings.roomInviteTitle,
+        text = strings.roomInviteQuestion(room),
+        destructive = true,
+        onYes = { viewmodel.viewModelScope.launch(Dispatchers.Main) { viewmodel.goHome() } },
+        onNo = { PendingJoin.take() },
+    )
 }
 
 /**
@@ -720,7 +744,8 @@ private fun RoomHud(
      * derived read would freeze at its first value, and the HUD would auto-hide over an open
      * keyboard. */
     val hudHidden by remember { derivedStateOf { hudAlpha.value == 0f } }
-    val isKeyboardOpen by rememberUpdatedState(WindowInsets.ime.getBottom(density) > 0)
+    // A keyboard that floats reports no height, and only Android can tell that it is there.
+    val isKeyboardOpen by rememberUpdatedState(WindowInsets.ime.getBottom(density) > 0 || softKeyboardVisible())
     HudAutoHide(viewmodel, isHUDVisible, isKeyboardOpen, hasVideo, portrait)
 
     // Where the faded layer sits in the window. Read only by its press handler, never in composition.

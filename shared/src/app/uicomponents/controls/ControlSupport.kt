@@ -83,7 +83,7 @@ fun Modifier.pressFeedback(interactionSource: InteractionSource, enabled: Boolea
 fun Modifier.controlStates(
     interactionSource: InteractionSource,
     shape: Shape,
-    selected: Boolean = false,
+    selected: Boolean? = null,
     enabled: Boolean = true,
     focusRing: Color = palette.ink,
     filled: Boolean = false,
@@ -94,11 +94,12 @@ fun Modifier.controlStates(
     val focusAlpha by animateFloatAsState(if (focused && enabled) 1f else 0f, Motion.quick(), label = "focus")
     val hoverAlpha by animateFloatAsState(if (hovered && enabled) 1f else 0f, Motion.quick(), label = "hover")
     // The selected state is spoken as well as drawn, so a screen reader can tell which playlist
-    // item is playing, which track is chosen or which theme is on. Every control that draws a
-    // selected state comes through here, so this one line covers all of them.
+    // item is playing, which track is chosen or which theme is on. A control that cannot be
+    // selected passes null, or a screen reader calls each button "not selected" (#291).
     // The outlines and the stroke are made once for each size, not on every draw. The animated
     // alphas are read only while drawing, so a fade redraws and nothing more.
-    return semantics { this.selected = selected }.drawWithCache {
+    val isSelected = selected == true
+    return then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val edge = 2.dp.toPx()
         val edgeX = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - edge
@@ -106,11 +107,11 @@ fun Modifier.controlStates(
         val stroke = Stroke(2.dp.toPx())
         val inner = shape.createOutline(Size(size.width - 2 * inset, size.height - 2 * inset), layoutDirection, this)
         onDrawWithContent {
-            if (selected) drawOutline(outline, p.accent.copy(alpha = 0.08f))
+            if (isSelected) drawOutline(outline, p.accent.copy(alpha = 0.08f))
             if (hoverAlpha > 0f) drawOutline(outline, p.ink.copy(alpha = 0.06f * hoverAlpha))
             if (focusAlpha > 0f) drawOutline(outline, p.accent.copy(alpha = 0.12f * focusAlpha))
             drawContent()
-            if (selected) drawRect(p.accent, Offset(edgeX, 0f), Size(edge, size.height))
+            if (isSelected) drawRect(p.accent, Offset(edgeX, 0f), Size(edge, size.height))
             if (focusAlpha > 0f) {
                 translate(inset, inset) { drawOutline(outline = inner, color = focusRing, alpha = focusAlpha, style = stroke) }
             }

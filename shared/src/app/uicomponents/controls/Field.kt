@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
@@ -87,6 +88,7 @@ fun Field(
     textStyle: TextStyle = Type.label,
     name: String? = null,
     well: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val p = palette
     val television = LocalIsTelevision.current
@@ -169,6 +171,7 @@ fun Field(
         readOnly = !writable,
         textStyle = textStyle.copy(color = if (enabled) p.ink else p.disabled),
         singleLine = singleLine,
+        visualTransformation = visualTransformation,
         cursorBrush = SolidColor(p.accent),
         interactionSource = source,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),

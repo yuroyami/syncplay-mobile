@@ -253,7 +253,9 @@ fun MessageRow(
     var timeShown by remember(message.id) { mutableStateOf(false) }
     val body = chatBody(style)
     val name = Type.value.copy(fontSize = (style.fontSize - 1).coerceAtLeast(5).sp)
-    val spoken = listOfNotNull(message.sender, message.timestamp, message.content).joinToString(", ")
+    // An image line holds a web address, which nobody wants to hear.
+    val said = if (message.isImageUrl) strings.roomGifUntitled else message.content
+    val spoken = listOfNotNull(message.sender, message.timestamp, said).joinToString(", ")
     val showsImage = message.isImageUrl && (message.isFromTrustedImageHost || message.content in viewmodel.uiState.revealedImages)
     val sender = message.sender
     // A line that draws its own name shows the time beside the name, not above the line.

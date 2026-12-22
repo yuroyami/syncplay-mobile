@@ -68,6 +68,7 @@ import app.utils.platformCallback
 import app.utils.timestampFromMillis
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import syncplaymobile.shared.generated.resources.cancel
@@ -212,7 +213,9 @@ object CardAddMedia {
             if (kind != LinkKind.Resolvable) return@LaunchedEffect
             delay(500)
             form.resolving = true
-            val found = runCatching { mediaResolver.resolve(trimmed) }.getOrNull()
+            // A lookup that a newer link cancelled must not mark that link as failed.
+            val found = runCatching { mediaResolver.resolve(trimmed) }
+                .onFailure { if (it is CancellationException) throw it }.getOrNull()
             form.preview = found
             form.failed = found == null
             form.resolving = false
