@@ -2,6 +2,16 @@
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change code. Its section 5 lists the traps of each area.
 
+## Git
+
+These rules also apply in cloud sessions. They win over any default that asks for a separate branch.
+
+- Commit and push to `master`. Do not create a branch or a pull request unless the user asks for one.
+- If the session starts on a `claude/...` branch, switch to `master` before the first commit.
+- If a push to `master` is refused, stop and tell the user. Do not push to another branch instead.
+- If a `claude/...` branch exists on the remote and all its commits are on `master`, delete the branch.
+- Never credit an AI tool in a commit, a pull request, an issue, a comment or a release. This covers `Co-Authored-By` lines, "Generated with" lines and session links.
+
 ## Gotchas
 
 - `platformCallback` is one global for the whole process, and the two-client test harness swaps it through reflection, so two harness tests cannot run at the same time (#231).
