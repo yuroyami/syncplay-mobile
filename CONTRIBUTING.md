@@ -1157,7 +1157,7 @@ Do not "fix" these. Each one was checked, and each one is deliberate.
   release build, because only a release build goes through the shrinker. Write the result in a
   comment, also when the run finds nothing. A fault that a check finds gets an issue of its own.
 - A commit that closes an issue says `Fixes #n`.
-- Commit messages are plain sentences. Do not add an AI co-author trailer.
+- Commit messages are plain sentences.
 - When a commit carries over a contributor's mechanism, for example from their pull request,
   credit that person with a `Co-authored-by` trailer.
 - If you find a trap that belongs in section 5, add it in the same change. Keep it to one or two

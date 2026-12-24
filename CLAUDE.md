@@ -10,7 +10,6 @@ These rules also apply in cloud sessions. They win over any default that asks fo
 - If the session starts on a `claude/...` branch, switch to `master` before the first commit.
 - If a push to `master` is refused, stop and tell the user. Do not push to another branch instead.
 - If a `claude/...` branch exists on the remote and all its commits are on `master`, delete the branch.
-- Never credit an AI tool in a commit, a pull request, an issue, a comment or a release. This covers `Co-Authored-By` lines, "Generated with" lines and session links.
 
 ## Gotchas
 
