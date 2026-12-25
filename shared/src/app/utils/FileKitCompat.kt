@@ -48,6 +48,13 @@ expect suspend fun platformFileFromBookmark(bytes: ByteArray): PlatformFile
 /** Whether the file still exists. Throws on the web. */
 expect suspend fun PlatformFile.stillExists(): Boolean
 
+/**
+ * [path] with every symbolic link on the way resolved, so two names of one folder give the same
+ * text. A part that does not exist stays as it is, and so does a `content://` URI. Throws on the
+ * web.
+ */
+expect fun realPathOf(path: String): String
+
 /** Opens the platform's save dialog. */
 interface FileSaver {
     /** Opens the dialog with a suggested name and extension. The result goes to `onResult`. */

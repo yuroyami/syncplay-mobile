@@ -4,8 +4,10 @@ import app.design.DesignHarness
 import app.preferences.Preferences
 import app.preferences.set
 import app.room.sharedplaylist.MediaAccessRegistry.FolderState
+import app.utils.realPathOf
 import io.github.vinceglb.filekit.PlatformFile
 import java.io.File
+import java.nio.file.Files
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -41,6 +43,10 @@ class MediaAccessRegistryTest {
         val dir = File(root, name)
         for (file in files) File(dir, file).apply { parentFile.mkdirs() }.writeText("x")
         return dir
+    }
+
+    private fun File.createSymbolicLinkTo(target: File) {
+        Files.createSymbolicLink(toPath(), target.toPath())
     }
 
     @Test
@@ -79,6 +85,43 @@ class MediaAccessRegistryTest {
     }
 
     @Test
+    fun removingALinkedFolderDropsTheFilesPickedByTheirRealPath() = runBlocking<Unit> {
+        val movies = folder("Movies", "Movie.mkv")
+        val near = folder("Movies 2", "Kept.mkv")
+        val link = File(root, "Link").apply { createSymbolicLinkTo(movies) }
+        MediaAccessRegistry.rememberDirectory(PlatformFile(link.path))
+        MediaAccessRegistry.rememberFiles(listOf(PlatformFile(File(movies, "Movie.mkv").path), PlatformFile(File(near, "Kept.mkv").path)))
+
+        MediaAccessRegistry.forgetDirectory(link.path)
+        assertNull(MediaAccessRegistry.resolvePlayableFile("Movie.mkv"))
+        assertNotNull(MediaAccessRegistry.resolvePlayableFile("Kept.mkv"))
+    }
+
+    @Test
+    fun removingAFolderBelowALinkDropsTheFilesInIt() = runBlocking<Unit> {
+        folder("Real/Movies", "Sub/Movie.mkv")
+        val link = File(root, "Link").apply { createSymbolicLinkTo(File(root, "Real")) }
+        val movies = File(link, "Movies")
+        MediaAccessRegistry.rememberDirectory(PlatformFile(movies.path))
+        assertEquals(emptySet(), MediaAccessRegistry.missingFiles(listOf("Movie.mkv")))
+
+        MediaAccessRegistry.forgetDirectory(movies.path)
+        assertNull(MediaAccessRegistry.resolvePlayableFile("Movie.mkv"))
+    }
+
+    /** On macOS the saved access follows the folder to its new name, and the list keeps the old name. */
+    @Test
+    fun removingARenamedFolderDropsTheFilesInIt() = runBlocking<Unit> {
+        val movies = folder("Movies", "Movie.mkv")
+        MediaAccessRegistry.rememberDirectory(PlatformFile(movies.path))
+        assertTrue(movies.renameTo(File(root, "Films")))
+        MediaAccessRegistry.missingFiles(listOf("Movie.mkv"))
+
+        MediaAccessRegistry.forgetDirectory(movies.path)
+        assertNull(MediaAccessRegistry.resolvePlayableFile("Movie.mkv"))
+    }
+
+    @Test
     fun theMarksReuseARecentSearchAndASelectionSearchesAgain() = runBlocking<Unit> {
         val shows = folder("Shows", "One.mkv")
         MediaAccessRegistry.rememberDirectory(PlatformFile(shows.path))
@@ -88,6 +131,16 @@ class MediaAccessRegistryTest {
         assertEquals(setOf("Two.mkv"), MediaAccessRegistry.missingFiles(listOf("Two.mkv")), "the last search is still fresh")
         assertNotNull(MediaAccessRegistry.resolvePlayableFile("Two.mkv"), "a selected entry looks again")
         assertEquals(emptySet(), MediaAccessRegistry.missingFiles(listOf("Two.mkv")))
+    }
+
+    @Test
+    fun aRealPathKeepsWhatIsMissingAndLeavesATreeUriAlone() {
+        val movies = folder("Movies")
+        movies.mkdirs()
+        val link = File(root, "Link").apply { createSymbolicLinkTo(movies) }
+        assertEquals(File(movies.canonicalFile, "Gone/A.mkv").path, realPathOf(File(link, "Gone/A.mkv").path))
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3AMovies"
+        assertEquals(tree, realPathOf(tree))
     }
 
     @Test

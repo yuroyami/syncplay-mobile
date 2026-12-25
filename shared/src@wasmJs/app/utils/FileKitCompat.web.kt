@@ -31,6 +31,8 @@ actual suspend fun platformFileFromBookmark(bytes: ByteArray): PlatformFile =
 actual suspend fun PlatformFile.stillExists(): Boolean =
     noFilesystem("Checking whether a file is still there")
 
+actual fun realPathOf(path: String): String = noFilesystem("Resolving a path")
+
 /**
  * Always answers null.
  *

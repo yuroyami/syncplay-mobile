@@ -831,6 +831,9 @@ Media, playlist and settings:
   reads the flag and then clears it.
 - Remove a media folder from the preference and from `MediaAccessRegistry` in the same step, or its
   saved access grant leaks.
+- Never compare a saved media folder and a file by the text of their paths alone. The two can name
+  one folder in different ways, through a link (`/var` is `/private/var` on macOS) or after a
+  rename that the bookmark follows. `MediaAccessRegistry.forgetDirectory` compares every name.
 - `MultiChoice.entries` stays a composable lambda, because a cached map stops a language change from
   reaching the labels.
 - In the navigation setup (`AdamScreen.kt`), apply the saveable state decorator before the

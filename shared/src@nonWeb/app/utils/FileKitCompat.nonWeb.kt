@@ -14,6 +14,8 @@ import io.github.vinceglb.filekit.write
 import io.github.vinceglb.filekit.writeString
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
 
 /* Each function calls FileKit directly. The wrappers exist only for the web build, which has no
@@ -41,6 +43,18 @@ actual suspend fun platformFileFromBookmark(bytes: ByteArray): PlatformFile =
     PlatformFile.fromBookmarkData(bytes)
 
 actual suspend fun PlatformFile.stillExists(): Boolean = exists()
+
+actual fun realPathOf(path: String): String {
+    if ("://" in path) return path
+    var existing = Path(path)
+    val missing = ArrayDeque<String>()
+    while (true) {
+        val real = runCatching { SystemFileSystem.resolve(existing) }.getOrNull()
+        if (real != null) return if (missing.isEmpty()) real.toString() else Path(real, *missing.toTypedArray()).toString()
+        missing.addFirst(existing.name)
+        existing = existing.parent ?: return path
+    }
+}
 
 @Composable
 actual fun rememberFileSaver(onResult: (PlatformFile?) -> Unit): FileSaver {

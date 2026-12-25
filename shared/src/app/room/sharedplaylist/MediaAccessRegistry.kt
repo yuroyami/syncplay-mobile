@@ -8,6 +8,7 @@ import app.preferences.datastore
 import app.utils.durableBookmark
 import app.utils.platformFileAt
 import app.utils.platformFileFromBookmark
+import app.utils.realPathOf
 import app.utils.stillExists
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -259,18 +260,24 @@ object MediaAccessRegistry {
      */
     @OptIn(ExperimentalEncodingApi::class)
     suspend fun forgetDirectory(dirId: String) {
+        // One folder can have several paths: through a link (/var is /private/var on macOS), or a
+        // new name that its bookmark follows. The walk names the files after the opened folder.
+        val folders = listOfNotNull(dirId, resolveDirectory(dirId)?.path).flatMapTo(LinkedHashSet()) { pathsOf(it) }
         datastore.edit { prefs ->
             val listed = Preferences.MEDIA_DIRECTORIES.prefKey()
             prefs[listed] = prefs[listed].orEmpty() - dirId
             prefs[DIR_BOOKMARKS] = json.encodeToString(mapSerializer, decode(prefs[DIR_BOOKMARKS]) - dirId)
             val kept = decode(prefs[FILE_BOOKMARKS]).filterValues { b64 ->
                 val path = runCatching { platformFileFromBookmark(Base64.decode(b64)).path }.getOrNull()
-                path == null || !isInside(path, dirId)
+                path == null || pathsOf(path).none { name -> folders.any { isInside(name, it) } }
             }
             prefs[FILE_BOOKMARKS] = json.encodeToString(mapSerializer, kept)
         }
         searchLock.withLock { finished = null }
     }
+
+    /** [path] itself, and the path without links when that one differs. */
+    private fun pathsOf(path: String): Set<String> = setOf(path, runCatching { realPathOf(path) }.getOrDefault(path))
 
     /** A file in a SAF tree has a URI that starts with the URI of the tree, so one rule fits both. */
     internal fun isInside(path: String, dirId: String): Boolean {
