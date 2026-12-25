@@ -53,6 +53,8 @@ newpipeExtractor = "v0.27.1"
 kiteplayer = "0.4.0"
 # The voice lab.
 kiteaudio = "0.4.0"
+# WebRTC for the JVM. Only the echo test (tools/echo-test) uses it today.
+webrtcJava = "1.0.2"
 # Decodes and plays the GIFs and stickers through Coil (AnimatedImage).
 imagekodec = "0.5.0"
 aboutlibraries = "15.3.0"
@@ -147,6 +149,7 @@ kiteplayer-network = { module = "io.github.yuroyami:kiteplayer-network", version
 kiteaudio-codec = { module = "io.github.yuroyami:kiteaudio-codec", version.ref = "kiteaudio" }
 kiteaudio-output = { module = "io.github.yuroyami:kiteaudio-output", version.ref = "kiteaudio" }
 kiteaudio-input = { module = "io.github.yuroyami:kiteaudio-input", version.ref = "kiteaudio" }
+webrtc-java = { module = "dev.onvoid.webrtc:webrtc-java", version.ref = "webrtcJava" }
 libmpvkt = { module = "io.github.yuroyami:libmpvkt", version.ref = "libmpvkt" }
 libmpvkt-view = { module = "io.github.yuroyami:libmpvkt-view", version.ref = "libmpvkt" }
 newpipe-extractor = { module = "com.github.TeamNewPipe:NewPipeExtractor", version.ref = "newpipeExtractor" }

@@ -1,0 +1,29 @@
+# The echo test for an Android phone. It has its own application id, so it installs next to Synkplay.
+# See ../README.md.
+product: android/app
+
+apply:
+  - ../../../common.module-template.yaml
+
+dependencies:
+  - ../echo-test
+  - $libs.jetpack.activity.compose
+  - $libs.jetpack.core
+  - $libs.kotlin.coroutines.android
+
+settings:
+  kotlin:
+    optIns: [ io.github.yuroyami.kiteaudio.core.ExperimentalKiteAudioApi ]
+  compose:
+    enabled: true
+    version: 1.13.0
+  android:
+    namespace: app.echotest
+    applicationId: com.yuroyami.syncplay.echotest
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+    minSdk: 26
+    targetSdk: 37
+    versionName: "1.0"
+    versionCode: 1

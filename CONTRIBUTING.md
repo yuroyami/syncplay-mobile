@@ -229,6 +229,7 @@ it.
 | `iosApp` | An Xcode project with Swift bridges |
 | `build-plugins/*` | Local build plugins: the generated constants and the version sync (`app-config`), the KSP run (`common-ksp`), VLCKit (`vlckit`), the gates (`quality-gates`), the Android release checks (`android-release`) and the desktop installers (`desktop-package`) |
 | `tools/android-lint` | A small program that runs Android Lint on the app |
+| `tools/echo-test/*` | A small app that measures how well a device removes the movie sound from its microphone ([README](tools/echo-test/README.md)). No Synkplay app links it |
 
 Put new build logic in a local build plugin, as a task, a check or a command.
 

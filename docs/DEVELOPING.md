@@ -22,6 +22,7 @@ Two words appear everywhere in this repository:
 | [`androidApp/`](../androidApp), [`iosApp/`](../iosApp), [`desktopApp/`](../desktopApp), [`webApp/`](../webApp) | The platform app shells. |
 | [`build-plugins/`](../build-plugins) | Local build plugins: the generated constants and the release identity, the KSP run, VLCKit, the quality gates, the Android release checks and the desktop installers. |
 | [`tools/android-lint/`](../tools/android-lint) | A small program that runs Android Lint on the Android app. |
+| [`tools/echo-test/`](../tools/echo-test) | A small app that measures how well a device removes the movie sound from its microphone. |
 | [`scripts/android_release.py`](../scripts/android_release.py) | Builds and checks the Android release files. |
 
 The protocol code is a Kotlin port of the official Syncplay client. `RoomViewmodel` holds one

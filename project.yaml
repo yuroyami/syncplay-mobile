@@ -11,6 +11,10 @@ modules:
   - resolver
   - shared
   - tools/android-lint
+  - tools/echo-test/echo-test
+  - tools/echo-test/echo-test-android
+  - tools/echo-test/echo-test-desktop
+  - tools/echo-test/echo-test-ios
   - webApp
 
 plugins:

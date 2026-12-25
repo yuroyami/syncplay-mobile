@@ -1,0 +1,25 @@
+# The echo test for the Mac. It adds the software canceller of WebRTC, which gets the movie sound as
+# its reference, and it can also run that canceller on the files that a phone saved. See ../README.md.
+product: jvm/app
+
+apply:
+  - ../../../common.module-template.yaml
+
+dependencies:
+  - ../echo-test
+  - $compose.desktop.currentOs
+  - $libs.kotlin.coroutines.swing
+  # WebRTC for the JVM: the Java classes, and the native library for a Mac with Apple silicon.
+  - $libs.webrtc.java
+  - dev.onvoid.webrtc:webrtc-java:1.0.2:macos-aarch64
+
+settings:
+  # The tests use the JUnit 4 API (org.junit.Assume).
+  junit: junit-4
+  kotlin:
+    optIns: [ io.github.yuroyami.kiteaudio.core.ExperimentalKiteAudioApi ]
+  jvm:
+    mainClass: app.echotest.MainKt
+  compose:
+    enabled: true
+    version: 1.13.0

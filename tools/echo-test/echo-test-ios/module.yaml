@@ -1,0 +1,18 @@
+# The echo test for an iPhone. It has its own bundle id, so it installs next to Synkplay. See ../README.md.
+product: ios/app
+
+apply:
+  - ../../../common.module-template.yaml
+
+dependencies:
+  - ../echo-test
+
+settings:
+  kotlin:
+    optIns:
+      - io.github.yuroyami.kiteaudio.core.ExperimentalKiteAudioApi
+      - kotlinx.cinterop.ExperimentalForeignApi
+      - kotlinx.cinterop.BetaInteropApi
+  compose:
+    enabled: true
+    version: 1.13.0

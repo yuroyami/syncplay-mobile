@@ -1,0 +1,6 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="EchoTest" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Xiaomi and some other phones recolor an app in dark mode. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+    </style>
+</resources>

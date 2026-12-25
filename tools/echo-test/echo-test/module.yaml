@@ -1,0 +1,34 @@
+# The shared part of the echo test: the test sound, the run, the measurements and the screen. It is a
+# test tool for the voice chat work, and no Synkplay app links it. See ../README.md.
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64, jvm ]
+
+apply:
+  - ../../../common.module-template.yaml
+
+dependencies:
+  - $compose.runtime: exported
+  - $compose.foundation: exported
+  - $compose.ui: exported
+  - $libs.compose.material3: exported
+  - $libs.kotlin.coroutines.core: exported
+  # The microphone and the speaker, on every platform
+  - $libs.kiteaudio.input: exported
+  - $libs.kiteaudio.output: exported
+
+test-dependencies:
+  - $libs.kotlin.coroutines.test
+
+settings:
+  kotlin:
+    optIns: [ io.github.yuroyami.kiteaudio.core.ExperimentalKiteAudioApi ]
+  android:
+    namespace: app.echotest.shared
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+    minSdk: 26
+  compose:
+    enabled: true
+    version: 1.13.0
