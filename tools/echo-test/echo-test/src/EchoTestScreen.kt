@@ -90,6 +90,7 @@ private fun ResultPage(stage: Stage.Done, onStart: () -> Unit) {
     val scope = rememberCoroutineScope()
     var playing by remember { mutableStateOf(false) }
     Text("Result", style = MaterialTheme.typography.headlineMedium)
+    stage.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     for (line in stage.lines) {
         val score = line.score
         HorizontalDivider()

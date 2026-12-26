@@ -29,7 +29,10 @@ interface TestDevice {
     /** The media volume in percent, or null when the platform does not say. */
     fun volumePercent(): Int?
 
-    /** Puts everything back that a [Method.prepare] changed. */
+    /** The state of the audio system now, for the report of a failure. Empty when the platform has nothing to say. */
+    fun audioState(): String = ""
+
+    /** Puts everything back that a [Method.prepare] changed. Runs once, after the last method. */
     fun restore() {}
 
     /** Saves a file of one test run, and returns the folder as the person can find it. */

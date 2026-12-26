@@ -19,7 +19,9 @@ sealed interface Stage {
     class Ready(val problem: String? = null) : Stage
     data object Working : Stage
     class Recording(val number: Int, val method: Method) : Stage
-    class Done(val lines: List<ResultLine>, val report: String, val folder: String) : Stage
+
+    /** [problem] says which round failed, when the run could not finish them all. */
+    class Done(val lines: List<ResultLine>, val report: String, val folder: String, val problem: String?) : Stage
 }
 
 /** Runs every method of [device] one after the other, with the same movie sound. */
@@ -39,22 +41,37 @@ class EchoTestRun(val device: TestDevice) {
                 return
             }
             val movie = withContext(Dispatchers.Default) { movieClip(TestPlan.movieSeconds) }
-            val takes = device.methods.mapIndexed { index, method ->
+            val takes = mutableListOf<Pair<Method, Take>>()
+            var problem: String? = null
+            for ((index, method) in device.methods.withIndex()) {
                 sample = 0
                 stage = Stage.Recording(index + 1, method)
-                method to recordTake(device, method, movie) { sample = it }
+                try {
+                    takes += method to recordTake(device, method, movie) { sample = it }
+                } catch (failed: TakeFailed) {
+                    val reason = "Round ${index + 1} (${method.title}): ${failed.message}"
+                    problem = listOfNotNull(problem, reason).joinToString("\n")
+                    // The file keeps the state of the audio system, because restore() changes it.
+                    val _ = runCatching {
+                        device.save(runName(), "failure.txt", "${device.label}\n$reason\n${device.audioState()}\n".encodeToByteArray())
+                    }
+                    if (takes.isEmpty()) break
+                }
             }
             stage = Stage.Working
-            stage = withContext(Dispatchers.Default) { finish(takes) }
+            // The other takes are compared with the first one, so a run needs at least that one.
+            stage = if (takes.isEmpty()) Stage.Ready(problem) else withContext(Dispatchers.Default) { finish(takes, problem) }
         } catch (cancelled: CancellationException) {
             stage = Stage.Ready()
             throw cancelled
         } catch (problem: Exception) {
             stage = Stage.Ready(problem.message ?: problem.toString())
+        } finally {
+            device.restore()
         }
     }
 
-    private fun finish(takes: List<Pair<Method, Take>>): Stage.Done {
+    private fun finish(takes: List<Pair<Method, Take>>, problem: String?): Stage.Done {
         val run = runName()
         val volume = device.volumePercent()
         val raw = takes.first().second
@@ -65,7 +82,7 @@ class EchoTestRun(val device: TestDevice) {
         val lines = resultLines(sounds)
         val report = reportOf("${device.label}, media volume ${volume?.let { "$it %" } ?: "unknown"}", lines)
         val folder = device.save(run, "report.txt", report.encodeToByteArray())
-        return Stage.Done(lines, report, folder)
+        return Stage.Done(lines, report, folder, problem)
     }
 
     companion object {

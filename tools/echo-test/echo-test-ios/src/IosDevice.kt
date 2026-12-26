@@ -17,8 +17,13 @@ import platform.AVFAudio.AVAudioSessionModeVoiceChat
 import platform.AVFAudio.AVAudioSessionPortBuiltInReceiver
 import platform.AVFAudio.AVAudioSessionPortBuiltInSpeaker
 import platform.AVFAudio.AVAudioSessionPortDescription
+import platform.AVFAudio.availableInputs
 import platform.AVFAudio.currentRoute
+import platform.AVFAudio.inputAvailable
+import platform.AVFAudio.inputNumberOfChannels
+import platform.AVFAudio.otherAudioPlaying
 import platform.AVFAudio.outputVolume
+import platform.AVFAudio.sampleRate
 import platform.AVFAudio.setActive
 import platform.Foundation.NSData
 import platform.Foundation.NSDocumentDirectory
@@ -56,6 +61,14 @@ class IosDevice : TestDevice {
     }
 
     override fun volumePercent(): Int = (session.outputVolume * 100).toInt()
+
+    override fun audioState(): String {
+        val inputs = session.currentRoute.inputs.filterIsInstance<AVAudioSessionPortDescription>().map { it.portType }
+        val available = session.availableInputs.orEmpty().filterIsInstance<AVAudioSessionPortDescription>().map { it.portType }
+        return "category ${session.category}, mode ${session.mode}, input route $inputs, available inputs $available, " +
+            "input available ${session.inputAvailable}, input channels ${session.inputNumberOfChannels}, " +
+            "rate ${session.sampleRate}, other audio ${session.otherAudioPlaying}"
+    }
 
     // Positional arguments, because named ones do not resolve between the overloads of setCategory.
     private fun record(mode: String?) {

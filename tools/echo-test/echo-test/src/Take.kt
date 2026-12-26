@@ -1,6 +1,7 @@
 package app.echotest
 
 import io.github.yuroyami.kiteaudio.core.AudioFormat
+import io.github.yuroyami.kiteaudio.input.AudioInput
 import io.github.yuroyami.kiteaudio.input.AudioInputEvent
 import io.github.yuroyami.kiteaudio.input.openAudioInput
 import io.github.yuroyami.kiteaudio.output.AudioOutputEvent
@@ -8,6 +9,7 @@ import io.github.yuroyami.kiteaudio.output.openAudioOutput
 import kotlinx.coroutines.delay
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 /** The sound of one method. */
@@ -26,26 +28,43 @@ class TakeFailed(message: String) : Exception(message)
 suspend fun recordTake(device: TestDevice, method: Method, movie: FloatArray, onSample: (Int) -> Unit): Take {
     val tape = Tape(movie)
     device.outputProblem()?.let { throw TakeFailed(it) }
+    method.prepare()
+    // The speaker runs first and plays silence, so nothing about the output changes during the take.
+    val output = openAudioOutput(AudioFormat(SAMPLE_RATE, 2), onEvent = tape::heard)
     try {
-        method.prepare()
-        // The speaker runs first and plays silence, so nothing about the output changes during the take.
-        val output = openAudioOutput(AudioFormat(SAMPLE_RATE, 2), onEvent = tape::heard)
+        output.start(tape::play)
+        val input = startMicrophone(method, tape)
         try {
-            output.start(tape::play)
-            val input = openAudioInput(BLOCK, method.source, tape::heard)
-            try {
-                input.start(tape::record)
-                tape.waitUntilFull(onSample)
-            } finally {
-                input.close()
-            }
+            tape.waitUntilFull(onSample)
         } finally {
-            output.close()
+            input.close()
         }
     } finally {
-        device.restore()
+        output.close()
     }
     return tape.take()
+}
+
+/**
+ * Starts the microphone. A phone can refuse it for a moment after its audio setup changed, so a start that
+ * fails or ends at once is repeated. After the last try the problem stays in [tape].
+ */
+private suspend fun startMicrophone(method: Method, tape: Tape): AudioInput {
+    var tries = 0
+    while (true) {
+        val input = openAudioInput(BLOCK, method.source, tape::heard)
+        try {
+            input.start(tape::record)
+            delay(MICROPHONE_WAIT)
+        } catch (problem: Throwable) {
+            input.close()
+            throw problem
+        }
+        if (input.isRunning || ++tries == MICROPHONE_TRIES) return input
+        input.close()
+        tape.forgetProblem()
+        method.prepare()
+    }
 }
 
 /** Plays [sound] (mono) once, so the person can hear a take. */
@@ -117,6 +136,10 @@ private class Tape(private val movie: FloatArray) {
         }
     }
 
+    fun forgetProblem() {
+        problem = null
+    }
+
     suspend fun waitUntilFull(onSample: (Int) -> Unit) {
         val started = TimeSource.Monotonic.markNow()
         while (recorded < mic.size) {
@@ -145,3 +168,6 @@ private class Tape(private val movie: FloatArray) {
 
 /** The samples of one microphone block: 10 ms. */
 private const val BLOCK = 480
+
+private const val MICROPHONE_TRIES = 10
+private val MICROPHONE_WAIT = 300.milliseconds
