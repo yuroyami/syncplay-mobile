@@ -166,7 +166,7 @@ violation first and confirm that the gate fails on it.
 |---|---|
 | `checkProtocolThrows` | A call to `error`, `check`, `checkNotNull`, `require` or `requireNotNull` in inbound protocol code or in the hosted server's `ClientConnection.kt` |
 | `checkStringResources` | A duplicate string or plural key in any language |
-| `checkLocaleParity` | A key that exists in a translation but not in English, or a `locales_config.xml` whose languages differ from the language folders. It only reports missing translations, unless you set `SYNKPLAY_STRICT_LOCALES=true` |
+| `checkLocaleParity` | A key that exists in a translation but not in English, or a `locales_config.xml` whose languages differ from `language_codes`, the list of languages that the app offers. It only reports missing translations, unless you set `SYNKPLAY_STRICT_LOCALES=true` |
 | `checkStringArguments` | A translation whose placeholders differ in order or number from English, or an English string that repeats a placeholder |
 | `checkPlaceholderComments` | An English string with a placeholder that has no comment directly above it naming each placeholder |
 | `checkDeadResources` | Nothing. It only warns about strings and drawables that nothing references |
@@ -909,8 +909,17 @@ string through them.
 - Lyricist copies each string into a Kotlin string literal, so a backslash in `strings.xml` is a
   Kotlin escape. Use a valid Kotlin escape such as `\n`, `\t`, `\uXXXX`, `\"` or `\\`. An escape
   that Kotlin does not know stops the build.
-- When you add or remove a language folder, add or remove the same language in
-  `androidApp/res/xml/locales_config.xml`. `checkLocaleParity` fails until the two match.
+- **The app offers only the languages in `language_codes`**, a list in
+  `values/strings_untranslatable.xml`. A language folder that is not on the list is unfinished:
+  translators can work on it, and no user sees it. `./kotlin do qualityGates` prints how much of
+  each language is translated.
+- To offer a language, add it to `language_codes`, to `language_names` at the same position, and to
+  `androidApp/res/xml/locales_config.xml`. `checkLocaleParity` fails until the lists match. Check
+  that `pluralForm` has the plural rule of the language.
+- Weblate (the translation site) reads the language folders from `master`. It sends new
+  translations as a pull request. No workflow runs on that pull request, so run
+  `./kotlin do qualityGates` on its branch. Then merge it with a merge commit. A squash gives
+  Weblate a conflict on its next update.
 - Do not add an SVG to the Compose resources. An SVG does not load on Android.
 - Resource fonts do not load in the render harness, so the golden tests judge layout and spacing,
   not letterforms.

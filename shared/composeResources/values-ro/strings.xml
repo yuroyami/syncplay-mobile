@@ -1,0 +1,19 @@
+<resources>
+    <string name="yes">Da</string>
+    <string name="no">Nu</string>
+    <string name="okay">Okay</string>
+    <string name="cancel">Anulare</string>
+    <string name="done">Terminat</string>
+    <string name="play">Redare</string>
+    <string name="delete">Șterge</string>
+    <string name="connect_username">Nume de utilizator</string>
+    <string name="connect_roomname">Numele camerei</string>
+    <string name="connect_button_join">Intrați în cameră</string>
+    <string name="connect_button_saveshortcut">Salvați configurația curentă ca scurtătură pentru pagina principală</string>
+    <string name="connect_username_empty_error">Numele de utilizator nu trebuie să fie gol</string>
+    <string name="connect_roomname_empty_error">Numele camerei nu trebuie să fie gol</string>
+    <string name="connect_address_empty_error">Adresa serverului nu trebuie să fie goală</string>
+    <string name="settings_title">Setări</string>
+    <string name="settings_value_on">Pornit</string>
+    <string name="settings_value_off">Oprit</string>
+</resources>

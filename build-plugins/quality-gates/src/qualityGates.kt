@@ -25,6 +25,7 @@ private class Layout(val root: Path) {
     val shared: Path = root.resolve("shared")
     val resources: Path = shared.resolve("composeResources")
     val english: Path = resources.resolve("values-en/strings.xml")
+    val untranslatable: Path = resources.resolve("values/strings_untranslatable.xml")
     val localeConfig: Path = root.resolve("androidApp/res/xml/locales_config.xml")
 
     /** `shared/src` and every `shared/src@<platform>` folder, sorted by name. */
@@ -130,6 +131,9 @@ private fun checkStringResources(layout: Layout) {
  * Locale parity. Missing translations are reported, not failed, because translations arrive through
  * Weblate on their own schedule. A key that exists only in a translation fails: the source key was
  * renamed or deleted. Set SYNKPLAY_STRICT_LOCALES=true to fail on missing keys as well.
+ *
+ * The app offers only the languages in `language_codes`. A language folder that is not on that list
+ * is unfinished: it stays in the repository for the translators, and no user sees it.
  */
 private fun checkLocaleParity(layout: Layout) {
     fun keysIn(dir: String): Set<String> {
@@ -139,6 +143,7 @@ private fun checkLocaleParity(layout: Layout) {
     val source = keysIn("values-en")
     check(source.isNotEmpty()) { "values-en/strings.xml has no keys; the source of truth is missing" }
 
+    val offered = StringResources.read(layout.untranslatable).single { it.name == "language_codes" }.items.toSortedSet()
     val orphans = mutableListOf<String>()
     println("Locale parity against values-en (${source.size} keys):")
     for (locale in layout.translations) {
@@ -146,23 +151,28 @@ private fun checkLocaleParity(layout: Layout) {
         val missing = source - keys
         val extra = keys - source
         val percent = (keys.count { it in source } * 100) / source.size
-        println("  $locale: $percent%, ${missing.size} missing, ${extra.size} not in the source")
+        val hidden = if (locale.removePrefix("values-") in offered) "" else ", not offered to users yet"
+        println("  $locale: $percent%, ${missing.size} missing, ${extra.size} not in the source$hidden")
         extra.sorted().forEach { orphans += "$locale: '$it' does not exist in values-en" }
     }
 
     // Android's per-app language setting offers only the languages that this file lists.
-    val shipped = (layout.translations + "values-en").map { it.removePrefix("values-") }.toSortedSet()
     val declared = StringResources.localeConfigNames(layout.localeConfig).toSortedSet()
-    check(declared == shipped) {
-        "${layout.where(layout.localeConfig)} lists ${declared.joinToString()}, but the app ships ${shipped.joinToString()}.\n" +
+    check(declared == offered) {
+        "${layout.where(layout.localeConfig)} lists ${declared.joinToString()}, but language_codes in " +
+            "${layout.where(layout.untranslatable)} lists ${offered.joinToString()}.\n" +
             "Android's per-app language setting offers only the listed languages."
+    }
+    val folders = (layout.translations + "values-en").map { it.removePrefix("values-") }.toSet()
+    check(folders.containsAll(offered)) {
+        "language_codes offers ${(offered - folders).joinToString()}, but shared/composeResources has no such language folder."
     }
     check(orphans.isEmpty()) {
         "These translated keys have no source key, so nothing can ever show them.\n" +
             "Either the source key was renamed or the translation is stale:\n" + orphans.joinToString("\n") { "  $it" }
     }
     if (System.getenv(STRICT_LOCALES_ENV).equals("true", ignoreCase = true)) {
-        val incomplete = layout.translations.filter { (source - keysIn(it)).isNotEmpty() }
+        val incomplete = layout.translations.filter { it.removePrefix("values-") in offered && (source - keysIn(it)).isNotEmpty() }
         check(incomplete.isEmpty()) { "$STRICT_LOCALES_ENV: incomplete locales: ${incomplete.joinToString()}" }
     }
 }

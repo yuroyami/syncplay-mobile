@@ -9,7 +9,7 @@ enum class PluralForm { Zero, One, Two, Few, Many, Other }
 
 /**
  * The plural form that [count] takes in [language]. The rules cover the eight languages that
- * the app ships and a few more. Any other language uses the English rule.
+ * the app offers and a few more. Any other language uses the English rule.
  *
  * These are the integer rules from CLDR. They are short because the app only counts whole
  * things: people in a room, clients on a server.
@@ -52,13 +52,13 @@ fun pluralForm(language: String, count: Int): PluralForm {
 /**
  * The language whose strings are on screen for [tag], found the way Lyricist finds them: the whole
  * tag, then the part before the region, then English. A device language that the app does not
- * ship shows English strings, so it must count with the English rule too.
+ * offer shows English strings, so it must count with the English rule too.
  */
 internal fun shownLanguage(tag: String): String {
     val base = tag.split('-', '_').first()
     return when {
-        tag in appStrings -> tag
-        base in appStrings -> base
+        tag in offeredStrings -> tag
+        base in offeredStrings -> base
         else -> Locales.En
     }
 }

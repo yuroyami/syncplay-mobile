@@ -38,6 +38,20 @@ class LocalizationTest {
     }
 
     @Test
+    fun `an unfinished language in the repository is not shown`() {
+        assertTrue(Locales.It in appStrings, "The test needs a language folder that is not in language_codes")
+        Localization.apply("it-IT")
+        assertEquals(EnAppStrings.cancel, Localization.strings.cancel)
+        assertEquals(Locales.En, shownLanguage("it-IT"))
+    }
+
+    @Test
+    fun `every offered language has its strings`() {
+        assertEquals(EnAppStrings.languageCodes.toSet(), offeredStrings.keys)
+        assertEquals(EnAppStrings.languageCodes.size, EnAppStrings.languageNames.size)
+    }
+
+    @Test
     fun `a blank preference follows the device`() {
         Localization.apply("")
         assertTrue(Localization.lyricist.languageTag.isNotBlank())

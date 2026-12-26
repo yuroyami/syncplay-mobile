@@ -133,6 +133,7 @@ Translations help the most, and you can add one on [Weblate](https://hosted.webl
 - [mukulhase](https://github.com/mukulhase), for Android TV support.
 - [mvanhorn](https://github.com/mvanhorn), for the Home keyboard fix.
 - [Zhaodaidai](https://github.com/Zhaodaidai), [DoncanC](https://github.com/DoncanC), [ivy-reps](https://github.com/ivy-reps) and everyone translating on Weblate.
+- Translators on Weblate so far: Arif Budiman (Indonesian), bleach4u and Ettore Atalan (German), coqre (Spanish), Cosimo (Italian), Daniel (Romanian), Danila Schelkov (Russian), MXFia19 (French), Ok 2.0 (Polish), Tomás Alves (Portuguese) and 大王叫我来巡山 (Chinese).
 
 </details>
 
