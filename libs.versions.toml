@@ -52,7 +52,7 @@ newpipeExtractor = "v0.27.1"
 # Resolved from Maven Central.
 kiteplayer = "0.4.0"
 # The voice lab.
-kiteaudio = "0.4.0"
+kiteaudio = "0.5.0"
 # WebRTC for the JVM. Only the echo test (tools/echo-test) uses it today.
 webrtcJava = "1.0.2"
 # Decodes and plays the GIFs and stickers through Coil (AnimatedImage).
