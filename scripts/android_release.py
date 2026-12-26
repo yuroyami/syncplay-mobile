@@ -5,13 +5,11 @@ The files are:
   synkplay-<version>-full-universal.apk   the full app with every video engine
   synkplay-<version>-full.aab             the same app for Google Play
   syncplay-<version>-exo-only.apk         the exoOnly app: ExoPlayer only, no native player library
-  syncplay-<version>-exo-only-<abi>.apk   the exoOnly app with the native libraries of one ABI only
   symbols/mapping.txt                     the R8 mapping of the full app
   symbols/native-debug-symbols.zip        the native debug symbols of the full app, for Google Play
 
 The exoOnly APK keeps "syncplay" in its name on purpose. IzzyOnDroid's updater fetches the release
-asset by that name. The per-ABI exoOnly APKs are the universal exoOnly APK without the libraries of
-the other ABIs, with the same versionCode. IzzyOnDroid takes one of them, so the file stays small.
+asset by that name. IzzyOnDroid takes at most 30 MB per APK.
 
 Every APK holds exactly the ABIs of abiFilters in androidApp/module.yaml. The SDK tools come from
 the build-tools version and the compileSdk platform pinned there.
@@ -465,12 +463,12 @@ def merged_libraries() -> dict[str, bytes]:
     return found
 
 
-def strip_libraries(source: Path, target: Path, abi: str | None = None) -> None:
+def strip_libraries(source: Path, target: Path) -> None:
     """Writes [target] from [source] without the exoOnly libraries and without the old signature.
 
     The other native libraries go in as their dependencies ship them. The Android Gradle plugin
     strips them only when its default NDK is installed, so a stripped copy would make the APK
-    depend on the NDK of the machine. With [abi], the libraries of every other ABI are left out.
+    depend on the NDK of the machine.
     """
     revision = revision_record()
     originals = merged_libraries()
@@ -482,8 +480,6 @@ def strip_libraries(source: Path, target: Path, abi: str | None = None) -> None:
             return revision, zipfile.ZIP_STORED
         if name.startswith("lib/") and name.endswith(".so"):
             if name.rsplit("/", 1)[-1] in EXO_ONLY_DROPPED:
-                return DROP
-            if abi is not None and name.split("/")[1] != abi:
                 return DROP
             if name not in originals:
                 sys.exit(f"android_release: the release build has no merged copy of {name}")
@@ -765,12 +761,6 @@ def build_exo_only(version: str, args) -> list[Path]:
         # The exoOnly APK keeps its few native libraries uncompressed. Compression would depend on
         # the zlib of the machine, and others rebuild this APK byte for byte.
         rewrite_apk(apk, out_apk, strip_libraries)
-        # One APK per ABI, from the same build. Each depends only on the bytes of the build output.
-        per_abi = []
-        for abi in release_abis():
-            abi_apk = OUTPUT / f"syncplay-{version}-exo-only-{abi}{suffix}.apk"
-            rewrite_apk(apk, abi_apk, lambda source, target, abi=abi: strip_libraries(source, target, abi))
-            per_abi.append((abi, abi_apk))
     finally:
         APP_MODULE.write_text(original, encoding="utf-8")
         R8_RULES.write_text(original_rules, encoding="utf-8")
@@ -780,14 +770,7 @@ def build_exo_only(version: str, args) -> list[Path]:
     check_api_level(out_apk, mapping, args.allow_unverified)
     check_r8_names(out_apk, mapping, args.allow_unverified)
     verify(out_apk, version, EXO_APPLICATION_ID, args.allow_unverified)
-    for abi, abi_apk in per_abi:
-        check_exo_only(abi_apk)
-        check_has_resolver(abi_apk)
-        found = sorted({name.split("/")[1] for name in native_libraries(abi_apk)})
-        if found not in ([abi], []):
-            sys.exit(f"android_release: {abi_apk.name} has the ABIs {', '.join(found)}, not only {abi}")
-        verify(abi_apk, version, EXO_APPLICATION_ID, args.allow_unverified)
-    return [out_apk, *(abi_apk for _, abi_apk in per_abi)]
+    return [out_apk]
 
 
 def main() -> None:

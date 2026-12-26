@@ -97,7 +97,7 @@ for abi in arm64-v8a armeabi-v7a x86 x86_64; do
   ABIS="${ABIS}${ABIS:+ · }<a href=\"${BASE}/${f}\">${abi}</a> $(size_mb "$FILES/$f")"
 done
 EXO=$(asset "*-exo-only.apk")
-# Since 0.28.0 the exoOnly build also ships one APK per CPU type.
+# Release 0.28.0 also ships the exoOnly build as one APK per CPU type.
 EXO_ABIS=""
 for abi in arm64-v8a armeabi-v7a x86_64; do
   f=$(asset "*-exo-only-${abi}.apk")

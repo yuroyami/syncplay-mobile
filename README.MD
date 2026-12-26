@@ -78,7 +78,7 @@ The browser version is still early and cannot join a room.
 <summary><b>Which download should I pick?</b></summary>
 
 - **Google Play** is the easiest way on Android. The APK on GitHub is the same app, with all three video players (mpv, ExoPlayer and KitePlayer).
-- **IzzyOnDroid** has a smaller build with ExoPlayer only. The GitHub release also has it, as one APK for all devices and as one smaller APK per processor type. Android treats it as a separate app instead of an update to the full one, which means the two can sit side by side with their own settings.
+- **IzzyOnDroid** has a smaller build with ExoPlayer only. The GitHub release also has it. Android treats it as a separate app instead of an update to the full one, which means the two can sit side by side with their own settings.
 - **On iPhone and iPad**, use the App Store. To sideload instead, [set up AltStore Classic](https://faq.altstore.io/) and tap **Add to AltStore** above.
 
 </details>

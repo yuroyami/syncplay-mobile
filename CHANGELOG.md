@@ -41,6 +41,7 @@ Written for people who use the app. The full engineering history is in the commi
 - Desktop: the window opens again on the display where you closed it. (#324)
 
 ### Dependency Updates:
+- The ExoPlayer-only APK is one file for all processor types again. It is now small enough for the size limit of IzzyOnDroid. (#166)
 - Ktor is updated to 3.6.3, Coil to 3.7.0, kotlinx.coroutines to 1.12.0-rc01, kotlinx-datetime to 0.9.0, AndroidX Core to 1.20.0 and AndroidX DataStore to 1.4.0-alpha01.
 
 ## 0.28.0

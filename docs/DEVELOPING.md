@@ -644,8 +644,8 @@ published file. Remove both before you build.
    SYNKPLAY_UNSIGNED_RELEASE=true python3 scripts/android_release.py --exo-only
    ```
 
-3. Find the APKs in `AndroidAppOutput/`: the universal APK and one APK per ABI. Their names end in
-   `-unsigned.apk`, so nobody can take one for a release. `SYNKPLAY_UNSIGNED_RELEASE=true` skips signing on purpose, even on a machine that
+3. Find the APK in `AndroidAppOutput/`. Its name ends in `-unsigned.apk`, so nobody can take it
+   for a release. `SYNKPLAY_UNSIGNED_RELEASE=true` skips signing on purpose, even on a machine that
    holds the keystore.
 4. Copy the signature from the published APK onto your APK with
    [apksigcopier](https://github.com/obfusk/apksigcopier). The published APK has only an APK
@@ -681,7 +681,7 @@ To test a change to the build, build the APK in two clean clones in two differen
 compare the two files.
 
 The `reproduce-exo` job of `.github/workflows/release.yml` runs these steps in a clean
-`ubuntu:noble` container on every release, with the JDKs from apt. The release stops when a
+`ubuntu:noble` container on every release, with the JDKs from apt. The release stops when the
 rebuilt APK differs from the published one, or when the toolchain downloads a JDK.
 
 A `./kotlin` run that fails on a download is tried again, up to three times in all. The

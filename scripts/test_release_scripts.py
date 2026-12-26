@@ -136,7 +136,7 @@ class AbiTest(unittest.TestCase):
                 zf.writestr(zipfile.ZipInfo(f"lib/{abi}/libapp.so"), abi.encode() * 300, zipfile.ZIP_STORED)
                 zf.writestr(zipfile.ZipInfo(f"lib/{abi}/libmpv.so"), b"mpv", zipfile.ZIP_STORED)
 
-    def test_a_per_abi_apk_holds_one_abi_is_aligned_and_reproducible(self):
+    def test_the_exo_only_apk_holds_every_abi_is_aligned_and_reproducible(self):
         abis = ["arm64-v8a", "armeabi-v7a", "x86_64"]
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "in.apk"
@@ -145,17 +145,19 @@ class AbiTest(unittest.TestCase):
             with mock.patch.object(android_release, "merged_libraries", return_value=originals), \
                     mock.patch.object(android_release, "revision_record", return_value=None):
                 first, second = Path(tmp) / "a.apk", Path(tmp) / "b.apk"
-                android_release.strip_libraries(source, first, "arm64-v8a")
-                android_release.strip_libraries(source, second, "arm64-v8a")
+                android_release.strip_libraries(source, first)
+                android_release.strip_libraries(source, second)
             self.assertEqual(first.read_bytes(), second.read_bytes())
             with zipfile.ZipFile(first) as zf, zipfile.ZipFile(source) as original:
-                self.assertEqual(sorted(n for n in zf.namelist() if n.startswith("lib/")), ["lib/arm64-v8a/libapp.so"])
-                library = zf.getinfo("lib/arm64-v8a/libapp.so")
+                # The player library libmpv.so is gone, and the library of every ABI stays.
+                self.assertEqual(sorted(n for n in zf.namelist() if n.startswith("lib/")), sorted(originals))
                 raw = first.read_bytes()
-                # The local header holds its own name and extra lengths at bytes 26 and 28.
-                name_length, extra_length = struct.unpack_from("<HH", raw, library.header_offset + 26)
-                data_start = library.header_offset + 30 + name_length + extra_length
-                self.assertEqual(data_start % android_release.LIBRARY_ALIGNMENT, 0)
+                for name in originals:
+                    library = zf.getinfo(name)
+                    # The local header holds its own name and extra lengths at bytes 26 and 28.
+                    name_length, extra_length = struct.unpack_from("<HH", raw, library.header_offset + 26)
+                    data_start = library.header_offset + 30 + name_length + extra_length
+                    self.assertEqual(data_start % android_release.LIBRARY_ALIGNMENT, 0)
                 # The compressed dex is copied, not compressed again.
                 self.assertEqual(zf.getinfo("classes.dex").compress_size, original.getinfo("classes.dex").compress_size)
 
