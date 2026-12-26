@@ -319,7 +319,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates git wget unzip python3 openjdk-21-jdk-headless openjdk-25-jre-headless apksigcopier
+            ca-certificates git wget unzip python3 openjdk-25-jdk-headless apksigcopier
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -339,7 +339,7 @@ jobs:
 
       - name: Rebuild the exoOnly APK
         env:
-          JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
+          JAVA_HOME: /usr/lib/jvm/java-25-openjdk-amd64
           KOTLIN_CLI_JAVA_HOME: /usr/lib/jvm/java-25-openjdk-amd64
           SYNKPLAY_UNSIGNED_RELEASE: "true"
         run: |
