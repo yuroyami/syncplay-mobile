@@ -1,0 +1,24 @@
+product:
+  type: kmp/lib
+  platforms: [ android ]
+
+description: >-
+  The review sheet of Google Play. The library behind it is closed source, so only the Google Play
+  app and the full APK link this module. The exoOnly APK does not.
+
+apply:
+  - ../common.module-template.yaml
+
+# The shared module does not depend on this module. It finds the review sheet by its class name, so
+# an app that does not link this module never asks for a review (see linkedStoreReview in shared).
+dependencies:
+  - //shared
+  - $libs.play.review
+
+settings:
+  android:
+    namespace: app.review.play
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+    minSdk: 26

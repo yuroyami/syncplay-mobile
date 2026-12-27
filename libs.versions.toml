@@ -38,6 +38,7 @@ coil = "3.7.0"
 #Android
 coreSplashscreen = "1.2.0"
 activityCompose = "1.14.0-alpha03"
+playReview = "2.0.2"
 documentfile = "1.1.0"
 appcompat = "1.8.0"
 coreKtx = "1.20.0"
@@ -117,6 +118,8 @@ jna = { module = "net.java.dev.jna:jna", version = "5.19.1" }
 kotlin-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "koroutines" }
 jetpack-core = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 jetpack-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+# The review sheet of Google Play, closed source. Only the play-review module uses it.
+play-review = { module = "com.google.android.play:review", version.ref = "playReview" }
 jetpack-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile" }
 jetpack-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 jetpack-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }

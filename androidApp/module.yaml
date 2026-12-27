@@ -7,6 +7,9 @@ apply:
 
 dependencies:
   - //shared
+  # The review sheet of Google Play, closed source. scripts/android_release.py leaves this line out
+  # of the exoOnly build.
+  - //play-review
 
 settings:
   compose:

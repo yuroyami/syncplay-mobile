@@ -31,6 +31,12 @@
 -dontwarn java.time.zone.ZoneRulesProvider
 
 # =============================================================================
+# The shared module finds the review sheet of the play-review module by its
+# class name. The exoOnly build does not link that module.
+# =============================================================================
+-keep class app.review.play.PlayReview { *; }
+
+# =============================================================================
 # Conscrypt is the TLS provider on Android. It uses native and reflective access.
 # =============================================================================
 -keep class org.conscrypt.** { *; }

@@ -42,9 +42,13 @@ Only the exoOnly APK links the media resolver (the resolver module). The script 
 its R8 rules to that build alone, and checks the built files: the full APK and the AAB must hold no
 trace of the resolver (check_no_resolver), and the exoOnly APKs must hold it (check_has_resolver).
 
+The exoOnly APK is also the only one without the review sheet of Google Play (the play-review
+module), because the library behind it is closed source. The script leaves that module out of the
+build and checks the built APK (check_no_play_library).
+
 Without --allow-unverified, the script fails unless apksigner accepts each signed APK with the
 release certificate and each APK carries the version of shared/module.yaml. It also fails when an
-APK calls a Java API above minSdk, or holds a class of Google Play services or Tink
+APK calls a Java API above minSdk, or holds a class of a forbidden library such as Tink
 (scripts/apk_api_check.py). The build has no core library desugaring, so such a call would crash on
 older devices. With SYNKPLAY_UNSIGNED_RELEASE=true, the API check only warns: a rebuild of a
 published APK must not stop on a check that the published APK already passed.
@@ -80,6 +84,8 @@ RESOLVER_R8_RULES = ROOT / "androidApp" / "proguard-rules-resolver.pro"
 # The dependency line of androidApp/module.yaml that the exoOnly build extends with the resolver module.
 SHARED_DEPENDENCY = "  - //shared\n"
 RESOLVER_DEPENDENCY = "  - //resolver\n"
+# The dependency line that the exoOnly build leaves out: the review sheet of Google Play, closed source.
+PLAY_REVIEW_DEPENDENCY = "  - //play-review\n"
 KEYSTORE_PROPERTIES = ROOT / "keystore.properties"
 
 FULL_APPLICATION_ID = "com.yuroyami.syncplay"
@@ -118,6 +124,11 @@ RESOLVER_MARKERS = [
 RESOLVER_DEX_MARKERS = [b"youtu.be", b"youtube.com"]
 # The classes that the exoOnly APK must hold: the resolver that the shared module looks up, and the extractor.
 RESOLVER_CLASSES = [b"Lapp/player/resolver/pages/PageMediaResolver;", b"Lorg/schabi/newpipe/extractor/"]
+
+# The module of the Google Play review sheet, its library and Google Play services, as class names in
+# a dex file. The exoOnly APK must hold none of them, and the full APK must hold the first one.
+PLAY_REVIEW_CLASS = b"Lapp/review/play/PlayReview;"
+PLAY_MARKERS = [PLAY_REVIEW_CLASS, b"Lcom/google/android/play/", b"Lcom/google/android/gms/"]
 
 UNSIGNED = os.environ.get("SYNKPLAY_UNSIGNED_RELEASE", "").lower() == "true"
 
@@ -335,6 +346,33 @@ def check_has_resolver(apk: Path) -> None:
     if missing:
         sys.exit(f"android_release: {apk.name} must hold the media resolver, but its dex has no {', '.join(missing)}")
     print(f"{apk.name}: the media resolver is in.")
+
+
+def dex_files(apk: Path) -> list[bytes]:
+    with zipfile.ZipFile(apk) as zf:
+        return [zf.read(n) for n in zf.namelist() if re.fullmatch(r"classes\d*\.dex", n)]
+
+
+def check_no_play_library(apk: Path) -> None:
+    """Fails when the exoOnly APK holds the review sheet of Google Play or a Google Play library."""
+    hits = [m.decode() for m in PLAY_MARKERS if any(m in d for d in dex_files(apk))]
+    if hits:
+        sys.exit(f"android_release: {apk.name} must hold no Google Play library, but its dex has {', '.join(hits)}")
+    print(f"{apk.name}: no Google Play library.")
+
+
+def check_has_play_review(apk: Path) -> None:
+    """Fails when the full APK misses the review sheet that the shared module looks up."""
+    if not any(PLAY_REVIEW_CLASS in d for d in dex_files(apk)):
+        sys.exit(f"android_release: {apk.name} must hold {PLAY_REVIEW_CLASS.decode()}")
+    print(f"{apk.name}: the Google Play review sheet is in.")
+
+
+def without_play_review(module: str) -> str:
+    """androidApp/module.yaml [module] without the module of the Google Play review sheet."""
+    if module.count(PLAY_REVIEW_DEPENDENCY) != 1:
+        sys.exit(f"android_release: androidApp/module.yaml must have exactly one line `{PLAY_REVIEW_DEPENDENCY.strip()}`")
+    return module.replace(PLAY_REVIEW_DEPENDENCY, "")
 
 
 def with_resolver(module: str) -> str:
@@ -645,8 +683,10 @@ def check_r8_names(apk: Path, mapping: Path, allow_unverified: bool) -> None:
         sys.exit(f"android_release: {apk.name} fails the R8 name check")
 
 
-def check_api_level(apk: Path, mapping: Path, allow_unverified: bool) -> None:
-    """Fails on a Java API call above minSdk and on a Play services or Tink class (apk_api_check.py).
+def check_api_level(apk: Path, mapping: Path, allow_unverified: bool, allowed_packages: tuple[str, ...] = ()) -> None:
+    """Fails on a Java API call above minSdk and on a forbidden library class (apk_api_check.py).
+
+    [allowed_packages] are forbidden packages that this APK may hold.
 
     An unsigned build only warns: it rebuilds a published APK, which passed this check already.
     """
@@ -655,7 +695,7 @@ def check_api_level(apk: Path, mapping: Path, allow_unverified: bool) -> None:
             print(f"WARNING: the API levels of {apk.name} are NOT checked: dexdump or aapt2 is missing.")
             return
         sys.exit("android_release: dexdump or aapt2 was not found. Set ANDROID_HOME, or pass --allow-unverified.")
-    findings = apk_api_check.check(str(apk), str(mapping), build_tools=pinned_build_tools(), platform=pinned_platform())
+    findings = apk_api_check.check(str(apk), str(mapping), build_tools=pinned_build_tools(), platform=pinned_platform(), allowed_packages=allowed_packages)
     if findings:
         message = f"{apk.name} fails the API level check:\n" + "\n".join(f"  {f}" for f in findings)
         if UNSIGNED:
@@ -728,10 +768,11 @@ def build_full(version: str, args) -> list[Path]:
     check_bundle_mapping(out_aab, OUTPUT / "symbols" / "mapping.txt")
     check_no_resolver(out_apk)
     check_no_resolver(out_aab)
+    check_has_play_review(out_apk)
     check_compressed_libraries(out_apk)
     check_abis(out_apk)
     check_full_decoders(out_apk)
-    check_api_level(out_apk, OUTPUT / "symbols" / "mapping.txt", args.allow_unverified)
+    check_api_level(out_apk, OUTPUT / "symbols" / "mapping.txt", args.allow_unverified, apk_api_check.PLAY_REVIEW_PACKAGES)
     check_r8_names(out_apk, OUTPUT / "symbols" / "mapping.txt", args.allow_unverified)
     verify(out_apk, version, FULL_APPLICATION_ID, args.allow_unverified)
     return [out_apk, out_aab, *symbols]
@@ -746,8 +787,9 @@ def build_exo_only(version: str, args) -> list[Path]:
         sys.exit(f"android_release: androidApp/module.yaml must have exactly one line `{line.strip()}`")
     try:
         # The exoOnly app has its own application ID, and KiteBuildConfig.EXOPLAYER_ONLY is true.
-        # It is the only Android app that links the media resolver.
-        exo_module = with_resolver(original.replace(line, f"    applicationId: {EXO_APPLICATION_ID}\n"))
+        # It is the only Android app that links the media resolver, and the only one without the
+        # closed-source review sheet of Google Play.
+        exo_module = with_resolver(without_play_review(original).replace(line, f"    applicationId: {EXO_APPLICATION_ID}\n"))
         APP_MODULE.write_text(exo_module, encoding="utf-8")
         # Others rebuild this APK and compare it with the published file. Readable names show
         # which class differs (#166).
@@ -766,6 +808,7 @@ def build_exo_only(version: str, args) -> list[Path]:
         R8_RULES.write_text(original_rules, encoding="utf-8")
     check_exo_only(out_apk)
     check_has_resolver(out_apk)
+    check_no_play_library(out_apk)
     check_abis(out_apk)
     check_api_level(out_apk, mapping, args.allow_unverified)
     check_r8_names(out_apk, mapping, args.allow_unverified)

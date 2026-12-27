@@ -12,8 +12,8 @@ because they run only where the API exists:
 - super calls inside an override of the same method,
 - the callers in ALLOWED and ALLOWED_PREFIXES, each with a reason.
 
-The check also fails when the R8 mapping names a class of Google Play services or Tink. The app
-must not ship either one.
+The check also fails when the R8 mapping names a class of Tink, Google Play services or another
+Google Play library. Only the full app may hold the packages in PLAY_REVIEW_PACKAGES.
 
 Usage: python3 scripts/apk_api_check.py <apk> [--mapping <mapping.txt>] [--min-sdk <level>]
 scripts/android_release.py runs it on every release APK. --min-sdk replaces the minSdk of the APK,
@@ -45,8 +45,14 @@ ALLOWED_PREFIXES = {
         "Netty makes these queues only when PlatformDependent.javaVersion() >= 11, and it reports 6 on Android",
 }
 
-# Packages that must not reach the APK. The Gradle build excluded both from the dependencies.
-FORBIDDEN_PACKAGES = ("com.google.android.gms.", "com.google.crypto.tink.")
+# Packages that must not reach the APK.
+FORBIDDEN_PACKAGES = ("com.google.android.gms.", "com.google.android.play.", "com.google.crypto.tink.")
+
+# The review sheet of Google Play brings these. Only the full app links it (the play-review module).
+PLAY_REVIEW_PACKAGES = (
+    "com.google.android.play.core.", "com.google.android.gms.common.", "com.google.android.gms.dynamite.",
+    "com.google.android.gms.internal.tasks.", "com.google.android.gms.tasks.",
+)
 
 INVOKE = re.compile(r"(invoke-[a-z/-]+) \{[^}]*\}, L([^;]+);\.([^:]+):(\([^)]*\)\S+)")
 CLASS = re.compile(r"Class descriptor\s*: 'L([^;]+);'")
@@ -155,15 +161,18 @@ def deobfuscation(mapping: str | None) -> dict:
     return names
 
 
-def forbidden_classes(names: dict) -> list[str]:
-    return sorted(original for original in names.values() if original.startswith(FORBIDDEN_PACKAGES))
+def forbidden_classes(names: dict, allowed_packages: tuple[str, ...] = ()) -> list[str]:
+    return sorted(original for original in names.values()
+                  if original.startswith(FORBIDDEN_PACKAGES) and not original.startswith(allowed_packages))
 
 
 def check(apk: str, mapping: str | None = None, min_sdk: int | None = None,
-          build_tools: str | None = None, platform: str | None = None) -> list[str]:
+          build_tools: str | None = None, platform: str | None = None,
+          allowed_packages: tuple[str, ...] = ()) -> list[str]:
     """Returns the findings for [apk]. An empty list means the APK passes.
 
     [build_tools] and [platform] name the preferred SDK folders, for example "37.0.0" and "android-37.2".
+    [allowed_packages] are forbidden packages that this APK may hold.
     """
     sdk = sdk_dir()
     tools = build_tools_dir(sdk, build_tools)
@@ -180,7 +189,7 @@ def check(apk: str, mapping: str | None = None, min_sdk: int | None = None,
         min_sdk = int(declared.group(1))
 
     names = deobfuscation(mapping)
-    findings = {f"{name} is a forbidden library class" for name in forbidden_classes(names)}
+    findings = {f"{name} is a forbidden library class" for name in forbidden_classes(names, allowed_packages)}
     classes = api_levels(api_xml)
     with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(apk) as archive:
         for entry in archive.namelist():
@@ -232,8 +241,9 @@ def main() -> int:
     parser.add_argument("apk")
     parser.add_argument("--mapping", help="the R8 mapping of the APK, for readable class names")
     parser.add_argument("--min-sdk", type=int, help="check against this level instead of the minSdk of the APK")
+    parser.add_argument("--full", action="store_true", help="the APK is the full app, which may hold the review library of Google Play")
     args = parser.parse_args()
-    findings = check(args.apk, args.mapping, args.min_sdk)
+    findings = check(args.apk, args.mapping, args.min_sdk, allowed_packages=PLAY_REVIEW_PACKAGES if args.full else ())
     name = os.path.basename(args.apk)
     if findings:
         print(f"{name}: {len(findings)} finding(s). A Java API call above minSdk crashes on older devices,")

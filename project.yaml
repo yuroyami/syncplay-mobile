@@ -8,6 +8,7 @@ modules:
   - build-plugins/vlckit
   - desktopApp
   - iosApp
+  - play-review
   - resolver
   - shared
   - tools/android-lint

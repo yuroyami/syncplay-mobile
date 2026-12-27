@@ -19,6 +19,7 @@ Two words appear everywhere in this repository:
 | [`shared/src@jvmShared/`](../shared/src@jvmShared) | The Netty client, for Android and desktop. |
 | [`shared/src@nonIos/`](../shared/src@nonIos) | Code for every platform except iOS: the request of the update check. The App Store brings the updates of the iOS app. |
 | [`resolver/`](../resolver) | The media resolver. A media resolver turns a page link, such as a YouTube link, into a video stream. Only the desktop app and the exoOnly APK link this module. |
+| [`play-review/`](../play-review) | The review sheet of Google Play. The library behind it is closed source, so only the Google Play app and the full APK link this module. |
 | [`androidApp/`](../androidApp), [`iosApp/`](../iosApp), [`desktopApp/`](../desktopApp), [`webApp/`](../webApp) | The platform app shells. |
 | [`build-plugins/`](../build-plugins) | Local build plugins: the generated constants and the release identity, the KSP run, VLCKit, the quality gates, the Android release checks and the desktop installers. |
 | [`tools/android-lint/`](../tools/android-lint) | A small program that runs Android Lint on the Android app. |
@@ -82,7 +83,8 @@ The Android app has two builds:
 - **full**: ExoPlayer, mpv and KitePlayer. The app ID is `com.yuroyami.syncplay`. Google Play gets
   this app as a bundle (AAB). It has no media resolver.
 - **exoOnly**: ExoPlayer only. The app ID is `com.reddnek.syncplay`, so this app installs next to
-  the full app. It is the only Android app with the media resolver.
+  the full app. It is the only Android app with the media resolver, and it holds no Google Play
+  library.
 
 Build a debug APK of the full app:
 
@@ -97,8 +99,8 @@ The exoOnly app exists only as a release build. [Releases](#releases) shows how 
 `scripts/android_release.py` builds the release APK with the exoOnly app ID, and with
 `KiteBuildConfig.EXOPLAYER_ONLY` set to true. For this build only, it adds the `resolver` module to
 `androidApp/module.yaml` and the rules of `androidApp/proguard-rules-resolver.pro` to
-`androidApp/proguard-rules.pro`. After the build, it puts back the old text of both changed files.
-Then it removes the mpv libraries and the KitePlayer libraries (`libkitecodec_jni.so` and
+`androidApp/proguard-rules.pro`. It also leaves out the `play-review` module. After the build, it
+puts back the old text of both changed files. Then it removes the mpv libraries and the KitePlayer libraries (`libkitecodec_jni.so` and
 `libkiteplayer_libass_jni.so`) from the APK, and signs the APK again. The only player code left
 is the ExoPlayer FFmpeg audio extension, which ExoPlayer uses.
 
@@ -112,13 +114,17 @@ The script also checks each release APK:
 - The full APK and the AAB fail the check when an entry name or an entry content holds a trace of
   the media resolver, such as its package or the host of its streams.
 - The exoOnly APKs fail the check when their dex files miss the resolver class or the extractor.
-- The full APK fails the check when it has an ABI without the KitePlayer decoder.
+- The exoOnly APK fails the check when its dex files hold the review sheet of Google Play, or any
+  class of a Google Play library.
+- The full APK fails the check when it misses that review sheet, or when it has an ABI without the
+  KitePlayer decoder.
 - Each APK fails the check when its ABIs differ from `abiFilters` in `androidApp/module.yaml`.
 - Each APK fails the check when its code calls a Java API above min SDK 26 outside a guarded
-  call, or when it holds a class of Google Play services or Tink. The toolchain has no core
-  library desugaring, so such a call crashes on older devices.
-  [`scripts/apk_api_check.py`](../scripts/apk_api_check.py) does this check with `dexdump` and
-  `aapt2` from the Build Tools.
+  call. The toolchain has no core library desugaring, so such a call crashes on older devices.
+- Each APK fails the check when it holds a class of Tink or of a Google Play library. The full APK
+  may hold only the packages that the review sheet of Google Play brings.
+  [`scripts/apk_api_check.py`](../scripts/apk_api_check.py) does this check and the one above with
+  `dexdump` and `aapt2` from the Build Tools.
 - Each APK fails the check when R8 renamed or removed a class or a member that native code or a
   `META-INF/services` file finds by name.
   [`scripts/check_r8_names.py`](../scripts/check_r8_names.py) does this check with `dexdump`.
@@ -674,8 +680,8 @@ build:
   shows the name of the class that changed. The full APK and the AAB are obfuscated.
 - The exoOnly build gets the `resolver` module and its R8 rules from tracked files only: the script
   adds the line `- //resolver` to `androidApp/module.yaml` and the text of
-  `androidApp/proguard-rules-resolver.pro` to the R8 rules. Both additions are the same on every
-  run.
+  `androidApp/proguard-rules-resolver.pro` to the R8 rules. It also removes the line
+  `- //play-review` from `androidApp/module.yaml`. These changes are the same on every run.
 
 To test a change to the build, build the APK in two clean clones in two different folders, and
 compare the two files.

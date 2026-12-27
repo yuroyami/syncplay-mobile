@@ -21,6 +21,7 @@ Every answer below comes from this table. Each service also sees the IP address 
 | api.ipify.org | the request only | when you start a server that you host |
 | GitHub | the request only | when you tap **Check for updates** (not in the iOS app) |
 | The site of a video link | the request for the link | when you or the room play a link |
+| App Store or Google Play | the request for the review sheet, and your rating if you give one | on the 2nd, the 5th and every 10th start (not in the exoOnly APK) |
 
 The developer runs no server and keeps no user data. A Syncplay server belongs to whoever runs it.
 

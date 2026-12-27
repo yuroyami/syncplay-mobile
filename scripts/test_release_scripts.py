@@ -279,6 +279,42 @@ class ResolverCheckTest(unittest.TestCase):
         self.assertIn("-keep class org.schabi.newpipe.extractor.** { *; }", resolver)
 
 
+class PlayReviewCheckTest(unittest.TestCase):
+    """Only the full app may hold the closed review library of Google Play."""
+
+    def make_apk(self, path: Path, dex: bytes) -> Path:
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr("classes.dex", dex)
+        return path
+
+    def test_the_exo_only_build_leaves_the_module_out(self):
+        module = android_release.APP_MODULE.read_text(encoding="utf-8")
+        self.assertIn("  - //shared\n", module)
+        self.assertNotIn("- //play-review", android_release.without_play_review(module))
+        with self.assertRaises(SystemExit):
+            android_release.without_play_review("dependencies:\n  - //shared\n")
+
+    def test_the_exo_only_apk_must_hold_no_google_play_class(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("builtins.print"):
+            # The shared module names the class for its lookup, with dots. That is not the class.
+            android_release.check_no_play_library(self.make_apk(Path(tmp) / "exo.apk", b"app.review.play.PlayReview"))
+            for name in (b"Lapp/review/play/PlayReview;", b"Lcom/google/android/play/core/review/a;", b"Lcom/google/android/gms/tasks/Task;"):
+                with self.assertRaises(SystemExit):
+                    android_release.check_no_play_library(self.make_apk(Path(tmp) / "bad.apk", name))
+
+    def test_the_full_apk_must_hold_the_review_sheet(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("builtins.print"):
+            android_release.check_has_play_review(self.make_apk(Path(tmp) / "full.apk", b"Lapp/review/play/PlayReview;"))
+            with self.assertRaises(SystemExit):
+                android_release.check_has_play_review(self.make_apk(Path(tmp) / "none.apk", b"app.review.play.PlayReview"))
+
+    def test_the_full_app_may_hold_only_the_packages_of_the_review_library(self):
+        review, ads, tink = "com.google.android.play.core.review.zza", "com.google.android.gms.ads.AdView", "com.google.crypto.tink.Aead"
+        names = {"a": review, "b": ads, "c": tink, "d": "app.Main"}
+        self.assertEqual(apk_api_check.forbidden_classes(names), sorted([review, ads, tink]))
+        self.assertEqual(apk_api_check.forbidden_classes(names, apk_api_check.PLAY_REVIEW_PACKAGES), sorted([ads, tink]))
+
+
 class ResolverLicencesFileTest(unittest.TestCase):
     def test_the_kotlin_file_gives_back_its_json(self):
         document = '{"libraries":[{"name":"a \\"b\\" $c \\\\ d","x":"' + "y" * 300 + '"}],"licenses":{}}'

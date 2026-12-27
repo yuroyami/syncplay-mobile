@@ -197,6 +197,8 @@ Other checks:
   (`RESOLVER_DEX_MARKERS`) count only in a dex file, because libmpv and OkHttp name them too.
   The script also fails when the dex files of an ExoPlayer-only APK miss the resolver class or the
   extractor (`RESOLVER_CLASSES`).
+- The same script fails when an ExoPlayer-only APK holds any class of a Google Play library, or when
+  the full APK misses the review sheet of Google Play (`PLAY_MARKERS`).
 - `StoreBuildsHaveNoMediaResolverTest` in `shared/test@jvm` fails when the code of `shared`, a
   module file of a store app, the R8 rules of the store build or the licence file of `shared` names
   the media resolver. It also fails when a string names a media site, or when mpv starts with its
@@ -225,6 +227,7 @@ it.
 | `androidApp` | The Android application: manifest, resources, signing and packaging. It holds no Kotlin code |
 | `desktopApp` | A Compose for Desktop window |
 | `resolver` | The media resolver: it turns the page link of a media site into a stream. Only the desktop app and the ExoPlayer-only APK link it |
+| `play-review` | The review sheet of Google Play. Its library is closed source, so the ExoPlayer-only APK does not link it |
 | `webApp` | A browser entry point |
 | `iosApp` | An Xcode project with Swift bridges |
 | `build-plugins/*` | Local build plugins: the generated constants and the version sync (`app-config`), the KSP run (`common-ksp`), VLCKit (`vlckit`), the gates (`quality-gates`), the Android release checks (`android-release`) and the desktop installers (`desktop-package`) |
@@ -1003,6 +1006,17 @@ string through them.
 - The hosting foreground service starts as the last step of a successful start, and it stays
   `START_NOT_STICKY`. So a killed process does not bring back a notification with no server behind
   it.
+
+Store review:
+
+- The home screen asks for a review on the 2nd, the 5th and every 10th launch
+  (`countLaunchForReview`). The store decides whether its review sheet shows, and it never tells
+  the app.
+- `shared` must not depend on the `play-review` module. `linkedStoreReview` (in `src@android`) loads
+  `app.review.play.PlayReview` by its class name, so an app that does not link the module never
+  asks. Keep the class name, the package and its rule in `androidApp/proguard-rules.pro`.
+- Keep the line `- //play-review` in `androidApp/module.yaml`. `scripts/android_release.py` removes
+  it for the ExoPlayer-only build, because IzzyOnDroid takes only free software.
 
 Media resolver:
 

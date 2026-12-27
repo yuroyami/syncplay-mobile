@@ -31,6 +31,14 @@ class LicenceRowsTest {
     }
 
     @Test
+    fun onlyTheFullAndroidBuildNamesThePlayReviewLibrary() {
+        for (platform in Platform.entries) for (exoOnly in listOf(false, true)) {
+            val listed = rows(platform, exoOnly).named("In-App Review").isNotEmpty()
+            assertEquals(platform == Platform.Android && !exoOnly, listed, "$platform, exoOnly $exoOnly")
+        }
+    }
+
+    @Test
     fun iosAndDesktopListNoMpv() {
         for (platform in listOf(Platform.IOS, Platform.Desktop)) {
             val list = rows(platform)

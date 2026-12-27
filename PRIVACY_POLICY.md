@@ -110,6 +110,13 @@ your **Trusted domains** list. In an app with a resolver, the list starts with y
 youtu.be. In the other apps, the list starts empty. For any other site, the app asks you first.
 In an app with a resolver, **Resolve streaming URLs** in the settings turns the resolver off.
 
+### Reviews
+
+At some starts, the iOS app asks the App Store for its review sheet, and the Google Play app and the
+full APK ask Google Play. The store decides whether the sheet shows. Your rating goes to the store,
+and the app never sees it. The library of Google Play in these Android apps is closed source. The
+exoOnly APK, the desktop app and the web app never ask.
+
 ### The site of a video link
 
 When you or the room play a link, your device loads the video directly from the site that hosts

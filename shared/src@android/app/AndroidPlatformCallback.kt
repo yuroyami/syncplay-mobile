@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.withResumed
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -312,6 +315,23 @@ internal class AndroidPlatformCallback(
     override fun copyText(text: String) {
         appContext.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText(appName, text))
+    }
+
+    /* A television has no review sheet, and the exoOnly app links no store. The sheet waits until
+     * the activity is on top, because the notification question can cover it at a start. */
+    override val storeReview: (() -> Unit)? by lazy {
+        val review = (if (isTelevision()) null else linkedStoreReview()) ?: return@lazy null
+        {
+            activity?.let { a ->
+                a.lifecycleScope.launch {
+                    a.withResumed {
+                        review.ask(a) {
+                            a.lifecycle.currentState == Lifecycle.State.RESUMED && a.globalViewmodel.backstack.lastOrNull() is Screen.Home
+                        }
+                    }
+                }
+            }
+        }
     }
 
     override fun shareText(text: String) {

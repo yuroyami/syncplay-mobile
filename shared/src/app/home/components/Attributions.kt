@@ -79,12 +79,16 @@ private val iosPackages = listOf(
     Attribution("BoringSSL, in SwiftNIO SSL", "OpenSSL and ISC", "https://boringssl.googlesource.com/boringssl", "boringssl"),
 )
 
+/** The closed library behind the review sheet. Only the play-review module links it. */
+private val playReview =
+    Attribution("Google Play In-App Review library", "Service, own terms, closed source", "https://developer.android.com/guide/playcore/license")
+
 /**
  * The hand-written entries of the running build. The ExoPlayer-only Android build carries no mpv
  * and no KitePlayer native code, so its only FFmpeg is the LGPL one of the audio extension.
  */
 fun handWrittenAttributions(platform: Platform, exoOnly: Boolean): List<Attribution> = credits + imageKodecPorts + when (platform) {
-    Platform.Android -> if (exoOnly) listOf(exoPlayerFfmpeg) else mpvNative + kitePlayerNative + exoPlayerFfmpeg
+    Platform.Android -> if (exoOnly) listOf(exoPlayerFfmpeg) else mpvNative + kitePlayerNative + exoPlayerFfmpeg + playReview
     Platform.IOS -> iosPackages + kitePlayerNative
     Platform.Desktop -> kitePlayerNative
     Platform.Web -> emptyList()
