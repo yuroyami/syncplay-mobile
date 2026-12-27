@@ -1922,7 +1922,7 @@
         },
         {
             "uniqueId": "io.github.yuroyami:kiteaudio-codec",
-            "artifactVersion": "0.4.0",
+            "artifactVersion": "0.5.0",
             "name": "KiteAudio Codec",
             "website": "https://github.com/yuroyami/KiteAudio",
             "licenses": [
@@ -1937,7 +1937,7 @@
         },
         {
             "uniqueId": "io.github.yuroyami:kiteaudio-core",
-            "artifactVersion": "0.4.0",
+            "artifactVersion": "0.5.0",
             "name": "KiteAudio Core",
             "website": "https://github.com/yuroyami/KiteAudio",
             "licenses": [
@@ -1951,7 +1951,7 @@
         },
         {
             "uniqueId": "io.github.yuroyami:kiteaudio-input",
-            "artifactVersion": "0.4.0",
+            "artifactVersion": "0.5.0",
             "name": "KiteAudio Input",
             "website": "https://github.com/yuroyami/KiteAudio",
             "licenses": [
@@ -1965,7 +1965,7 @@
         },
         {
             "uniqueId": "io.github.yuroyami:kiteaudio-output",
-            "artifactVersion": "0.4.0",
+            "artifactVersion": "0.5.0",
             "name": "KiteAudio Output",
             "website": "https://github.com/yuroyami/KiteAudio",
             "licenses": [
