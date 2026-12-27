@@ -20,6 +20,9 @@ import platform.UIKit.UIScreen
 import platform.UIKit.shortcutItems
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIPasteboard
+import platform.UIKit.UISceneActivationStateForegroundActive
+import platform.UIKit.UIWindowScene
+import platform.StoreKit.SKStoreReviewController
 import kotlinx.serialization.json.Json
 
 /**
@@ -163,6 +166,14 @@ object ApplePlatformCallback : PlatformCallback {
      */
     override fun launchSystemFilePicker(onResult: (String?) -> Unit) {
         onResult(null)
+    }
+
+    /* StoreKit shows its sheet at most three times a year, and never in a TestFlight build. The
+     * newer AppStore.requestReview is Swift only, and it needs iOS 16. */
+    override val storeReview: (() -> Unit) = {
+        val scene = UIApplication.sharedApplication.connectedScenes
+            .firstOrNull { (it as? UIWindowScene)?.activationState == UISceneActivationStateForegroundActive } as? UIWindowScene
+        scene?.let { SKStoreReviewController.requestReviewInScene(it) }
     }
 
     override fun copyText(text: String) {

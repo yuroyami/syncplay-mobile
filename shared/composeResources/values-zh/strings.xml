@@ -165,8 +165,6 @@
     <!-- Settings -->
     <string name="setting_remember_join_info_title">记住加入信息</string>
     <string name="setting_remember_join_info_summary">记住你上次使用的名称、房间和服务器。</string>
-    <string name="setting_never_show_tips_title">永不显示提示</string>
-    <string name="setting_never_show_tips_summary">启动时不显示提示。</string>
     <string name="setting_erase_shortcuts_title">删除所有主屏幕快捷方式</string>
     <string name="setting_erase_shortcuts_summary">移除所有主屏幕快捷方式。</string>
     <string name="setting_erase_shortcuts_dialog">您真的要删除所有现有的快捷方式吗？</string>
@@ -303,8 +301,6 @@
     <string name="media_directories_add_folder">添加文件夹</string>
     <string name="media_directories_delete">从列表中删除</string>
 
-    <string name="tips_dontshowmetips">不再显示提示</string>
-    <string name="tips_did_ya_know">您知道吗？</string>
 
     <!-- Host Server -->
     <string name="room_gif_no_results">未找到结果</string>
@@ -704,7 +700,6 @@
     <string name="theme_value_amoled">纯黑</string>
     <string name="theme_value_dark">深色</string>
     <string name="theme_value_light">浅色</string>
-    <string name="tips_next">下一条</string>
     <string name="trusted_domains_add">添加</string>
     <string name="trusted_domains_add_hint">example.com</string>
     <string name="trusted_domains_clear">清空</string>
@@ -854,13 +849,4 @@
     <string name="voice_setting_servers">地址查询服务器</string>
     <string name="voice_setting_servers_note">这些服务器会告诉应用它的公网地址。每个服务器写成 host:port，服务器之间用空格分隔。</string>
     <string name="voice_desktop_key">按住 ` 键说话。</string>
-    <string-array name="tips">
-        <item>要使共享播放列表正常工作，%1$s需要知道您的媒体文件存储位置。在"设置 > 常规 > 共享播放列表的媒体目录"中添加您的媒体文件夹。</item>
-        <item>想单独使用视频播放器吗？选择一个播放器，点击上方的%1$s徽标，然后选择"离线模式"。</item>
-        <item>您始终可以通过转到"设置 -> 高级 -> 重置为默认"将设置重置为其默认状态。</item>
-        <item>反复加入同一个房间？点击"加入房间"旁边的小按钮，将其保存为设备上的快捷方式，以便一键访问。</item>
-        <item>每个播放器都有不同的优势。如果一个播放器不能很好地处理您的视频格式，请尝试另一个。</item>
-        <item>把视频链接粘贴到“添加媒体”下，%1$s 会为整个房间播放。</item>
-        <item>如果您想暂时最小化房间而不离开，可以进入"画中画"模式，屏幕将变为浮动在其他应用上方的小屏幕。</item>
-    </string-array>
 </resources>

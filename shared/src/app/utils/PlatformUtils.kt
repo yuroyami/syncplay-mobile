@@ -40,6 +40,10 @@ lateinit var platformCallback: PlatformCallback
 val supportsBackgroundSound: Boolean
     get() = ::platformCallback.isInitialized && platformCallback.supportsBackgroundSound
 
+/** Asks the store for its review sheet, see [PlatformCallback.storeReview]. Null before startup. */
+val storeReview: (() -> Unit)?
+    get() = if (::platformCallback.isInitialized) platformCallback.storeReview else null
+
 
 expect class WeakRef<T: Any>
 expect fun <T : Any> createWeakRef(obj: T): WeakRef<T>

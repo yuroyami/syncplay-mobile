@@ -174,8 +174,6 @@
     <!-- Settings -->
     <string name="setting_remember_join_info_title">Beitrittsinfo merken</string>
     <string name="setting_remember_join_info_summary">Merkt sich zuletzt genutzten Namen, Raum und Server.</string>
-    <string name="setting_never_show_tips_title">Tipps nie anzeigen</string>
-    <string name="setting_never_show_tips_summary">Keine Tipps beim Start.</string>
     <string name="setting_erase_shortcuts_title">Alle Startbildschirm-Verknüpfungen löschen</string>
     <string name="setting_erase_shortcuts_summary">Entfernt jede Startbildschirm-Verknüpfung.</string>
     <string name="setting_erase_shortcuts_dialog">Wirklich alle vorhandenen Verknüpfungen löschen?</string>
@@ -312,8 +310,6 @@
     <string name="media_directories_add_folder">Ordner hinzufügen</string>
     <string name="media_directories_delete">Aus Liste entfernen</string>
 
-    <string name="tips_dontshowmetips">Zeige mir keine Tipps</string>
-    <string name="tips_did_ya_know">Wussten Sie schon?</string>
 
     <string name="room_gif_no_results">Keine Ergebnisse gefunden</string>
     <string name="room_gif_powered_by">Bereitgestellt von Klipy</string>
@@ -712,7 +708,6 @@
     <string name="theme_value_amoled">AMOLED</string>
     <string name="theme_value_dark">dunkel</string>
     <string name="theme_value_light">hell</string>
-    <string name="tips_next">Weiter</string>
     <string name="trusted_domains_add">Hinzufügen</string>
     <string name="trusted_domains_add_hint">example.com</string>
     <string name="trusted_domains_clear">Leeren</string>
@@ -862,13 +857,4 @@
     <string name="voice_setting_servers">Server zur Adresssuche</string>
     <string name="voice_setting_servers_note">Diese Server teilen der App ihre öffentliche Adresse mit. Schreibe jeden als host:port, mit einem Leerzeichen zwischen den Servern.</string>
     <string name="voice_desktop_key">Halte die Taste ` gedrückt, um zu sprechen.</string>
-    <string-array name="tips">
-        <item>Damit gemeinsame Playlists funktionieren, muss %1$s wissen, wo Ihre Mediendateien gespeichert sind. Fügen Sie Ihre Medienordner unter 'Einstellungen > Allgemein > Medienverzeichnisse für gemeinsame Playlist' hinzu.</item>
-        <item>Möchten Sie den Video-Player solo verwenden? Wählen Sie einen Player, tippen Sie auf das %1$s-Logo oben und wählen Sie dann 'Offline-Modus'.</item>
-        <item>Sie können Einstellungen immer auf ihre Standardzustände zurücksetzen, indem Sie zu 'Einstellungen -> Erweitert -> Auf Standard zurücksetzen' gehen.</item>
-        <item>Treten Sie demselben Raum wiederholt bei? Speichern Sie ihn als Verknüpfung auf Ihrem Gerät für Ein-Klick-Zugriff, indem Sie auf die kleine Schaltfläche neben 'Raum beitreten' klicken.</item>
-        <item>Jeder Player hat unterschiedliche Stärken. Wenn einer nicht gut mit Ihrem Videoformat funktioniert, versuchen Sie einen anderen.</item>
-        <item>Füge unter „Medien hinzufügen“ einen Videolink ein, und %1$s spielt ihn für den ganzen Raum ab.</item>
-        <item>Wenn Sie den Raum vorübergehend minimieren möchten, ohne ihn zu verlassen, können Sie in den "Bild-in-Bild"-Modus wechseln, wo der Bildschirm ein kleiner schwebender Bildschirm über anderen Apps ist.</item>
-    </string-array>
 </resources>

@@ -29,18 +29,15 @@ class RecentRoomsLeaveTest {
     @Test
     fun theJoinedRoomJoinsTheListOnlyAfterComingBack() {
         DesignHarness.initDatastore()
-        val before = listOf(
-            Preferences.NEVER_SHOW_TIPS.value(), Preferences.REMEMBER_INFO.value(),
-        )
+        val rememberBefore = Preferences.REMEMBER_INFO.value()
         val recentBefore = Preferences.RECENT_JOINS.value()
         val joinBefore = Preferences.JOIN_CONFIG.value()
         try {
             runBlocking {
-                Preferences.NEVER_SHOW_TIPS.set(true)
                 Preferences.REMEMBER_INFO.set(true)
                 datastore.edit { it.remove(Preferences.RECENT_JOINS.prefKey()) }
             }
-            await { Preferences.NEVER_SHOW_TIPS.value() && Preferences.REMEMBER_INFO.value() && Preferences.RECENT_JOINS.value() == null }
+            await { Preferences.REMEMBER_INFO.value() && Preferences.RECENT_JOINS.value() == null }
             val backStack = mutableStateListOf<Screen>(Screen.Home)
             val viewmodel = HomeViewmodel(backStack)
             DesignHarness.drive(widthDp = 400, heightDp = 900, television = false, content = { HomeScreenUI(viewmodel) }) {
@@ -57,8 +54,7 @@ class RecentRoomsLeaveTest {
             }
         } finally {
             runBlocking {
-                Preferences.NEVER_SHOW_TIPS.set(before[0])
-                Preferences.REMEMBER_INFO.set(before[1])
+                Preferences.REMEMBER_INFO.set(rememberBefore)
                 datastore.edit { preferences ->
                     if (recentBefore == null) preferences.remove(Preferences.RECENT_JOINS.prefKey())
                     else preferences[Preferences.RECENT_JOINS.prefKey()] = recentBefore

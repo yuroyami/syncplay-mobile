@@ -174,8 +174,6 @@
     <!-- Settings -->
     <string name="setting_remember_join_info_title">Zapamiętuj informacje o dołączaniu</string>
     <string name="setting_remember_join_info_summary">Zapamiętuje ostatnią nazwę, pokój i serwer.</string>
-    <string name="setting_never_show_tips_title">Nigdy nie pokazuj wskazówek</string>
-    <string name="setting_never_show_tips_summary">Bez porad przy starcie.</string>
     <string name="setting_erase_shortcuts_title">Usuń wszystkie skróty</string>
     <string name="setting_erase_shortcuts_summary">Usuwa wszystkie skróty z ekranu głównego.</string>
     <string name="setting_erase_shortcuts_dialog">Czy na pewno chcesz usunąć wszystkie istniejące skróty?</string>
@@ -312,8 +310,6 @@
     <string name="media_directories_add_folder">Dodaj folder</string>
     <string name="media_directories_delete">Usuń z listy</string>
 
-    <string name="tips_dontshowmetips">Nie pokazuj mi wskazówek</string>
-    <string name="tips_did_ya_know">Czy wiedziałeś?</string>
 
     <!-- Server Hosting -->
     <string name="server_host_port">Port</string>
@@ -725,7 +721,6 @@
     <string name="theme_value_amoled">amoled</string>
     <string name="theme_value_dark">ciemny</string>
     <string name="theme_value_light">jasny</string>
-    <string name="tips_next">Dalej</string>
     <string name="trusted_domains_add">Dodaj</string>
     <string name="trusted_domains_add_hint">example.com</string>
     <string name="trusted_domains_clear">Wyczyść</string>
@@ -875,13 +870,4 @@
     <string name="voice_setting_servers">Serwery wyszukiwania adresu</string>
     <string name="voice_setting_servers_note">Te serwery podają aplikacji jej publiczny adres. Wpisz każdy jako host:port, ze spacją między serwerami.</string>
     <string name="voice_desktop_key">Przytrzymaj klawisz `, aby mówić.</string>
-    <string-array name="tips">
-        <item>Aby wspólne listy odtwarzania działały, %1$s musi wiedzieć, gdzie przechowywane są twoje pliki multimedialne. Dodaj swoje foldery z mediami w 'Ustawienia > Ogólne > Katalogi mediów dla wspólnej listy odtwarzania'.</item>
-        <item>Chcesz używać odtwarzacza wideo solo? Wybierz odtwarzacz, stuknij w logo %1$s powyżej, a następnie wybierz 'Tryb offline'.</item>
-        <item>Zawsze możesz przywrócić ustawienia do stanów domyślnych, przechodząc do 'Ustawienia -> Zaawansowane -> Przywróć domyślne'</item>
-        <item>Dołączasz wielokrotnie do tego samego pokoju? Zapisz go jako skrót na swoim urządzeniu dla dostępu jednym dotknięciem, klikając mały przycisk obok 'Dołącz do pokoju'.</item>
-        <item>Każdy odtwarzacz ma różne zalety. Jeśli jeden nie działa dobrze z twoim formatem wideo, spróbuj innego.</item>
-        <item>Wklej link do filmu w „Dodaj media”, a %1$s odtworzy go dla całego pokoju.</item>
-        <item>Jeśli chcesz tymczasowo zminimalizować pokój bez opuszczania go, możesz przejść w tryb "Obraz w obrazie", gdzie ekran jest małym pływającym okienkiem nad innymi aplikacjami.</item>
-    </string-array>
 </resources>

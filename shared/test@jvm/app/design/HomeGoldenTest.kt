@@ -51,7 +51,6 @@ import syncplaymobile.shared.generated.resources.kiteplayer
 import syncplaymobile.shared.generated.resources.mpv
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -153,23 +152,10 @@ class HomeGoldenTest {
         }
     }
 
-    /** The tips setting before the test. [saveJoin] turns the tips off for the renders. */
-    private var tipsBefore = false
-
     @BeforeTest
-    fun rememberTips() {
-        DesignHarness.initDatastore()
-        tipsBefore = Preferences.NEVER_SHOW_TIPS.value()
-    }
-
-    // The store is shared by the whole run, so a later class must not find the tips off.
-    @AfterTest
-    fun restoreTips() {
-        runBlocking { Preferences.NEVER_SHOW_TIPS.set(tipsBefore) }
-    }
+    fun openStore() = DesignHarness.initDatastore()
 
     private fun saveJoin(config: JoinConfig?) = runBlocking {
-        Preferences.NEVER_SHOW_TIPS.set(true)
         // The store is shared by every test in this run, so a join made elsewhere must not add a row here.
         saveRecents(emptyList())
         if (config == null) {

@@ -63,8 +63,6 @@
     <string name="settings_categ_network">Rete</string>
     <string name="settings_categ_advanced">Avanzate</string>
     <string name="setting_remember_join_info_title">Ricorda informazioni di accesso</string>
-    <string name="setting_never_show_tips_title">Non mostrare mai suggerimenti</string>
-    <string name="setting_never_show_tips_summary">Questo impedirà la visualizzazione dei suggerimenti all'avvio dell'app.</string>
     <string name="setting_erase_shortcuts_title">Cancella tutti i collegamenti sulla home</string>
     <string name="setting_erase_shortcuts_summary">Questo cancellerà tutti i collegamenti rapidi 'quick run' che hai creato tramite la schermata principale per salvare le configurazioni della tua stanza.</string>
     <string name="setting_erase_shortcuts_dialog">Sei sicuro di cancellare tutti i collegamenti esistenti?</string>

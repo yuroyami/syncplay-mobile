@@ -198,6 +198,9 @@ interface PlatformCallback {
      */
     fun launchSystemFilePicker(onResult: (String?) -> Unit)
 
+    /** Asks the store for its own review sheet, or null where the app has no store that offers one. */
+    val storeReview: (() -> Unit)? get() = null
+
     /** Puts [text] on the system clipboard. */
     fun copyText(text: String)
 

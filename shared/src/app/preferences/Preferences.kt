@@ -142,8 +142,9 @@ object Preferences {
      */
     val SERVER_SALT = Pref("misc_server_salt", "")
 
-    /** How many cold starts have shown the tips. The tips stop on their own after a few. */
-    val TIPS_SHOWN_COUNT = Pref("misc_tips_shown_count", 0)
+    /** How many launches count for the store review. See app.home.countLaunchForReview. */
+    val REVIEW_LAUNCHES = Pref("misc_review_launches", 0)
+
     val JOIN_CONFIG = Pref<String?>("misc_join_config", null)
 
     /** The recent joins as JSON, newest first, with no password. See RecentJoins. */
@@ -286,11 +287,6 @@ object Preferences {
         title = { it.settingRememberJoinInfoTitle }
         summary = { it.settingRememberJoinInfoSummary }
         icon = Icons.Filled.Face
-    }
-    val NEVER_SHOW_TIPS = Pref("pref_never_show_tips", false) {
-        title = { it.settingNeverShowTipsTitle }
-        summary = { it.settingNeverShowTipsSummary }
-        icon = Icons.Filled.Lightbulb
     }
     /** Shows the explanation under every settings row, not only after a long press. */
     val SHOW_SETTING_DESCRIPTIONS = Pref("pref_show_setting_descriptions", false) {

@@ -94,16 +94,13 @@ import app.home.components.HomeEnginePicker
 import app.home.components.HomeTopBar
 import app.home.components.RecentRoomsKey
 import app.home.components.RecentRoomsLayer
-import app.home.components.PopupDidYaKnow.DidYaKnowPopup
 import app.i18n.AppStrings
 import app.i18n.strings
 import app.preferences.Preferences
-import app.preferences.Preferences.NEVER_SHOW_TIPS
 import app.preferences.Preferences.PLAYER_ENGINE
 import app.preferences.Preferences.REMEMBER_INFO
 import app.preferences.Preferences.SERVER_PASSWORD
 import app.preferences.Preferences.SERVER_PORT
-import app.preferences.Preferences.TIPS_SHOWN_COUNT
 import app.preferences.preferencesLoadFailure
 import app.preferences.set
 import app.preferences.value
@@ -144,11 +141,11 @@ import app.utils.ioDispatcher
 import app.utils.platform
 import app.uicomponents.LocalIsTelevision
 import app.utils.platformCallback
+import app.utils.storeReview
 import app.utils.substringSafely
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 val officialServers = listOf("syncplay.pl:8995", "syncplay.pl:8996", "syncplay.pl:8997", "syncplay.pl:8998", "syncplay.pl:8999")
@@ -241,19 +238,13 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
     }
 
     val television = LocalIsTelevision.current
-    val didYaKnowPopup = remember { mutableStateOf(false) }
-    DidYaKnowPopup(didYaKnowPopup)
-    LaunchedEffect(null) {
-        withContext(ioDispatcher) {
-            delay(1000)
-            // The tips show a few times only, and never after the user has entered a room in this
-            // session. The switch in the popup turns them off for good.
-            val shown = TIPS_SHOWN_COUNT.value()
-            if (!globalViewmodel.hasEnteredRoomOnce && !NEVER_SHOW_TIPS.value() && shown < TIPS_MAX_SHOWINGS) {
-                TIPS_SHOWN_COUNT.set(shown + 1)
-                didYaKnowPopup.value = true
-            }
-        }
+    LaunchedEffect(Unit) {
+        // The home screen appears again after each room, but a launch counts once.
+        if (globalViewmodel.reviewChecked) return@LaunchedEffect
+        globalViewmodel.reviewChecked = true
+        delay(REVIEW_DELAY_MS)
+        // A link or a shortcut opens a room at once, and the store must not cover it.
+        if (viewmodel.backStack.lastOrNull() is Screen.Home) countLaunchForReview(storeReview)
     }
 
     // A file or link dropped onto the home screen plays in a room of its own, as Watch alone does (desktop).
@@ -996,11 +987,8 @@ private fun FormField(
     }
 }
 
-/**
- * How many times the tips popup shows before it stops by itself. Every time the home screen
- * appears before the first room of a session counts, not only a cold start.
- */
-private const val TIPS_MAX_SHOWINGS = 3
+/** How long the home screen shows before the app may ask for a store review. */
+private const val REVIEW_DELAY_MS = 1500L
 
 /** A validation error of the join form. [message] gives its text in the current language. */
 private enum class JoinError { Username, Room, ServerChoice, Address, Port, PortRange }

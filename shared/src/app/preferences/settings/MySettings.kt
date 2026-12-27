@@ -71,7 +71,6 @@ import app.preferences.Preferences.MSG_MAXCOUNT
 import app.preferences.Preferences.MSG_OUTLINE_THICKNESS
 import app.preferences.Preferences.MSG_SHADOW_ACTIVATE
 import app.preferences.Preferences.NETWORK_ENGINE
-import app.preferences.Preferences.NEVER_SHOW_TIPS
 import app.preferences.Preferences.PAUSE_ON_SOMEONE_LEAVE
 import app.preferences.Preferences.READY_FIRST_HAND
 import app.preferences.Preferences.RECONNECTION_INTERVAL
@@ -104,7 +103,6 @@ val GLOBAL_GENERAL = SettingCategory(
     icon = Icons.Filled.SettingsSuggest
 ) {
     +REMEMBER_INFO
-    +NEVER_SHOW_TIPS
     +SHOW_SETTING_DESCRIPTIONS
     +HAPTICS_ON_CONTROLS
         +REDUCE_MOTION

@@ -50,11 +50,8 @@ class SyncplayViewmodel : ViewModel() {
      */
     val isSharedPlaylistEnabled = mutableStateOf(true)
 
-    /**
-     * Whether the user has entered a room at least once during this app session. The home screen
-     * shows its tips only before that.
-     */
-    var hasEnteredRoomOnce = false
+    /** Whether the home screen has already counted this launch for the store review. */
+    var reviewChecked = false
 
     /** A weak reference to the room's view model. The platform hosts (SyncplayActivity, the iOS
      * and desktop apps) reach it through this, and a cleared view model can still be collected.

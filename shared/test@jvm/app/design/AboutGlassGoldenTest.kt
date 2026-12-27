@@ -19,9 +19,6 @@ import app.Screen
 import app.home.HomeScreenUI
 import app.home.HomeViewmodel
 import app.home.components.PopupAPropos
-import app.preferences.Preferences
-import app.preferences.set
-import app.preferences.value
 import app.theme.DAYLIGHT
 import app.theme.SaveableTheme
 import app.theme.TRINITY
@@ -35,7 +32,6 @@ import app.uicomponents.frames.ModalSize
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -76,9 +72,6 @@ class AboutGlassGoldenTest {
     /** Renders [content] into a [widthDp] x [heightDp] image and returns its file and text layouts. */
     private fun render(name: String, theme: SaveableTheme, widthDp: Int, heightDp: Int, content: @Composable () -> Unit): Pair<File, List<TextLayoutResult>> {
         DesignHarness.initDatastore()
-        // The home screen opens its tips popup at start, and the harness draws a dialog over everything.
-        val tipsBefore = Preferences.NEVER_SHOW_TIPS.value()
-        runBlocking { Preferences.NEVER_SHOW_TIPS.set(true) }
         val density = Density(2f, 1f)
         val scene = DesignHarness.onUiThread {
             ImageComposeScene(width = widthDp * 2, height = heightDp * 2, density = density, coroutineContext = Dispatchers.Main.immediate) {
@@ -97,8 +90,6 @@ class AboutGlassGoldenTest {
             file to texts
         } finally {
             DesignHarness.onUiThread { scene.close() }
-            // The store is shared by the whole run, so a later class must not find the tips off.
-            runBlocking { Preferences.NEVER_SHOW_TIPS.set(tipsBefore) }
         }
     }
 

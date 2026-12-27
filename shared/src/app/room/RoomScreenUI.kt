@@ -74,7 +74,6 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.LocalGlobalViewmodel
 import app.LocalRoomUiState
 import app.home.InviteLink
 import app.home.PendingJoin
@@ -392,13 +391,11 @@ fun RoomScreenUI(viewmodel: RoomViewmodel) {
             RoomAsks(viewmodel)
         }
 
-        val globalViewmodel = LocalGlobalViewmodel.current
         /* A rejoin of the last room reopens the card the user left open (RoomMemory). Any other
          * start is fresh, and the user list opens so a newcomer sees who is here. The list waits
          * for the roster to have someone in it, not for a fixed delay. A solo room starts fresh. */
         var freshStart by remember { mutableStateOf(false) }
         LaunchedEffect(viewmodel) {
-            globalViewmodel.hasEnteredRoomOnce = true
             val join = viewmodel.joinConfig
             val restored = RoomMemory.start(join)
             restored?.let(viewmodel.uiState::restore)

@@ -174,8 +174,6 @@
     <!-- Settings -->
     <string name="setting_remember_join_info_title">تذكر معلومات الانضمام</string>
     <string name="setting_remember_join_info_summary">يحفظ آخر اسم وغرفة وخادم استخدمتها.</string>
-    <string name="setting_never_show_tips_title">عدم إظهار النصائح أبداً</string>
-    <string name="setting_never_show_tips_summary">بلا نصائح عند التشغيل.</string>
     <string name="setting_erase_shortcuts_title">مسح جميع اختصارات الشاشة الرئيسية</string>
     <string name="setting_erase_shortcuts_summary">يزيل كل اختصارات الشاشة الرئيسية.</string>
     <string name="setting_erase_shortcuts_dialog">هل تريد حقاً مسح جميع الاختصارات الموجودة؟</string>
@@ -312,8 +310,6 @@
     <string name="media_directories_add_folder">إضافة مجلد</string>
     <string name="media_directories_delete">إزالة من القائمة</string>
 
-    <string name="tips_dontshowmetips">لا تظهر لي النصائح</string>
-    <string name="tips_did_ya_know">هل تعلم؟</string>
 
     <!-- Server hosting -->
     <string name="room_gif_no_results">لم يتم العثور على نتائج</string>
@@ -714,7 +710,6 @@
     <string name="theme_value_amoled">أموليد</string>
     <string name="theme_value_dark">داكن</string>
     <string name="theme_value_light">فاتح</string>
-    <string name="tips_next">التالي</string>
     <string name="trusted_domains_add">إضافة</string>
     <string name="trusted_domains_add_hint">example.com</string>
     <string name="trusted_domains_clear">مسح</string>
@@ -864,13 +859,4 @@
     <string name="voice_setting_servers">خوادم البحث عن العنوان</string>
     <string name="voice_setting_servers_note">تخبر هذه الخوادم التطبيق بعنوانه العام. اكتب كل خادم بالشكل host:port، مع مسافة بين الخوادم.</string>
     <string name="voice_desktop_key">اضغط باستمرار على مفتاح ` للتحدث.</string>
-    <string-array name="tips">
-        <item>لكي تعمل قوائم التشغيل المشتركة، يحتاج %1$s لمعرفة مكان تخزين ملفات الوسائط. أضف مجلدات الوسائط في 'الإعدادات > عام > مجلدات الوسائط لقائمة التشغيل المشتركة'.</item>
-        <item>تريد استخدام مشغل الفيديو بمفردك؟ اختر مشغلاً، اضغط على شعار %1$s في الأعلى، ثم اختر 'الوضع غير المتصل'.</item>
-        <item>يمكنك دائماً إعادة تعيين الإعدادات إلى حالتها الافتراضية بالانتقال إلى 'الإعدادات -> متقدم -> إعادة تعيين إلى الافتراضي'</item>
-        <item>تنضم إلى نفس الغرفة بشكل متكرر؟ احفظها كاختصار على جهازك للوصول السريع بنقرة واحدة عن طريق النقر على الزر الصغير بجوار 'الانضمام للغرفة'.</item>
-        <item>لكل مشغل نقاط قوة مختلفة. إذا لم يعمل أحدها بشكل جيد مع تنسيق الفيديو، جرب آخر.</item>
-        <item>الصق رابط فيديو تحت «إضافة وسائط»، وسيشغّله %1$s للغرفة كلها.</item>
-        <item>إذا كنت تريد تصغير الغرفة مؤقتاً دون المغادرة، يمكنك الانتقال إلى وضع "صورة داخل صورة" حيث تكون الشاشة عبارة عن شاشة عائمة صغيرة فوق التطبيقات الأخرى.</item>
-    </string-array>
 </resources>

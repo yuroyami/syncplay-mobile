@@ -165,8 +165,6 @@
     <!-- Settings -->
     <string name="setting_remember_join_info_title">Запомнить информацию о присоединении</string>
     <string name="setting_remember_join_info_summary">Запоминает последние имя, комнату и сервер.</string>
-    <string name="setting_never_show_tips_title">Никогда не показывать подсказки</string>
-    <string name="setting_never_show_tips_summary">Без подсказок при запуске.</string>
     <string name="setting_erase_shortcuts_title">Удалить все ярлыки домашнего экрана</string>
     <string name="setting_erase_shortcuts_summary">Удаляет все ярлыки с главного экрана.</string>
     <string name="setting_erase_shortcuts_dialog">Вы действительно хотите удалить все существующие ярлыки?</string>
@@ -303,8 +301,6 @@
     <string name="media_directories_add_folder">Добавить папку</string>
     <string name="media_directories_delete">Удалить из списка</string>
 
-    <string name="tips_dontshowmetips">Не показывать мне подсказки</string>
-    <string name="tips_did_ya_know">А вы знали?</string>
 
     <!-- Server Hosting -->
     <string name="server_host_port">Порт</string>
@@ -716,7 +712,6 @@
     <string name="theme_value_amoled">amoled</string>
     <string name="theme_value_dark">тёмная</string>
     <string name="theme_value_light">светлая</string>
-    <string name="tips_next">Дальше</string>
     <string name="trusted_domains_add">Добавить</string>
     <string name="trusted_domains_add_hint">example.com</string>
     <string name="trusted_domains_clear">Очистить</string>
@@ -866,13 +861,4 @@
     <string name="voice_setting_servers">Серверы определения адреса</string>
     <string name="voice_setting_servers_note">Эти серверы сообщают приложению его публичный адрес. Запишите каждый как host:port, через пробел.</string>
     <string name="voice_desktop_key">Удерживайте клавишу `, чтобы говорить.</string>
-    <string-array name="tips">
-        <item>Для работы общих списков воспроизведения %1$s необходимо знать, где хранятся ваши медиафайлы. Добавьте свои медиапапки в 'Настройки > Общие > Папки с медиа для общего списка воспроизведения'.</item>
-        <item>Хотите использовать видеоплеер отдельно? Выберите плеер, нажмите на логотип %1$s выше, затем выберите 'Автономный режим'.</item>
-        <item>Вы всегда можете сбросить настройки к значениям по умолчанию, перейдя в 'Настройки -> Расширенные -> Сбросить к умолчаниям'.</item>
-        <item>Часто присоединяетесь к одной и той же комнате? Сохраните её как ярлык на вашем устройстве для доступа в одно касание, нажав на маленькую кнопку рядом с 'Присоединиться к комнате'.</item>
-        <item>Каждый плеер имеет разные преимущества. Если один не работает хорошо с вашим форматом видео, попробуйте другой.</item>
-        <item>Вставьте ссылку на видео в «Добавить медиа», и %1$s воспроизведёт его для всей комнаты.</item>
-        <item>Если вы хотите временно свернуть комнату без выхода, вы можете перейти в режим "Картинка в картинке", где экран становится маленьким плавающим окном поверх других приложений.</item>
-    </string-array>
 </resources>

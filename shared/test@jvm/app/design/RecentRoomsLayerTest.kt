@@ -75,28 +75,26 @@ class RecentRoomsLayerTest {
     fun fill() {
         DesignHarness.initDatastore()
         before = listOf(
-            Preferences.NEVER_SHOW_TIPS.value(), Preferences.REMEMBER_INFO.value(),
+            Preferences.REMEMBER_INFO.value(),
             Preferences.RECENT_JOINS.value(), Preferences.JOIN_CONFIG.value(),
         )
         val join = Json.encodeToString(JoinConfig(user = "yuroyami", room = "movie-night", ip = "syncplay.pl", port = 8997))
         val list = Json.encodeToString(recents)
         runBlocking {
-            Preferences.NEVER_SHOW_TIPS.set(true)
             Preferences.REMEMBER_INFO.set(true)
             Preferences.JOIN_CONFIG.set(join)
             Preferences.RECENT_JOINS.set(list)
         }
-        await { Preferences.RECENT_JOINS.value() == list && Preferences.JOIN_CONFIG.value() == join && Preferences.NEVER_SHOW_TIPS.value() }
+        await { Preferences.RECENT_JOINS.value() == list && Preferences.JOIN_CONFIG.value() == join }
     }
 
     // The store is shared by the whole run, so the next class must find it as it was.
     @AfterTest
     fun restore() {
         runBlocking {
-            Preferences.NEVER_SHOW_TIPS.set(before[0] as Boolean)
-            Preferences.REMEMBER_INFO.set(before[1] as Boolean)
-            Preferences.RECENT_JOINS.set(before[2] as String? ?: "[]")
-            (before[3] as String?)?.let { Preferences.JOIN_CONFIG.set(it) }
+            Preferences.REMEMBER_INFO.set(before[0] as Boolean)
+            Preferences.RECENT_JOINS.set(before[1] as String? ?: "[]")
+            (before[2] as String?)?.let { Preferences.JOIN_CONFIG.set(it) }
         }
     }
 

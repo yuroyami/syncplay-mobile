@@ -350,7 +350,6 @@ class HomeFocusTest {
         block: (HomeForm) -> Unit,
     ) {
         DesignHarness.initDatastore()
-        val previousTips = Preferences.NEVER_SHOW_TIPS.value()
         val previousJoin = Preferences.JOIN_CONFIG.value()
         val previousRecent = Preferences.RECENT_JOINS.value()
         saveJoin(config)
@@ -400,7 +399,6 @@ class HomeFocusTest {
             } finally {
                 store.clear()
                 runBlocking {
-                    Preferences.NEVER_SHOW_TIPS.set(previousTips)
                     if (previousJoin == null) {
                         datastore.edit { it.remove(Preferences.JOIN_CONFIG.prefKey()) }
                     } else {
@@ -417,15 +415,11 @@ class HomeFocusTest {
     }
 
     private fun saveJoin(config: JoinConfig) = runBlocking {
-        Preferences.NEVER_SHOW_TIPS.set(true)
         val json = Json.encodeToString(config)
         Preferences.JOIN_CONFIG.set(json)
         var tries = 0
         while (Preferences.JOIN_CONFIG.value() != json && tries++ < 50) Thread.sleep(20)
         assertEquals(json, Preferences.JOIN_CONFIG.value(), "the join config never reached the datastore")
-        tries = 0
-        while (!Preferences.NEVER_SHOW_TIPS.value() && tries++ < 50) Thread.sleep(20)
-        assertTrue(Preferences.NEVER_SHOW_TIPS.value(), "the tips switch never reached the datastore")
     }
 
     private fun clearRecentJoins() = runBlocking {

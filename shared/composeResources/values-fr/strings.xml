@@ -174,8 +174,6 @@
     <!-- Settings -->
     <string name="setting_remember_join_info_title">Se souvenir des infos de connexion</string>
     <string name="setting_remember_join_info_summary">Retient vos derniers nom, salle et serveur utilisés.</string>
-    <string name="setting_never_show_tips_title">Ne jamais afficher les astuces</string>
-    <string name="setting_never_show_tips_summary">Pas d'astuces au lancement.</string>
     <string name="setting_erase_shortcuts_title">Effacer tous les raccourcis</string>
     <string name="setting_erase_shortcuts_summary">Supprime tous les raccourcis de l'écran d'accueil.</string>
     <string name="setting_erase_shortcuts_dialog">Souhaitez-vous vraiment effacer tous les raccourcis existants ?</string>
@@ -312,8 +310,6 @@
     <string name="media_directories_add_folder">Ajouter un dossier</string>
     <string name="media_directories_delete">Supprimer de la liste</string>
 
-    <string name="tips_dontshowmetips">Ne plus afficher les astuces</string>
-    <string name="tips_did_ya_know">Le saviez-vous ?</string>
 
     <!-- Server hosting -->
     <string name="server_host_start">Démarrer le serveur</string>
@@ -731,7 +727,6 @@
     <string name="theme_value_amoled">amoled</string>
     <string name="theme_value_dark">sombre</string>
     <string name="theme_value_light">clair</string>
-    <string name="tips_next">Suivant</string>
     <string name="trusted_domains_add">Ajouter</string>
     <string name="trusted_domains_add_hint">example.com</string>
     <string name="trusted_domains_clear">Effacer</string>
@@ -881,13 +876,4 @@
     <string name="voice_setting_servers">Serveurs de recherche d'adresse</string>
     <string name="voice_setting_servers_note">Ces serveurs indiquent à l'application son adresse publique. Écrivez chacun sous la forme host:port, avec un espace entre les serveurs.</string>
     <string name="voice_desktop_key">Maintenez la touche ` pour parler.</string>
-    <string-array name="tips">
-        <item>Pour que les playlists partagées fonctionnent, %1$s doit savoir où sont stockés vos fichiers multimédias. Ajoutez vos dossiers dans 'Paramètres > Général > Répertoires multimédias pour la playlist partagée'.</item>
-        <item>Vous voulez utiliser le lecteur vidéo seul ? Sélectionnez un lecteur, appuyez sur le logo %1$s, puis choisissez 'Mode hors ligne'.</item>
-        <item>Vous pouvez réinitialiser les paramètres par défaut dans 'Paramètres -> Avancés -> Réinitialiser par défaut'</item>
-        <item>Vous rejoignez souvent la même salle ? Sauvegardez-la en raccourci sur votre appareil pour y accéder en un tapotement, en cliquant sur le petit bouton à côté de 'Rejoindre la salle'.</item>
-        <item>Chaque lecteur a ses forces. Si l’un d’eux ne fonctionne pas bien avec votre format vidéo, essayez-en un autre.</item>
-        <item>Collez le lien d’une vidéo sous « Ajouter média », et %1$s la lit pour tout le salon.</item>
-        <item>Si vous souhaitez minimiser temporairement la salle sans quitter, activez le mode "Picture-in-Picture" et gardez l'écran en flottant par-dessus les autres applications.</item>
-    </string-array>
 </resources>

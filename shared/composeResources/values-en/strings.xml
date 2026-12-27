@@ -333,8 +333,6 @@
     <!-- Settings -->
     <string name="setting_remember_join_info_title">Remember joining info</string>
     <string name="setting_remember_join_info_summary">Keeps your last used name, room and server.</string>
-    <string name="setting_never_show_tips_title">Never show tips</string>
-    <string name="setting_never_show_tips_summary">No tips at launch.</string>
     <string name="setting_erase_shortcuts_title">Erase all home shortcuts</string>
     <string name="setting_erase_shortcuts_summary">Removes every home screen shortcut.</string>
     <string name="setting_erase_shortcuts_dialog">Do you really wish to erase all existing shortcuts ?</string>
@@ -628,8 +626,6 @@
     <string name="about_independent">An independent client for the Syncplay protocol, with thanks to the maintainers who made it open.</string>
     <string name="about_website">syncplay.pl</string>
 
-    <string name="tips_dontshowmetips">No more tips</string>
-    <string name="tips_did_ya_know">Did ya know?</string>
 
     <string name="room_gestures_panel_title">Gestures</string>
     <string name="uisetting_chat_colors_entry_summary">Set the color of each part of chat messages</string>
@@ -790,7 +786,6 @@
     <!-- %1$s is a room name. -->
     <string name="home_recent_forget">Remove %1$s from recent rooms</string>
     <string name="home_recent_password">This server needs its password. Type it, then join.</string>
-    <string name="tips_next">Next</string>
     <!-- Theming (design overhaul) -->
     <string name="theme_delete_question">Delete this theme?</string>
     <string name="theme_save_as_new">Save as new</string>
@@ -1041,16 +1036,4 @@
     <string name="voice_setting_servers">Address lookup servers</string>
     <string name="voice_setting_servers_note">These servers tell the app its public address. Write each one as host:port, with a space between servers.</string>
     <string name="voice_desktop_key">Hold the ` key to talk.</string>
-    <string-array name="tips">
-        <!-- %1$s is the app name, Synkplay. -->
-        <item>For shared playlists to work, %1$s needs to know where your media files are stored. Add your media folders in 'Settings > General > Media Directories for Shared Playlist'.</item>
-        <!-- %1$s is the app name, Synkplay. -->
-        <item>Want to use the video player solo? Select a player, tap the %1$s logo above, then choose 'Offline Mode'.</item>
-        <item>You can always reset settings to their default states by going to 'Settings -> Advanced -> Reset to Default'</item>
-        <item>Joining the same room repeatedly? Save it as a shortcut on your device for one-tap access by clicking the small button next to 'Join Room'.</item>
-        <item>Each player has different strengths. If one doesn't work well with your video format, try another.</item>
-        <!-- %1$s is the app name, Synkplay. -->
-        <item>Paste a link to a video under Add Media, and %1$s plays it for the whole room.</item>
-        <item>If you want to minimize the room temporarily without leaving, you can go into "Picture-in-Picture" mode where the screen is a small floating screen above other apps.</item>
-    </string-array>
 </resources>

@@ -63,8 +63,6 @@
     <string name="settings_categ_network">Jaringan</string>
     <string name="settings_categ_advanced">Lanjutan</string>
     <string name="setting_remember_join_info_title">Ingat info bergabung</string>
-    <string name="setting_never_show_tips_title">Jangan pernah tampilkan tips</string>
-    <string name="setting_never_show_tips_summary">Ini akan mencegah tips muncul saat aplikasi dibuka.</string>
     <string name="setting_erase_shortcuts_title">Hapus semua pintasan layar utama</string>
     <string name="setting_erase_shortcuts_summary">Ini akan menghapus semua pintasan layar utama 'quick run' yang Anda buat melalui layar utama untuk menyimpan konfigurasi room Anda.</string>
     <string name="setting_erase_shortcuts_dialog">Apakah Anda benar-benar ingin menghapus semua pintasan yang ada?</string>
