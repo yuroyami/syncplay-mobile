@@ -12,7 +12,7 @@ Written for people who use the app. The full engineering history is in the commi
 - Android: fixed the status strip at the top of the portrait room, which could turn white and move when the keyboard or the GIF panel opened, on some phones.
 - Android: page links (YT, SoundCloud and others) now play only in the ExoPlayer-only APK. The Google Play app and the full APK no longer play them, and play only links that point directly at a media file or stream. The desktop app still plays page links.
 - The "Did ya know?" tips no longer open at the start, and their setting is gone.
-- iOS: the App Store may now ask you for a review, on a few launches and never on the first one.
+- iOS: the App Store may now ask you for a review when the app starts, but never on the first start.
 - Fixed the connection to servers that answered "This server does not support TLS" although they do support it. (#252)
 - Fixed several ways in which one person could pause or move the whole room without doing anything: with no file open, with a player that starts slowly, or while a file loads or fails to open. (#253, #254, #265, #273, #274, #275)
 - Your room no longer hears about the same file twice or with a wrong length, also for music files that do not store their length. (#260, #261, #262, #264)

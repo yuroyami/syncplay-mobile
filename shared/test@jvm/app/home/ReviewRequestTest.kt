@@ -10,7 +10,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The app asks for a store review on a few launches, and never on the first one. */
+/** The app asks for a store review on some launches, and never on the first one. */
 class ReviewRequestTest {
     private var before = 0
 
@@ -26,14 +26,14 @@ class ReviewRequestTest {
     fun restore() = store(before)
 
     @Test
-    fun onlyTheSecondTheTenthAndTheThirtiethLaunchAsk() {
-        val asked = (1..40).filter { launch ->
+    fun theSecondTheFifthAndEveryTenthLaunchAsk() {
+        val asked = (1..50).filter { launch ->
             var asks = 0
             runBlocking { countLaunchForReview { asks++ } }
             await(launch)
             asks == 1
         }
-        assertEquals(listOf(2, 10, 30), asked)
+        assertEquals(listOf(2, 5, 10, 20, 30, 40, 50), asked)
     }
 
     @Test

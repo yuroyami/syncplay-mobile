@@ -4,8 +4,8 @@ import app.preferences.Preferences.REVIEW_LAUNCHES
 import app.preferences.set
 import app.preferences.value
 
-/** The launches that ask for a store review. The first launch never asks, and later asks are rare. */
-private val reviewLaunches = setOf(2, 10, 30)
+/** Whether launch number [launch] asks for a store review: the 2nd, the 5th and every 10th launch. */
+private fun asksForReview(launch: Int): Boolean = launch == 2 || launch == 5 || launch % 10 == 0
 
 /**
  * Counts one launch and calls [ask] when that launch may ask for a store review. The store decides
@@ -16,5 +16,5 @@ internal suspend fun countLaunchForReview(ask: (() -> Unit)?) {
     if (ask == null) return
     val launch = REVIEW_LAUNCHES.value() + 1
     REVIEW_LAUNCHES.set(launch)
-    if (launch in reviewLaunches) ask()
+    if (asksForReview(launch)) ask()
 }
