@@ -237,7 +237,7 @@ plugins:
     header: vlckit/VlcClock.h
   quality-gates:
     enabled: true
-    modules: [ ., ../androidApp, ../desktopApp, ../webApp, ../resolver, ../play-review ]
+    modules: [ ., ../androidApp, ../desktopApp, ../webApp, ../webBridge, ../resolver, ../play-review ]
     detektConfig: ../config/detekt/detekt.yml
 
 # The iOS simulator test executable loads VLCKit from Frameworks/ in its own folder. Each link task

@@ -1,0 +1,21 @@
+product: jvm/app
+
+description: >-
+  The bridge of the web app: a small server that carries the Syncplay protocol from the WebSocket of
+  a browser to the TCP socket of a Syncplay server.
+
+apply:
+  - ../common.module-template.yaml
+
+dependencies:
+  - $libs.netty.handler
+  - $libs.netty.codec.base
+  - $libs.netty.codec.http
+  - $libs.netty.transport
+  - $libs.kotlinx.serialization.json
+
+settings:
+  # The tests use the JUnit 4 API, as the tests of the shared module do.
+  junit: junit-4
+  jvm:
+    mainClass: app.bridge.MainKt

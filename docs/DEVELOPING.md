@@ -21,6 +21,7 @@ Two words appear everywhere in this repository:
 | [`resolver/`](../resolver) | The media resolver. A media resolver turns a page link, such as a YouTube link, into a video stream. Only the desktop app and the exoOnly APK link this module. |
 | [`play-review/`](../play-review) | The review sheet of Google Play. The library behind it is closed source, so only the Google Play app and the full APK link this module. |
 | [`androidApp/`](../androidApp), [`iosApp/`](../iosApp), [`desktopApp/`](../desktopApp), [`webApp/`](../webApp) | The platform app shells. |
+| [`webBridge/`](../webBridge) | The web bridge: a small server program that connects the web app to Syncplay servers. See [Web](#web). |
 | [`build-plugins/`](../build-plugins) | Local build plugins: the generated constants and the release identity, the KSP run, VLCKit, the quality gates, the Android release checks and the desktop installers. |
 | [`tools/android-lint/`](../tools/android-lint) | A small program that runs Android Lint on the Android app. |
 | [`tools/echo-test/`](../tools/echo-test) | A small app that measures how well a device removes the movie sound from its microphone. |
@@ -341,19 +342,44 @@ controls over the video can take clicks. To log every protocol line, set
 
 ## Web
 
-The web target is early work. It runs in a browser, plays video and joins a room that a Synkplay app
-hosts. It cannot reach the official servers. Nothing publishes the web app yet.
+The web app joins a room, plays video and keeps it in sync with the other apps. Nothing publishes
+it yet, so you build it and host it yourself.
 
-Build the web app:
+A browser cannot open a TCP socket, and the official servers and the server of Syncplay PC take only
+TCP. So the web app needs the **web bridge**: a small server program, in [`webBridge/`](../webBridge),
+that carries each line between a browser and a Syncplay server. A room that a Synkplay app hosts on
+your own network needs no bridge.
 
-```bash
-./kotlin build -m webApp -p wasmJs
-```
+### Run it on your computer
 
-The page and its files are in `build/tasks/_webApp_buildWasmJsAppWasmJsDebug/`. Serve that folder
-with any static web server, for example `python3 -m http.server`. A release build
-(`./kotlin build -m webApp -p wasmJs -v release`) writes into
-`build/tasks/_webApp_buildWasmJsAppWasmJsRelease/`.
+1. Build the web app and the bridge:
+
+   ```bash
+   ./kotlin build -m webApp -p wasmJs
+   ./kotlin package -m webBridge -f executable-jar
+   ```
+
+2. Open `build/tasks/_webApp_buildWasmJsAppWasmJsDebug/index.html`. Set the bridge address in it. The
+   next build resets this file.
+
+   ```html
+   <meta name="synkplay-bridge" content="ws://localhost:9100">
+   ```
+
+3. Start the bridge. It needs Java 21 or later.
+
+   ```bash
+   java -jar build/tasks/_webBridge_executableJarJvm/webBridge-jvm-executable.jar --port 9100 --origin http://localhost:8080
+   ```
+
+4. Serve the folder of the web app:
+
+   ```bash
+   python3 -m http.server 8080 -d build/tasks/_webApp_buildWasmJsAppWasmJsDebug
+   ```
+
+5. Open `http://localhost:8080`. An address such as
+   `http://localhost:8080/?user=Web&room=<room>&server=syncplay.pl&port=8997` joins a room directly.
 
 Compile the shared code for the browser without the app:
 
@@ -361,22 +387,90 @@ Compile the shared code for the browser without the app:
 ./kotlin build -m shared -p wasmJs
 ```
 
-- **Servers.** A browser tab cannot open a TCP socket, so `WebSocketNetworkManager` sends the same JSON
-  lines over a WebSocket. The app's own built-in server takes TCP and WebSocket clients on one port.
-  It looks at the first bytes of each connection (`WebSocketGate` on Android and the desktop,
-  `ClientLines` on iOS). The official servers and the server of Syncplay PC take only TCP.
-- **Serve the page over http, or from localhost.** A page served over https can open only a `wss`
-  socket, and the built-in server has no certificate that a browser trusts.
+### Host it
+
+You need a static web host for the page, and a machine for the bridge that can open TCP connections.
+A page on https can open only an encrypted WebSocket (`wss`). The bridge has no certificate of its
+own, so put it behind a reverse proxy that has one.
+
+1. Build the release version. Its files are in `build/tasks/_webApp_buildWasmJsAppWasmJsRelease/`.
+
+   ```bash
+   ./kotlin build -m webApp -p wasmJs -v release
+   ```
+
+2. Set the bridge address in `index.html`, for example `wss://example.org/bridge`.
+3. Start the bridge on the machine of the proxy. `--origin` is the address of your page.
+
+   ```bash
+   java -Xmx128m -jar webBridge-jvm-executable.jar --origin https://example.org --trust-proxy
+   ```
+
+4. Send the bridge path to the bridge. This Caddy file does it, and it also serves the page:
+
+   ```
+   example.org {
+       encode gzip
+       handle_path /bridge/* {
+           reverse_proxy 127.0.0.1:8080
+       }
+       handle {
+           root * /srv/synkplay
+           file_server
+       }
+   }
+   ```
+
+   Compression matters: the page is about 38 MB, and about 10.5 MB with gzip.
+
+`GET /health` on the bridge answers 200 while it runs. `--help` lists all options.
+
+### Limits of the bridge
+
+The bridge is not an open proxy. [`SECURITY.md`](../SECURITY.md) has the rules that a change must keep.
+
+- It connects only to the servers in its list. Without `--server`, these are the official servers.
+- It takes connections only from the pages that `--origin` names.
+- The first line must be a Syncplay `Hello`. A line that is not Syncplay JSON closes the connection.
+- It limits the connections of one visitor, the connections in total, and the lines per second.
+- It leaves about 3 seconds between two connections to one server host. The official server refuses
+  one address that connects faster, and all visitors of a bridge share its address. So one bridge
+  brings about 20 people per minute into rooms of the official servers.
+
+### How it works
+
+- **Servers.** `WebSocketNetworkManager` sends the same JSON lines as the other apps, over a
+  WebSocket. `WebSocketBridge` makes the address of the bridge and reads its close codes.
+- **Without a bridge.** The app's own built-in server takes TCP and WebSocket clients on one port. It
+  looks at the first bytes of each connection (`WebSocketGate` on Android and the desktop,
+  `ClientLines` on iOS). A page on http, or from localhost, joins it directly when the page has no
+  bridge or the bridge does not allow that server. A page on https cannot, because the built-in server
+  has no certificate that a browser trusts.
+- **Encryption.** The bridge encrypts its connection to the server and checks the certificate against
+  the host name. The lock in the room is closed only when the page uses https and the bridge reports
+  an encrypted server connection.
 - **Video.** `WebVideoImpl` puts one `<video>` element in the page under the Compose canvas and erases
-  the canvas over it. The browser decides which formats play. MP4 and WebM play everywhere, and other
-  formats depend on the browser. A refused file shows a message that names its format.
+  the canvas over it.
 - **Subtitles.** A browser reads only WebVTT, so `WebVtt.kt` converts SRT, SSA and ASS. The styling of
   SSA and ASS is lost.
 
-To try it, host a room from the desktop app, serve the page, and open
-`http://127.0.0.1:8080/?user=Web&room=<room>&server=127.0.0.1&port=<port>`.
+### What a browser plays
 
-Some features cannot exist in a browser:
+The browser decides which formats play. The table shows Chrome on macOS.
+
+| File | Plays |
+|---|---|
+| MP4 with H.264 and AAC | Yes |
+| WebM with VP8 and Opus | Yes |
+| MKV with H.264 and AAC | Yes. Firefox and Safari can refuse MKV. |
+| MP4 with HEVC | Yes, where the device has an HEVC decoder |
+| MKV with AC-3 sound | Picture only, with a message about the sound |
+| AVI | No |
+
+A refused file shows a message that names its format. A link must point directly at a media file, and
+a page on https plays only https links.
+
+### What a browser cannot do
 
 - hosting a server, because a tab cannot listen on a port
 - the media resolver, because the `resolver` module runs on the JVM only

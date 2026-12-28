@@ -18,6 +18,9 @@ enum class ConnectionFailure {
 
     /** The server is on the local network, and the system blocks that network for the app. */
     LocalNetwork,
+
+    /** The bridge of the web app may not connect to this server. A retry gets the same answer. */
+    NotOnBridge,
 }
 
 /**
@@ -27,6 +30,7 @@ enum class ConnectionFailure {
  */
 internal fun classifyDialFailure(failure: Throwable): ConnectionFailure? {
     if (failure is TimeoutCancellationException) return ConnectionFailure.TimedOut
+    if (failure is BridgeFailure) return WebSocketBridge.failureOf(failure.closeCode)
     if (isNameResolutionFailure(failure)) return ConnectionFailure.NameNotFound
     var cause: Throwable? = failure
     var depth = 0

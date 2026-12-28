@@ -94,6 +94,7 @@ import app.preferences.Preferences.TLS_REQUIRED
 import app.preferences.Preferences.TRUSTED_DOMAINS
 import app.preferences.Preferences.UNPAUSE_ACTION
 import app.preferences.Preferences.KEEP_SOUND_AWAY
+import app.room.sharedplaylist.mediaFoldersSupported
 import app.utils.supportsBackgroundSound
 import app.room.ui.misc.VisualizerNoticeControl
 
@@ -106,8 +107,9 @@ val GLOBAL_GENERAL = SettingCategory(
     +SHOW_SETTING_DESCRIPTIONS
     +HAPTICS_ON_CONTROLS
         +REDUCE_MOTION
-    +ERASE_SHORTCUTS
-    +MEDIA_DIRECTORIES
+    // A browser has no launcher shortcuts and no media folders.
+    if (platform != Platform.Web) +ERASE_SHORTCUTS
+    if (mediaFoldersSupported) +MEDIA_DIRECTORIES
     +RESUME_PLAYBACK
     // Only a phone or a tablet leaves the screen with the room still wanted. See KEEP_SOUND_AWAY.
     if (supportsBackgroundSound) +KEEP_SOUND_AWAY

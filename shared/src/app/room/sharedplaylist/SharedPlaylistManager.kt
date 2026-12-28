@@ -637,12 +637,8 @@ class SharedPlaylistManager(val viewmodel: RoomViewmodel) : AbstractManager(view
         // Nothing resolved. Show no warning when the requested file is already the one playing.
         if (viewmodel.media?.fileName == fileName) return
 
-        val noFolders = Preferences.MEDIA_DIRECTORIES.value().isEmpty()
-        val message: suspend () -> String = if (noFolders) {
-            { Localization.strings.roomSharedPlaylistNoDirectories }
-        } else {
-            { Localization.strings.roomSharedPlaylistNotFound(fileName) }
-        }
+        val noFolders = mediaFoldersSupported && Preferences.MEDIA_DIRECTORIES.value().isEmpty()
+        val message: suspend () -> String = { missingFileText(Localization.strings, fileName, noFolders) }
         // The room asks how to find the file, with the same text. The chat line keeps a record.
         missingFile.value = MissingFile(fileName, noFolders)
         viewmodel.dispatcher.broadcastMessage(message = message, isChat = false)

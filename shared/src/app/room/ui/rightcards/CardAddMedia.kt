@@ -230,7 +230,7 @@ object CardAddMedia {
             form = form,
             kind = kind,
             urlFocus = urlFocus,
-            onPaste = { scope.launch { clipboard.getClipEntry()?.getText()?.let { form.url = it } } },
+            onPaste = { scope.launch { (platformCallback.clipboardText() ?: clipboard.getClipEntry()?.getText())?.let { form.url = it } } },
             onCancel = onCancel,
             onPlay = ::play,
         )
@@ -321,7 +321,8 @@ object CardAddMedia {
     }
 
     // No site names here: a direct link is what the app is built for, and a media site is extra.
-    private fun supportedSites(s: AppStrings) = s.roomLinkSitesFull
+    private fun supportedSites(s: AppStrings) =
+        if (platform == Platform.Web) s.roomLinkDirectOnly else s.roomLinkSitesFull
 
     /** The kind of a pasted link, as far as the app can tell before the user confirms it. */
     internal enum class LinkKind { Empty, Direct, Resolvable, ResolverOff, Unknown }

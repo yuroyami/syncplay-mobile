@@ -105,6 +105,10 @@ jobs:
       - name: Run the resolver tests
         run: ./kotlin test -m resolver -p jvm
 
+      # The tests of the web bridge, which connects the web app to Syncplay servers.
+      - name: Run the web bridge tests
+        run: ./kotlin test -m webBridge
+
       # The licences screen reads a committed file. It must list the libraries that the app ships
       # now. The check runs on the Mac, because it also reads the dependency graph of the iOS code.
       - name: Check the licences file

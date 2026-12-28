@@ -13,6 +13,7 @@ import app.protocol.network.NetworkManager
 import app.protocol.network.WebSocketNetworkManager
 import app.room.RoomViewmodel
 import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.WebFile
 import io.github.vinceglb.filekit.name
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
@@ -93,8 +94,12 @@ actual fun getFileName(uri: PlatformFile): String? = runCatching { uri.name.take
 actual fun getFolderName(uri: String): String? =
     uri.trimEnd('/').substringAfterLast('/').takeIf { it.isNotBlank() }
 
-/** Reading a picked file's size is a suspend call on this platform, and this contract is not. */
-actual fun getFileSize(uri: PlatformFile): Long? = null
+/** FileKit reads the size in a suspend call. The browser's own file object has it at once. */
+actual fun getFileSize(uri: PlatformFile): Long? =
+    (uri.webFile as? WebFile.FileWrapper)?.file?.let { jsFileSize(it).toLong() }
+
+/** A Double, because a JavaScript number is one. It counts bytes exactly up to 2^53. */
+private fun jsFileSize(file: JsAny): Double = js("file.size")
 
 actual fun getLogDirectoryPath(): String? = null
 
@@ -123,10 +128,7 @@ actual fun getMpvConfFilePath(): String? = null
 
 /* ---- the page as an environment ----------------------------------------------------------- */
 
-/**
- * In a browser, clipboard reads are asynchronous and need permission, and this contract is
- * neither. So paste from the clipboard is unavailable instead of wrong.
- */
+/** Always null: a browser reads the clipboard asynchronously, see [app.WebPlatformCallback.clipboardText]. */
 actual fun ClipEntry.getText(): String? = null
 
 /**

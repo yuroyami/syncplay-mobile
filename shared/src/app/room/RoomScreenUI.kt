@@ -127,6 +127,8 @@ import app.uicomponents.awaitFrameTime
 import app.uicomponents.LocalScreenReaderActive
 import app.uicomponents.frames.NoticeHost
 import app.uicomponents.glassBackdropLayer
+import app.room.sharedplaylist.mediaFoldersSupported
+import app.room.sharedplaylist.missingFileText
 import app.utils.EnterRoomMode
 import app.utils.platformCallback
 import dev.chrisbanes.haze.rememberHazeState
@@ -531,10 +533,12 @@ private fun MissingFileAsk(viewmodel: RoomViewmodel) {
         title = strings.roomSharedPlaylistMissingTitle,
         size = ModalSize.Ask,
         actions = {
-            SecondaryAction(
-                text = strings.roomSharedPlaylistButtonSetMediaDirectories,
-                onClick = { playlist.dismissMissingFile(); foldersOpen.value = true },
-            )
+            if (mediaFoldersSupported) {
+                SecondaryAction(
+                    text = strings.roomSharedPlaylistButtonSetMediaDirectories,
+                    onClick = { playlist.dismissMissingFile(); foldersOpen.value = true },
+                )
+            }
             PrimaryAction(
                 text = strings.roomSharedPlaylistFindFile,
                 onClick = { playlist.dismissMissingFile(); picker.launch() },
@@ -542,7 +546,7 @@ private fun MissingFileAsk(viewmodel: RoomViewmodel) {
         },
     ) {
         Text(
-            text = if (asked.noFolders) strings.roomSharedPlaylistNoDirectories else strings.roomSharedPlaylistNotFound(asked.name),
+            text = missingFileText(strings, asked.name, asked.noFolders),
             style = Type.note,
             color = palette.inkDim,
         )

@@ -272,13 +272,17 @@ abstract class NetworkManager(val viewmodel: RoomViewmodel) : AbstractManager(vi
      * rather than pinned to plain text.
      */
     fun armTlsFromSettings(): TlsDecision {
-        val decision = decideTls(TLS_ENABLE.value(), TLS_REQUIRED.value(), supportsTLS())
+        // A transport that brings its own encryption checks TLS_REQUIRED itself when it connects.
+        val decision = decideTls(TLS_ENABLE.value(), TLS_REQUIRED.value() && !encryptsItself(), supportsTLS())
         tls = if (decision == TlsDecision.ASK) TlsState.TLS_ASK else TlsState.TLS_NO
         return decision
     }
 
     abstract suspend fun connectSocket()
     abstract fun supportsTLS(): Boolean
+
+    /** True when the socket is encrypted before the first protocol line, as a `wss` WebSocket is. */
+    protected open fun encryptsItself(): Boolean = false
     abstract fun terminateExistingConnection()
 
     /** The IP address of the open socket, or null when the transport cannot tell (a browser WebSocket hides it). */

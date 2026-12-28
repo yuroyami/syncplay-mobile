@@ -35,6 +35,13 @@ While **Secure connection** is on, which is the default, the app asks the server
 connection. When the server cannot encrypt, the app joins in plain text and shows a notice.
 **Require encryption** makes the app refuse such a server instead.
 
+### The web app
+
+A browser cannot connect to most Syncplay servers itself. So the web app can send the data in the
+list above through a web bridge, a small server that the operator of the website runs. The bridge
+passes the data on to the Syncplay server and does not store it. The Syncplay server sees the IP
+address of the bridge instead of yours.
+
 ### A server that you host
 
 With **Host mine** on Home, your device runs a Syncplay server. The people who join send the data

@@ -143,6 +143,8 @@ netty-handler = { module = "io.netty:netty-handler", version.ref = "netty" }
 # Netty 4.2 turned netty-codec into a bundle that also pulls compression, protobuf and
 # marshalling codecs. The string and delimiter codecs live in netty-codec-base.
 netty-codec-base = { module = "io.netty:netty-codec-base", version.ref = "netty" }
+# WebSocket, for the bridge of the web app (webBridge).
+netty-codec-http = { module = "io.netty:netty-codec-http", version.ref = "netty" }
 netty-transport = { module = "io.netty:netty-transport", version.ref = "netty" }
 conscrypt = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
 kiteplayer-compose = { module = "io.github.yuroyami:kiteplayer-compose", version.ref = "kiteplayer" }

@@ -17,6 +17,7 @@ modules:
   - tools/echo-test/echo-test-desktop
   - tools/echo-test/echo-test-ios
   - webApp
+  - webBridge
 
 plugins:
   - //build-plugins/android-release

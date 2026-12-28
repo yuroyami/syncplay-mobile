@@ -62,6 +62,7 @@ import app.preferences.Preferences
 import app.preferences.settings.AskModal
 import app.preferences.watchPref
 import app.room.sharedplaylist.MediaAccessRegistry
+import app.room.sharedplaylist.mediaFoldersSupported
 import app.theme.Motion
 import app.theme.Radius
 import app.theme.Space
@@ -88,6 +89,7 @@ import app.uicomponents.frames.PanelFrame
 import app.uicomponents.frames.ScrollbarHost
 import app.utils.getText
 import app.utils.ioDispatcher
+import app.utils.platformCallback
 import app.utils.playlistExs
 import app.utils.rememberFileSaver
 import app.utils.mediaFileKitType
@@ -222,7 +224,9 @@ object CardSharedPlaylist {
                                         playlistSaver.launch(suggestedName = "SharedPlaylist_${Clock.System.now()}", extension = "txt")
                                     }
                                 }
-                                Chip(Icons.Filled.Folder, strings.roomSharedPlaylistButtonSetMediaDirectories) { group = null; mediaDirsOpen.value = true }
+                                if (mediaFoldersSupported) {
+                                    Chip(Icons.Filled.Folder, strings.roomSharedPlaylistButtonSetMediaDirectories) { group = null; mediaDirsOpen.value = true }
+                                }
                                 Chip(Icons.Filled.ClearAll, strings.roomSharedPlaylistClearPlaylist) { group = null; askClear.value = true }
                             }
                             null -> Unit
@@ -403,7 +407,7 @@ object CardSharedPlaylist {
                     name = strings.roomSharedPlaylistUrls,
                 )
                 GlyphButton(Icons.Filled.ContentPaste, name = strings.roomLinkPaste) {
-                    scope.launch { clipboard.getClipEntry()?.getText()?.let { urls = it } }
+                    scope.launch { (platformCallback.clipboardText() ?: clipboard.getClipEntry()?.getText())?.let { urls = it } }
                 }
             }
         }

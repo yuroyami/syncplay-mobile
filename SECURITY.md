@@ -129,7 +129,16 @@ If you contribute, these rules are not optional.
 - **Encrypted connections need the Netty or SwiftNIO transport.** The fallback Ktor transport has
   no upgrade path, so it cannot be the default where encryption matters.
 - **The web build does not use the protocol's encryption upgrade.** It uses `wss` when the page
-  loads over https, and plain `ws` otherwise.
+  loads over https, and plain `ws` otherwise. The web bridge encrypts its own connection to the
+  server, and checks the certificate against the host name.
+- **The web bridge is never an open proxy.** The bridge (the `webBridge` module) connects a browser to
+  a Syncplay server. It dials only the servers in its own list and never an address that a visitor
+  chooses. It checks the `Origin` header, takes only Syncplay messages, and limits connections and
+  lines. `Origin` stops other websites, not a program, so the server list and the limits must hold
+  without it.
+- **The web bridge reads what it carries.** It ends the encryption of the page and starts a new one
+  to the server, so its operator can read the room, as the operator of a Syncplay server can. It
+  must not log or store a room line.
 - **The hosted server takes the WebSocket of any web page** and does not check its `Origin` header,
   because the web app has no fixed address. So a page that is open on the host's network can try to
   join, as any TCP client can. The server password keeps both out.

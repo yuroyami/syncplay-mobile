@@ -229,6 +229,7 @@ it.
 | `resolver` | The media resolver: it turns the page link of a media site into a stream. Only the desktop app and the ExoPlayer-only APK link it |
 | `play-review` | The review sheet of Google Play. Its library is closed source, so the ExoPlayer-only APK does not link it |
 | `webApp` | A browser entry point |
+| `webBridge` | The web bridge: a small JVM server that carries the protocol between a browser and a Syncplay server. No app links it |
 | `iosApp` | An Xcode project with Swift bridges |
 | `build-plugins/*` | Local build plugins: the generated constants and the version sync (`app-config`), the KSP run (`common-ksp`), VLCKit (`vlckit`), the gates (`quality-gates`), the Android release checks (`android-release`) and the desktop installers (`desktop-package`) |
 | `tools/android-lint` | A small program that runs Android Lint on the app |
@@ -537,6 +538,10 @@ the playlist) and `List` (the user list).
   in each `List` row. `SyncplayPcKeysTest` checks the raw JSON of the hosted server (#255).
 - The hosted server takes browsers on the TCP port. `WebSocketGate` must stay the first handler of
   both Netty pipelines, and the iOS server must read and write only through `ClientLines` (#218).
+- The web client counts a bridged socket as open only after the bridge says that the server is
+  connected. Before that, a dial that fails looks like a lost connection instead of a failed one.
+- `WebSocketBridge` in `shared` and `BrowserLink` in `webBridge` hold the same close codes and the
+  same ready message. The two modules share no code, so change both together.
 - `Hello`, `State`, the TLS request and every `List` request never go into the replay queue for a
   reconnect. A replayed `State` carries an old position and pulls the room back.
 - The reconnect re-anchor (`resetSyncAnchorForReconnect`) also clears the ignore counters. The

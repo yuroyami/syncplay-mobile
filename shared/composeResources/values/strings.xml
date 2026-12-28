@@ -165,11 +165,13 @@
     <string name="room_connection_failed_refused">Connection with server failed. The server refused the connection.</string>
     <string name="room_connection_failed_timeout">Connection with server failed. The server did not answer in time.</string>
     <string name="room_connection_failed_local_network">Connection with server failed. Android blocks the local network for Synkplay. Allow \u201CNearby devices\u201D for Synkplay in the system settings.</string>
+    <string name="room_connection_failed_bridge">This website cannot connect to that server. Use the app, or choose an official server.</string>
     <string name="room_status_failure_name">Name not found</string>
     <string name="room_status_failure_refused">Refused</string>
     <string name="room_status_failure_timeout">No answer</string>
     <string name="room_status_failure_tls">Secure connection failed</string>
     <string name="room_status_failure_local_network">Local network blocked</string>
+    <string name="room_status_failure_bridge">Server not available here</string>
     <string name="room_server_timeout">Connection with server timed out</string>
     <string name="room_attempting_reconnection">Connection with server lost, attempting to reconnect</string>
     <!-- Shown once after the server refused the connection, for example on a wrong password. The app does not try again. -->
@@ -192,6 +194,8 @@
     <string name="room_file_mismatch_warning_duration">duration</string>
     <string name="room_file_mismatch_warning_size">size</string>
     <string name="room_shared_playlist">Shared Playlist</string>
+    <!-- The web app only. %1$s is the file name. -->
+    <string name="room_shared_playlist_pick_file">The room plays %1$s. Pick this file on your device.</string>
     <string name="room_shared_playlist_no_directories">No media directories have been set. Add your media folders in Settings.</string>
     <!-- %1$s is a file name. -->
     <string name="room_shared_playlist_not_found">Could not find file %1$s in media directories for playlist switch!</string>
@@ -235,6 +239,8 @@
     <string name="room_web_format_refused">This browser cannot play %1$s. It may not support the %2$s format or the codecs in the file.</string>
     <!-- The web app only. %1$s is the file name. -->
     <string name="room_web_no_picture">This browser plays only the sound of %1$s, because it cannot show this kind of video.</string>
+    <!-- The web app only. %1$s is the file name. -->
+    <string name="room_web_no_sound">%1$s has no sound that this browser can play. Its sound format may be one that browsers do not support, such as AC-3 or DTS.</string>
     <!-- The web app only. -->
     <string name="room_web_click_to_play">Click anywhere to start playing. The browser waits for a click before it plays sound.</string>
     <!-- %1$s is the engine's own error message, in English. -->
@@ -731,6 +737,7 @@
     <string name="room_route_playlist">Import a playlist</string>
     <string name="room_route_playlist_note">m3u or txt, into the shared playlist</string>
     <string name="room_link_sites_full">A direct link, or a link from a media site</string>
+    <string name="room_link_direct_only">A direct link to a video or audio file</string>
     <string name="room_link_direct">A direct media link. It will play as it is.</string>
     <string name="room_link_resolving">Looking it up</string>
     <string name="room_link_failed">Could not resolve this link. You can still try it as it is.</string>

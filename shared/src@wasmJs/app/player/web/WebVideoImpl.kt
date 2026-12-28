@@ -81,6 +81,9 @@ internal class WebVideoImpl(
     /** What the room last asked for: true after [play], false after [pause]. */
     private var roomWantsPlaying = false
 
+    /** True once [checkSound] looked at the current file. */
+    private var soundChecked = false
+
     /** The room's speed. A new file resets the element's own speed. */
     private var speed = 1.0
 
@@ -105,6 +108,7 @@ internal class WebVideoImpl(
         element.addEventListener("pause", { onPaused() })
         element.addEventListener("waiting", { playerManager.isBuffering.value = true })
         element.addEventListener("canplay", { playerManager.isBuffering.value = false })
+        element.addEventListener("timeupdate", { checkSound() })
         element.addEventListener("ended", {
             playerManager.isNowPlaying.value = false
             onPlaybackEnded()
@@ -158,6 +162,25 @@ internal class WebVideoImpl(
         onEngineFileReady(durationMs(), media)
         // The browser plays the sound of a file whose picture it cannot decode, and says nothing.
         if (width == 0 && extensionOf(media) in vidExs) warn { Localization.strings.roomWebNoPicture(media.fileName) }
+    }
+
+    /**
+     * The browser plays the picture of a file whose sound it cannot decode (AC-3 and DTS in most
+     * browsers), and says nothing. After a few played seconds, a sound that never gave a byte is
+     * missing or refused.
+     */
+    private fun checkSound() {
+        val element = video ?: return
+        val media = loaded ?: return
+        if (soundChecked || element.paused || element.videoWidth == 0 || playedSeconds(element) < SOUND_CHECK_SECONDS) return
+        soundChecked = true
+        if (jsDecodedSoundBytes(element) == 0.0) warn { Localization.strings.roomWebNoSound(media.fileName) }
+    }
+
+    /** How much of the file was played, without the parts that a seek skipped. */
+    private fun playedSeconds(element: HTMLVideoElement): Double {
+        val played = element.played
+        return (0 until played.length).sumOf { played.end(it) - played.start(it) }
     }
 
     private fun onPlaying() {
@@ -222,6 +245,7 @@ internal class WebVideoImpl(
         roomWantsPlaying = false
         while (element.firstChild != null) element.removeChild(element.firstChild!!)
         loaded = viewmodel.media
+        soundChecked = false
         element.src = url
         element.load()
         element.defaultPlaybackRate = speed
@@ -427,6 +451,7 @@ internal class WebVideoImpl(
         const val VIDEO_CLASS = "synkplay-video"
         const val AUDIO_LIST = "audioTracks"
         const val TEXT_LIST = "textTracks"
+        const val SOUND_CHECK_SECONDS = 3.0
         const val MEDIA_ERR_NETWORK: Short = 2
         val GESTURES = listOf("pointerup", "keydown")
     }
@@ -440,6 +465,10 @@ private fun jsRevokeUrl(url: String): Unit = js("URL.revokeObjectURL(url)")
 
 private fun jsPlay(video: HTMLVideoElement, refused: (String) -> Unit): Unit =
     js("{ const p = video.play(); if (p) p.catch(e => refused(String(e && e.name))); }")
+
+/** Chrome, Edge and Safari count the decoded sound. Firefox only says whether there is any. -1 is unknown. */
+private fun jsDecodedSoundBytes(video: HTMLVideoElement): Double =
+    js("(video.webkitAudioDecodedByteCount ?? (video.mozHasAudio === false ? 0 : -1))")
 
 private fun jsTrackCount(video: HTMLVideoElement, list: String): Int = js("(video[list] ? video[list].length : 0)")
 

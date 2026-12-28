@@ -459,13 +459,14 @@ class RoomCallback(val viewmodel: RoomViewmodel) : AbstractManager(viewmodel) {
                 ConnectionFailure.Refused -> s.roomConnectionFailedRefused
                 ConnectionFailure.TimedOut -> s.roomConnectionFailedTimeout
                 ConnectionFailure.LocalNetwork -> s.roomConnectionFailedLocalNetwork
+                ConnectionFailure.NotOnBridge -> s.roomConnectionFailedBridge
                 // The encryption failure already said its reason in its own notice.
                 ConnectionFailure.Encryption, null -> s.roomConnectionFailed
             }
         }
         dispatcher.broadcastMessage(message = osdMessage, isChat = false, isError = true)
         viewmodel.dispatchOSD(OSDCategory.WARNING, getter = osdMessage)
-        network.reconnect()
+        if (why == ConnectionFailure.NotOnBridge) network.abortConnection() else network.reconnect()
     }
 
     fun onDisconnected() {

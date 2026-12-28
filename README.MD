@@ -72,7 +72,7 @@ The installers are not signed by Apple or Microsoft yet, so the system asks you 
 - **macOS:** open the app once and close the warning. Then open **System Settings > Privacy & Security** and click **Open Anyway** next to Synkplay.
 - **Windows:** when SmartScreen shows "Windows protected your PC", click **More info**, then **Run anyway**.
 
-The browser version is still early and cannot join a room.
+There is no public web version yet. You can [build the web app and host it yourself](docs/DEVELOPING.md#web).
 
 <details>
 <summary><b>Which download should I pick?</b></summary>

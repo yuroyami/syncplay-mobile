@@ -5,6 +5,8 @@ import app.home.JoinConfig
 import app.room.RoomViewmodel
 import app.utils.loggy
 import kotlinx.browser.window
+import kotlinx.coroutines.await
+import kotlin.js.Promise
 
 /**
  * The web implementation of [PlatformCallback]: what the page can and cannot do for the app.
@@ -62,6 +64,12 @@ object WebPlatformCallback : PlatformCallback {
             .onFailure { loggy("Clipboard write was refused by the browser: $it") }
     }
 
+    /** Null when the browser or the person refuses. The keyboard paste of a text field still works then. */
+    override suspend fun clipboardText(): String? =
+        runCatching { jsReadClipboard().await<JsString>().toString() }
+            .onFailure { loggy("Clipboard read was refused by the browser: $it") }
+            .getOrNull()?.takeIf { it.isNotBlank() }
+
     /** Web Share where the browser has it, the clipboard where it does not. */
     override fun shareText(text: String) {
         val shared = runCatching { jsShareText(text) }.getOrDefault(false)
@@ -74,6 +82,9 @@ private fun jsVibrate(ms: Int): Boolean =
 
 private fun jsCopyText(text: String): Boolean =
     js("(navigator.clipboard ? (navigator.clipboard.writeText(text), true) : false)")
+
+private fun jsReadClipboard(): Promise<JsString> =
+    js("(navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.resolve(''))")
 
 private fun jsShareText(text: String): Boolean =
     js("(navigator.share ? (navigator.share({text: text}), true) : false)")
