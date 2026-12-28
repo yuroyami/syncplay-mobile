@@ -27,11 +27,9 @@ import coil3.size.Scale
 import coil3.size.Size
 import io.github.yuroyami.imagekodec.ImageFormat
 import io.github.yuroyami.imagekodec.ImageKodec
-import io.github.yuroyami.imagekodec.KiteAnimation
 import io.github.yuroyami.imagekodec.coil.KiteAnimationImage
 import io.github.yuroyami.imagekodec.coil.KiteImageDecoder
 import io.github.yuroyami.imagekodec.coil.maxFrames
-import io.github.yuroyami.imagekodec.compose.toImageBitmap
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
@@ -180,15 +178,14 @@ internal class FramesImage(val frames: List<ImageBitmap>, val timeline: FrameTim
     override fun draw(canvas: Canvas) = Unit
 
     companion object {
-        /** Converts every frame once, off the main thread, so a cache hit draws without a copy. */
-        suspend fun of(animation: KiteAnimation, loopCount: Long = animation.loopCount): FramesImage {
+        /** Prepares every frame off the main thread, so a cache hit draws at once. */
+        suspend fun of(animation: KiteAnimationImage.Display, loopCount: Long = animation.loopCount): FramesImage {
             val context = currentCoroutineContext()
-            val bitmaps = animation.frames.map { frame ->
+            animation.frames.forEach { frame ->
                 context.ensureActive()
-                frame.bitmap.toImageBitmap().also { it.prepareToDraw() }
+                frame.prepareToDraw()
             }
-            val delays = IntArray(animation.frames.size) { animation.frames[it].delayMillis }
-            return FramesImage(bitmaps, FrameTimeline(delays, loopCount))
+            return FramesImage(animation.frames, FrameTimeline(animation.delaysMillis.toIntArray(), loopCount))
         }
     }
 }
@@ -212,7 +209,7 @@ internal class BudgetedDecoder(private val source: ImageSource, private val opti
         val image = decoded.image
         // The plan, not the request, sets the size, so a cached image suits every request of its URL.
         return DecodeResult(
-            if (image is KiteAnimationImage) FramesImage.of(image.animation, chatLoopCount(info.format, image.animation.loopCount)) else image,
+            if (image is KiteAnimationImage.Display) FramesImage.of(image, chatLoopCount(info.format, image.loopCount)) else image,
             isSampled = false,
         )
     }

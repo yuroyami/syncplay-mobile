@@ -57,7 +57,7 @@ kiteaudio = "0.5.0"
 # WebRTC for the JVM. Only the echo test (tools/echo-test) uses it today.
 webrtcJava = "1.0.2"
 # Decodes and plays the GIFs and stickers through Coil (AnimatedImage).
-imagekodec = "0.5.0"
+imagekodec = "0.7.0"
 aboutlibraries = "15.3.0"
 # libmpv for Android. Its artifacts come from a static Maven repository on GitHub Pages, not
 # from Central. shared/module.yaml adds that repository.
