@@ -662,16 +662,17 @@ The portrait room:
 - The full-screen key is the only control of the view. A tap turns the room to the other view and
   stores that view, so the view lasts across rooms and restarts. In the landscape room of a phone
   or a tablet, the key is the first room action behind the rail's More cell, because it is rarely
-  used. The desktop keeps its key on the bottom bar. The key follows the window shape:
+  used. The desktop and web apps keep the key on the bottom bar, and there it switches the
+  window between full screen and windowed. On a phone, the key follows the window shape:
   a tall window offers landscape, and a wide one offers portrait. So the key stays true where the
   system ignores the request.
 - A stored value that is not a view, such as the old `Auto`, reads as landscape
   (`RoomOrientation.of`). `RoomOrientationMigration` only removes the key of the old "Follow
   device rotation" switch.
-- Show the full-screen key only where `platformCallback.canHoldLandscape` is true. Android 16 and
-  later ignore an orientation request on a screen whose smallest width is 600dp or more, when the
-  app targets API 36 or later, and Synkplay does. iOS 15 applies a new orientation mask only at the
-  next rotation.
+- On a phone or a tablet, show the full-screen key only where `platformCallback.canHoldLandscape`
+  is true. Android 16 and later ignore an orientation request on a screen whose smallest width is
+  600dp or more, when the app targets API 36 or later, and Synkplay does. iOS 15 applies a new
+  orientation mask only at the next rotation.
 - The seek row of the portrait stage holds, from start to end, the full-screen key, the seek bar
   and the add key (`PortraitAddKey`). The add key opens and closes the add media page, so the tab
   row has no add tab. Before a file loads, the large add key sits under the logo, and the

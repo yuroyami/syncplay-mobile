@@ -135,8 +135,8 @@ actual fun ClipEntry.getText(): String? = null
  * Does nothing.
  *
  * In a browser, both parts of the room's window policy need a user gesture: fullscreen must be
- * requested from a click, and the orientation lock applies only in fullscreen. So this belongs on
- * the room's own fullscreen control, not in an effect that runs on entry and fails.
+ * requested from a click, and the orientation lock applies only in fullscreen. So the room's
+ * full-screen key asks for it ([app.WebPlatformCallback.toggleWindowFullScreen]).
  */
 @Composable
 actual fun EnterRoomMode(rotation: RoomRotation) = Unit

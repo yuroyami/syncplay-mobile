@@ -69,7 +69,7 @@ fun RoomBottomBarSection(modifier: Modifier) {
                 RoomSeekbar(modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
             }
 
-            // On the desktop, the full-screen key ends the seek bar, before the room keys (#249). A
+            // On the desktop and in a browser, the full-screen key ends the seek bar, before the room keys (#249). A
             // phone or a tablet keeps its view key behind the rail's More cell, as it is rarely used.
             if (platformCallback.windowFullScreen != null) CoveredByAddCard(covered = !hasVideo && addCardOpen) { RoomFullScreenKey(tall = false) }
 
@@ -104,8 +104,8 @@ private fun CoveredByAddCard(covered: Boolean, key: @Composable () -> Unit) {
  * ([ROOM_ORIENTATION]), so the next join opens in that view too. Its glyph shows both views: the
  * view that the room is in, faint, and the view that the tap turns to ([TurnToLandscapeGlyph],
  * [TurnToPortraitGlyph]). [tall] is true in the portrait room. The landscape room of a phone or a
- * tablet has the same action behind the rail's More cell instead. On the desktop, a tap switches
- * the window between full screen and windowed. A browser shows no key
+ * tablet has the same action behind the rail's More cell instead. On the desktop and in
+ * a browser, a tap switches the window between full screen and windowed. A television shows no key
  * ([app.PlatformCallback.showsRoomViewKey]).
  */
 @Composable
@@ -126,7 +126,7 @@ fun RoomFullScreenKey(tall: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-/** The desktop form of the full-screen key: it switches the window between full screen and windowed. */
+/** The desktop and browser form of the full-screen key: it switches the window between full screen and windowed. */
 @Composable
 private fun WindowFullScreenKey(fullScreen: Boolean, modifier: Modifier) {
     GlyphButton(

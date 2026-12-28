@@ -12,8 +12,8 @@ import kotlin.test.assertTrue
 
 /**
  * The add key of the landscape room before a file loads. A tap grows the key into the card of
- * routes. The card grows over the keys beside it, so they keep their place. Only the desktop app
- * has a view key (its full-screen key) on the bottom bar. A phone keeps it behind the rail's More cell.
+ * routes. The card grows over the keys beside it, so they keep their place. Only the desktop and
+ * web apps have a view key (the full-screen key) on the bottom bar. A phone keeps it behind the rail's More cell.
  */
 class RoomAddCardTest {
     private val viewKeys = setOf(

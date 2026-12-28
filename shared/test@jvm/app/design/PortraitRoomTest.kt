@@ -653,7 +653,7 @@ class PortraitRoomTest {
         }
         RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = widthDp, heightDp = heightDp, canHoldLandscape = false) {
             driver.frames(20)
-            assertNull(described(EnAppStrings.roomFullScreen), "The desktop shows no full-screen key")
+            assertNull(described(EnAppStrings.roomFullScreen), "A platform that can do neither shows no full-screen key")
         }
     }
 
@@ -687,7 +687,7 @@ class PortraitRoomTest {
         RoomRig.drive(solo = false, television = false, withVideo = true, widthDp = 844, heightDp = 390, canHoldLandscape = false) {
             ui.railActionsExpanded.value = true
             driver.frames(30)
-            assertNull(described(EnAppStrings.roomFullScreenExit), "A browser shows no key in the landscape room")
+            assertNull(described(EnAppStrings.roomFullScreenExit), "A platform that can do neither shows no key in the landscape room")
         }
     }
 

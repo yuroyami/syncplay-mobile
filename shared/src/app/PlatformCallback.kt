@@ -106,14 +106,15 @@ interface PlatformCallback {
 
     /**
      * Whether the app window is in full screen, on a platform where the room's full-screen key
-     * switches the window between full screen and windowed: the desktop app. Null elsewhere.
+     * switches the window between full screen and windowed: the desktop app and most browsers.
+     * Null elsewhere.
      */
     val windowFullScreen: StateFlow<Boolean>? get() = null
 
     /** Switches the app window between full screen and windowed. Only where [windowFullScreen] is set. */
     fun toggleWindowFullScreen() {}
 
-    /** Whether the room shows its full-screen key. A browser shows none. */
+    /** Whether the room shows its full-screen key. A television shows none. */
     val showsRoomViewKey: Boolean get() = canHoldLandscape || windowFullScreen != null
 
     /**

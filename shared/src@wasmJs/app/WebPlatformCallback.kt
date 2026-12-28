@@ -4,8 +4,11 @@ import app.home.HomeViewmodel
 import app.home.JoinConfig
 import app.room.RoomViewmodel
 import app.utils.loggy
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.await
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.js.Promise
 
 /**
@@ -51,6 +54,23 @@ object WebPlatformCallback : PlatformCallback {
     override val supportsPictureInPicture: Boolean = false
     override fun onPictureInPicture(enable: Boolean) = Unit
 
+    /**
+     * Whether the page is in full screen. The browser reports each change, so Escape counts too.
+     * Null where a page cannot go full screen, as in Safari on an iPhone, so the room shows no key.
+     */
+    override val windowFullScreen: StateFlow<Boolean>? =
+        if (!jsCanFullScreen()) null else MutableStateFlow(jsIsFullScreen()).also { state ->
+            document.addEventListener("fullscreenchange", { state.value = jsIsFullScreen() })
+        }
+
+    /** The browser accepts this only from a click or a key press. */
+    override fun toggleWindowFullScreen() = jsSetFullScreen(!jsIsFullScreen())
+
+    /** Leaves full screen with the room, as the desktop window does. */
+    fun leaveFullScreen() {
+        if (jsIsFullScreen()) jsSetFullScreen(false)
+    }
+
     override fun performHapticFeedback() {
         // navigator.vibrate exists only in Chrome on Android; elsewhere it is silently missing.
         val _ = runCatching { jsVibrate(20) }
@@ -88,6 +108,14 @@ private fun jsReadClipboard(): Promise<JsString> =
 
 private fun jsShareText(text: String): Boolean =
     js("(navigator.share ? (navigator.share({text: text}), true) : false)")
+
+private fun jsCanFullScreen(): Boolean = js("(document.fullscreenEnabled === true)")
+
+private fun jsIsFullScreen(): Boolean = js("(document.fullscreenElement != null)")
+
+/** The whole page goes full screen, not the video alone, so the room controls stay on screen. */
+private fun jsSetFullScreen(on: Boolean): Unit =
+    js("{ (on ? document.documentElement.requestFullscreen({navigationUI: 'hide'}) : document.exitFullscreen()).catch(e => console.warn('Full screen was refused: ' + e)); }")
 
 /** Nothing calls this. It keeps the kotlinx.browser.window import in use. */
 internal fun pageOrigin(): String = runCatching { window.location.origin }.getOrDefault("")
