@@ -1,7 +1,7 @@
 # Download badges
 
 This folder holds one family of download buttons for GitHub, IzzyOnDroid, Google Play, the App
-Store, AltSource and the direct IPA download. They are custom Synkplay buttons that use the brand
+Store, AltSource, the direct IPA download, macOS, Windows, Linux and the web app. They are custom Synkplay buttons that use the brand
 mark of each destination, with one shared layout and type system.
 
 | GitHub | IzzyOnDroid | Google Play |
@@ -9,6 +9,10 @@ mark of each destination, with one shared layout and type system.
 | ![Get it on GitHub](get-it-on-github.png) | ![Get it on IzzyOnDroid](IzzyOnDroid.png) | ![Get it on Google Play](google-play.png) |
 | **App Store** | **AltSource** | **IPA** |
 | ![Download on the App Store](app-store.png) | ![Add AltSource](AltSource_Blue.png) | ![Download IPA](Download_Blue.png) |
+| **macOS** | **Windows** | **Linux** |
+| ![Download for macOS](macos.png) | ![Download for Windows](windows.png) | ![Download for Linux](linux.png) |
+| **Web app** | | |
+| ![Open in your browser](web-app.png) | | |
 
 Keep the file names. The README and the release notes link to them.
 
@@ -80,3 +84,7 @@ Commit the generator, the marks and the regenerated SVG and PNG pairs together.
 - Google Play, IPA and AltSource: compact vector redraws of the marks in older versions of
   `google-play.png`, `Download_Blue.png` and `AltSource_Blue.png`. Git history keeps those older
   files.
+- Windows and Linux: `windows11` and `linux` from [Simple Icons](https://github.com/simple-icons/simple-icons)
+  11.0.0 and 16.0.0 (CC0 1.0). The colors are our own.
+- Web app: the `language` icon of [Material Icons](https://github.com/google/material-design-icons)
+  (Apache 2.0), in our own color.

@@ -1,103 +1,104 @@
-<p align="center">
-  <img src="art/synkplay_app_badge_512.png" width="180" height="180" alt="Synkplay logo">
-</p>
+# Synkplay
 
 <p align="center">
-  <img src="art/readme-feature.webp?v=2f0963b4833e" width="960" alt="Synkplay banner: one video in sync on a big screen and two phones">
+  <!-- banner.avif plays too slowly in Safari, so Safari gets its own file. Only Safari knows "inverted-colors". -->
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="art/readme/banner-still.webp">
+    <source media="(inverted-colors: none)" type="image/avif" srcset="art/readme/banner-safari.avif">
+    <source type="image/avif" srcset="art/readme/banner.avif">
+    <img src="art/readme/banner-still.webp" width="960" alt="Synkplay: everyone in sync. Amara, Lucas and Kenji watch the same film on a phone, a laptop and a TV. When one of them pauses, plays or seeks, the other two screens follow. On Google Play and the App Store. Works with the official Syncplay.">
+  </picture>
 </p>
 
-Synkplay is an unofficial [Syncplay](https://syncplay.pl/) client for Android, iPhone, iPad and Android TV. It keeps a video in sync for everyone in a room, which means that when one person pauses, plays or skips, the others do too. It speaks the same protocol as the official Syncplay client, which lets friends on a computer join the same room.
+Synkplay is an unofficial [Syncplay](https://syncplay.pl/) app. When one person pauses, plays or skips, the video does the same for everyone in the room. Friends who use the official Syncplay on a computer can join too.
 
-Everyone plays their own copy of the video (from a file or a link) because Synkplay never sends your video or your screen to anyone. It only keeps the playback in sync.
+Everyone plays their own copy of the video, from a file or a link. Synkplay never sends your video or your screen to anyone.
 
 ## Download
 
 <table align="center">
   <tr>
-    <th align="center">Android</th>
-    <th align="center">iPhone &amp; iPad</th>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://play.google.com/store/apps/details?id=com.yuroyami.syncplay">
-        <img src="art/badges/google-play.png" width="140" height="42" alt="Get it on Google Play">
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://apps.apple.com/app/id6760187432">
-        <img src="art/badges/app-store.png" width="140" height="42" alt="Download on the App Store">
-      </a>
+    <th align="left">Android</th>
+    <td>
+      <a href="https://play.google.com/store/apps/details?id=com.yuroyami.syncplay"><img src="art/badges/google-play.png" width="140" height="42" alt="Get it on Google Play"></a>
+      <a href="https://github.com/yuroyami/syncplay-mobile/releases/latest"><img src="art/badges/get-it-on-github.png" width="140" height="42" alt="Get the APK on GitHub"></a>
+      <a href="https://apt.izzysoft.de/fdroid/index/apk/com.reddnek.syncplay"><img src="art/badges/IzzyOnDroid.png" width="140" height="42" alt="Get it on IzzyOnDroid"></a>
     </td>
   </tr>
   <tr>
-    <td align="center">
-      <a href="https://github.com/yuroyami/syncplay-mobile/releases/latest">
-        <img src="art/badges/get-it-on-github.png" width="140" height="42" alt="Get the APK on GitHub">
-      </a><br><sub>Full APK</sub>
-    </td>
-    <td align="center">
-      <a href="https://github.com/yuroyami/syncplay-mobile/releases/latest">
-        <img src="art/badges/Download_Blue.png" width="140" height="42" alt="Download the IPA">
-      </a><br><sub>IPA for sideloading</sub>
+    <th align="left">iPhone &amp; iPad</th>
+    <td>
+      <a href="https://apps.apple.com/app/id6760187432"><img src="art/badges/app-store.png" width="140" height="42" alt="Download on the App Store"></a>
+      <a href="https://github.com/yuroyami/syncplay-mobile/releases/latest"><img src="art/badges/Download_Blue.png" width="140" height="42" alt="Download the IPA"></a>
+      <a href="https://celloserenity.github.io/altdirect/?url=https://raw.githubusercontent.com/yuroyami/syncplay-mobile/refs/heads/master/altstore_yuroyami.json"><img src="art/badges/AltSource_Blue.png" width="140" height="42" alt="Add to AltStore"></a>
     </td>
   </tr>
   <tr>
-    <td align="center">
-      <a href="https://apt.izzysoft.de/fdroid/index/apk/com.reddnek.syncplay">
-        <img src="art/badges/IzzyOnDroid.png" width="140" height="42" alt="Get it on IzzyOnDroid">
-      </a><br><sub>ExoPlayer only</sub>
+    <th align="left">Computer</th>
+    <td>
+      <a href="https://github.com/yuroyami/syncplay-mobile/releases/latest"><img src="art/badges/macos.png" width="140" height="42" alt="Download for macOS"></a>
+      <a href="https://github.com/yuroyami/syncplay-mobile/releases/latest"><img src="art/badges/windows.png" width="140" height="42" alt="Download for Windows"></a>
+      <a href="https://github.com/yuroyami/syncplay-mobile/releases/latest"><img src="art/badges/linux.png" width="140" height="42" alt="Download for Linux"></a>
     </td>
-    <td align="center">
-      <a href="https://celloserenity.github.io/altdirect/?url=https://raw.githubusercontent.com/yuroyami/syncplay-mobile/refs/heads/master/altstore_yuroyami.json">
-        <img src="art/badges/AltSource_Blue.png" width="140" height="42" alt="Add to AltStore">
-      </a><br><sub>AltStore source</sub>
+  </tr>
+  <tr>
+    <th align="left">Web</th>
+    <td>
+      <a href="https://synkplay.vps.webdock.cloud"><img src="art/badges/web-app.png" width="140" height="42" alt="Open Synkplay in your browser"></a>
     </td>
   </tr>
 </table>
 
-Synkplay needs Android 8.0 or newer, or iOS 15.0 or newer. The stores review every build before they publish it, which is why a store update can arrive later than the GitHub release.
+Synkplay needs Android 8.0 or newer, or iOS 15.0 or newer. The computer buttons open the latest GitHub release, where you pick the file for your system. The web app needs no install: open it and join a room.
 
-### On a computer
-
-Starting with version 0.27.0, each [GitHub release](https://github.com/yuroyami/syncplay-mobile/releases/latest) has a desktop installer:
+<details>
+<summary><b>Install it on macOS, Windows or Linux</b></summary>
 
 | System | File | Needs |
 |---|---|---|
 | macOS | `Synkplay-<version>.dmg` | A Mac with Apple silicon (M1 or newer), macOS 12 or newer |
 | Windows | `Synkplay-<version>.msi` | Windows 10 or 11, 64-bit |
-| Linux | `synkplay_<version>-1_amd64.deb` | Debian, Ubuntu or a related system, 64-bit |
+| Linux | `synkplay_<version>_amd64.deb` | Debian, Ubuntu or a related system, 64-bit |
 
 The installers are not signed by Apple or Microsoft yet, so the system asks you once before the first start:
 
 - **macOS:** open the app once and close the warning. Then open **System Settings > Privacy & Security** and click **Open Anyway** next to Synkplay.
 - **Windows:** when SmartScreen shows "Windows protected your PC", click **More info**, then **Run anyway**.
 
-There is no public web version yet. You can [build the web app and host it yourself](docs/DEVELOPING.md#web).
+</details>
 
 <details>
 <summary><b>Which download should I pick?</b></summary>
 
-- **Google Play** is the easiest way on Android. The APK on GitHub is the same app, with all three video players (mpv, ExoPlayer and KitePlayer).
+- **On Android**, Google Play is the easiest way. The APK on GitHub is the same app, with all three video players (mpv, ExoPlayer and KitePlayer). A store update can arrive later than the GitHub release, because the stores review each build.
 - **IzzyOnDroid** has a smaller build with ExoPlayer only. The GitHub release also has it. Android treats it as a separate app instead of an update to the full one, which means the two can sit side by side with their own settings.
-- **On iPhone and iPad**, use the App Store. To sideload instead, [set up AltStore Classic](https://faq.altstore.io/) and tap **Add to AltStore** above.
+- **On iPhone and iPad**, use the App Store. To sideload instead, [set up AltStore Classic](https://faq.altstore.io/) and tap **AltSource** above.
+- **On a computer**, the installed app plays many more formats. The web app plays only what your browser can play. MP4 with H.264 is a safe choice, and AVI does not work.
+- **The web app** has no voice chat, and it cannot host a room. You can also [host the web app yourself](docs/DEVELOPING.md#web).
 
 </details>
 
 ## Start a room
 
-1. Everyone joins the same room, which means the same server, port and room name. The official Syncplay server (syncplay.pl) is filled in for you.
-2. Everyone opens the same video, from a file on their device or from a link.
-3. Press play once everyone shows as **Ready**. Synkplay marks you as ready when you join (you can turn that off in the settings).
+1. Everyone joins the same room: the same server, port and room name. The official Syncplay server is filled in for you.
+2. Everyone opens the same video, from a file or a link.
+3. Press play when everyone shows as **Ready**.
 
-To invite friends, tap **Share the room** inside the room and send them the link. It opens a web page that can open Synkplay or install it, and pasting it into the room field on Home fills in the server, the port, the room name and the password. Since the link carries the room password, send it only to the people you want in the room.
+To invite friends, tap **Share the room** and send them the link. The link carries the room password, so send it only to people you want in the room.
 
-To watch something by yourself, tap the logo on Home and pick **Watch alone**, which needs no server.
+To watch by yourself, tap the logo on Home and pick **Watch alone**.
 
-## What else it does
+## In the room
 
-The room has a chat with emoji and GIFs, along with a shared playlist that plays the next file by itself. Up to five Synkplay users in a room can also talk in voice chat, which is experimental. The voice goes directly between their devices, encrypted, and never through the server. You can load subtitle files or search OpenSubtitles from the room, set your own time offset when your copy has a longer intro, or host a room on your own device with **Host mine** on Home.
+- **Chat** with emoji and GIFs.
+- **Voice chat** for up to five Synkplay users. It is experimental, and the web app does not have it. The voice goes directly between your devices, encrypted.
+- **A shared playlist** that plays the next file by itself.
+- **Subtitles** from a file, or from a search on OpenSubtitles.
+- **Your own time offset**, when your copy has a longer intro.
+- **Picture-in-picture** on Android and iOS.
+- **Host mine** on Home runs a room on your own device.
 
-Picture-in-picture works on Android and iOS. On servers that support them you can also use managed rooms (where only the room operators control playback) and encrypted connections. You decide whether the room sees your file name and size as they are, hashed, or not at all. On Android TV the whole app works with the remote.
+You decide whether the room sees your file name and size as they are, hashed, or not at all.
 
 ## Screenshots
 
@@ -132,7 +133,7 @@ Translations help the most, and you can add one on [Weblate](https://hosted.webl
 - [Osanosa](https://github.com/Osanosa), for contributions.
 - [mukulhase](https://github.com/mukulhase), for Android TV support.
 - [mvanhorn](https://github.com/mvanhorn), for the Home keyboard fix.
-- [Zhaodaidai](https://github.com/Zhaodaidai), [DoncanC](https://github.com/DoncanC), [ivy-reps](https://github.com/ivy-reps) and everyone translating on Weblate.
+- [Zhaodaidai](https://github.com/Zhaodaidai), DoncanC, [ivy-reps](https://github.com/ivy-reps) and everyone translating on Weblate.
 - Translators on Weblate so far: Arif Budiman (Indonesian), bleach4u and Ettore Atalan (German), coqre (Spanish), Cosimo (Italian), Daniel (Romanian), Danila Schelkov (Russian), MXFia19 (French), Ok 2.0 (Polish), Tomás Alves (Portuguese) and 大王叫我来巡山 (Chinese).
 
 </details>

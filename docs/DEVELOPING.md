@@ -343,8 +343,8 @@ controls over the video can take clicks. To log every protocol line, set
 
 ## Web
 
-The web app joins a room, plays video and keeps it in sync with the other apps. Nothing publishes
-it yet, so you build it and host it yourself.
+The web app joins a room, plays video and keeps it in sync with the other apps. It runs at
+[synkplay.vps.webdock.cloud](https://synkplay.vps.webdock.cloud). You can also build it and host it yourself.
 
 A browser cannot open a TCP socket, and the official servers and the server of Syncplay PC take only
 TCP. So the web app needs the **web bridge**: a small server program, in [`webBridge/`](../webBridge),

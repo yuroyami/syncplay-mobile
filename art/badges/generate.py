@@ -36,6 +36,10 @@ BADGES = (
     ("app-store", "apple", "DOWNLOAD ON THE", "App Store", "Download on the App Store"),
     ("AltSource_Blue", "altsource", "ADD", "AltSource", "Add the AltStore source"),
     ("Download_Blue", "ipa", "DOWNLOAD", "IPA file", "Download the IPA file"),
+    ("macos", "apple", "DOWNLOAD FOR", "macOS", "Download for macOS"),
+    ("windows", "windows", "DOWNLOAD FOR", "Windows", "Download for Windows"),
+    ("linux", "linux", "DOWNLOAD FOR", "Linux", "Download for Linux"),
+    ("web-app", "web", "OPEN IN YOUR", "Browser", "Open Synkplay in your browser"),
 )
 
 
