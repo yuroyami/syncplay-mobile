@@ -193,8 +193,8 @@ plugins:
     enabled: true
     appName: Synkplay
     # The app version for every platform. After a change, run `./kotlin do syncAppVersion`.
-    version: 0.28.0
-    rebuild: 2
+    version: 0.28.1
+    rebuild: 1
     buildConfigPackage: SyncplayMobile.shared
     # Public on purpose. The key ships inside every APK and travels in the URL path of every
     # request, so a device cannot keep it secret. The committed key lets a third party rebuild a

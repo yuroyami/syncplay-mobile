@@ -31,8 +31,8 @@ settings:
     # scripts/android_release.py checks that every APK holds exactly these ABIs.
     abiFilters: [ arm64-v8a, armeabi-v7a, x86_64 ]
     # Written by `./kotlin do syncAppVersion` from the app version in shared/module.yaml.
-    versionName: "0.28.0"
-    versionCode: 1000028002
+    versionName: "0.28.1"
+    versionCode: 1000028011
     # The release build reads storeFile, storePassword, keyAlias and keyPassword from
     # keystore.properties at the project root. storeFile is relative to this folder, for example
     # ../keystore/syncplaykey.jks. Never commit either file.

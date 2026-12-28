@@ -1,0 +1,11 @@
+Fixed several ways in which one person could pause or move the whole room without doing anything.
+
+Fixed the connection to servers that the app wrongly said had no TLS support.
+
+The newest chat messages and the video now stay above the keyboard while you type.
+
+Picture-in-picture now also opens from a room with no video loaded.
+
+Playback no longer stays slowed down after a file change.
+
+Fixed several crashes, such as after a double Back in Settings.
