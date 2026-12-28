@@ -2,7 +2,7 @@
 
 <!-- Keep the banner a plain image with a width and a height. GitHub then reserves its space while it loads. -->
 <p align="center">
-  <img src="art/readme/banner.avif" width="960" height="680" alt="Synkplay: everyone in sync. Amara, Lucas and Kenji watch the same film on a phone, a laptop and a TV. When one of them pauses, plays or seeks, the other two screens follow. On Google Play and the App Store. Works with the official Syncplay.">
+  <img src="art/readme/banner.avif" width="960" height="680" alt="Synkplay: everyone in sync. Three friends watch the same film on a phone, a laptop and a TV. When one of them pauses, plays or seeks, the other two screens follow. On Google Play and the App Store. Works with the official Syncplay.">
 </p>
 
 Synkplay is an unofficial [Syncplay](https://syncplay.pl/) app. When one person pauses, plays or skips, the video does the same for everyone in the room. Friends who use the official Syncplay on a computer can join too.
