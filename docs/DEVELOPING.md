@@ -394,31 +394,35 @@ One small Linux server is enough for the page and the bridge. The size with 1 GB
 also need a domain name. A page on https can open only an encrypted WebSocket (`wss`), so Caddy, the
 web server, gets a certificate for the domain and passes `/bridge/` to the bridge.
 
-1. Print the setup file of the server. Use your own domain.
+1. Create a server with a clean **Ubuntu 24.04** image, without a ready-made web server. Add your SSH
+   key.
+2. Point the domain at the server: an A record for its IPv4 address, and an AAAA record for its IPv6
+   address if it has one.
+3. Set up the server once. Use your own domain, and the SSH user and address of the server. The user
+   needs root rights or `sudo`.
 
    ```bash
-   python3 scripts/deploy_web.py setup watch.example.org
+   python3 scripts/deploy_web.py setup watch.example.org --ssh admin@192.0.2.10
    ```
 
-2. Create a server with **Ubuntu 24.04** at a provider that supports cloud-init. Add your SSH key.
-   Paste the setup file into the field "Cloud config" or "User data".
-3. Point the domain at the server: an A record for its IPv4 address, and an AAAA record for its IPv6
-   address if it has one.
 4. Build and upload the web app and the bridge. Repeat this step for each new version.
 
    ```bash
-   python3 scripts/deploy_web.py deploy watch.example.org
+   python3 scripts/deploy_web.py deploy watch.example.org --ssh admin@192.0.2.10
    ```
 
-The script connects as `root@<domain>`, and `--ssh <user@host>` changes that. It waits until the
-server is ready, uploads the files, starts the bridge, then checks that both addresses answer. A new
-version restarts the bridge, so open rooms reconnect once.
+If the provider has a "User data" field for new servers, you can skip step 3. Run `setup` without
+`--ssh` to print the setup script, then paste it into that field. In that case, deploy as `root`.
 
-The setup is in [`webBridge/deploy/cloud-init.yaml`](../webBridge/deploy/cloud-init.yaml). It installs
-Caddy and Java, starts the bridge as a service without root rights, and closes every port except SSH,
-80 and 443. Ubuntu installs its security updates by itself.
+Without `--ssh`, `deploy` connects as `root@<domain>`. It uploads the files, starts the bridge, then
+checks that both addresses answer. A new version restarts the bridge, so open rooms reconnect once.
 
-- To see the messages of the bridge, run `journalctl -u synkplay-bridge` on the server.
+The setup is in [`webBridge/deploy/setup-server.sh`](../webBridge/deploy/setup-server.sh). It installs
+Caddy and Java, adds the bridge as a service without root rights, and closes every port except SSH, 80
+and 443. The user who runs the setup can later upload files and restart the bridge without a password.
+Ubuntu installs its security updates by itself.
+
+- To see the messages of the bridge, run `sudo journalctl -u synkplay-bridge` on the server.
 - `https://<domain>/bridge/health` answers 200 while the bridge runs.
 - To allow another Syncplay server, add `--server <host:port>` to the `ExecStart` line of the service.
   The first `--server` replaces the official servers, so name those too if you want them.

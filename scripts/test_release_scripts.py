@@ -377,8 +377,8 @@ class DeployWebTest(unittest.TestCase):
 
     def test_the_setup_names_the_domain_everywhere(self):
         setup = deploy_web.setup_file("watch.example.org")
-        self.assertTrue(setup.startswith("#cloud-config\n"))
-        self.assertIn("      watch.example.org {", setup)
+        self.assertTrue(setup.startswith("#!/bin/bash\n"))
+        self.assertIn("\nwatch.example.org {", setup)
         self.assertIn("--origin https://watch.example.org --trust-proxy", setup)
         self.assertNotIn("DOMAIN", setup)
 

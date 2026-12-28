@@ -2,16 +2,17 @@
 """Puts the web app and its bridge on a server of your own.
 
 Usage:
-  python3 scripts/deploy_web.py setup <domain>    print the setup of a new Ubuntu 24.04 server
+  python3 scripts/deploy_web.py setup <domain> --ssh <user@host>   set up an Ubuntu 24.04 server
+  python3 scripts/deploy_web.py setup <domain>    print the setup script, change nothing
   python3 scripts/deploy_web.py deploy <domain>   build, upload, start and check
   python3 scripts/deploy_web.py stage <domain>    build and prepare the files, upload nothing
 
-"setup" prints a cloud-init file. Paste it into the "Cloud config" or "User data" field when you
-create the server. The server then installs Caddy, Java and the service of the bridge by itself.
+"setup" installs Caddy, Java and the service of the bridge. The user needs root rights or sudo. If
+the provider has a "User data" field for new servers, you can paste the printed script there instead.
 
-"deploy" connects over SSH as root@<domain>. Pass --ssh <user@host> for another address. Pass
---skip-build to upload the files of the last build. A deploy restarts the bridge, so open rooms
-reconnect once.
+"deploy" connects over SSH as root@<domain>. Pass --ssh <user@host> for another address. It needs no
+root rights, but it must be the user who ran the setup. Pass --skip-build to upload the files of the
+last build. A deploy restarts the bridge, so open rooms reconnect once.
 """
 
 import argparse
@@ -26,7 +27,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SETUP = ROOT / "webBridge" / "deploy" / "cloud-init.yaml"
+SETUP = ROOT / "webBridge" / "deploy" / "setup-server.sh"
 PAGE = ROOT / "build" / "tasks" / "_webApp_buildWasmJsAppWasmJsRelease"
 JAR = ROOT / "build" / "tasks" / "_webBridge_executableJarJvm" / "webBridge-jvm-executable.jar"
 STAGE = ROOT / "build" / "web-deploy"
@@ -54,9 +55,9 @@ def page_with_bridge(html: str, domain: str) -> str:
     return html.replace(EMPTY_BRIDGE, f'<meta name="synkplay-bridge" content="wss://{domain}/bridge">')
 
 
-def run(*command: str) -> None:
+def run(*command: str, text: str | None = None) -> None:
     print("$", " ".join(command), flush=True)
-    if subprocess.run(command, cwd=ROOT).returncode != 0:
+    if subprocess.run(command, cwd=ROOT, input=text, text=True).returncode != 0:
         raise SystemExit(f"This command failed: {' '.join(command)}")
 
 
@@ -80,11 +81,20 @@ def stage(domain: str) -> None:
     print(f"The files are in {STAGE.relative_to(ROOT)}.")
 
 
+def set_up(ssh: str, domain: str) -> None:
+    """The script goes over first, so the terminal stays free for the password of sudo."""
+    run("ssh", ssh, "cat > synkplay-setup.sh", text=setup_file(domain))
+    run("ssh", "-t", ssh, 'if [ "$(id -u)" = 0 ]; then bash synkplay-setup.sh; else sudo bash synkplay-setup.sh; fi')
+    run("ssh", ssh, "rm synkplay-setup.sh")
+
+
 def upload(ssh: str) -> None:
-    run("ssh", ssh, "cloud-init status --wait >/dev/null; test -f /etc/systemd/system/synkplay-bridge.service")
+    run("ssh", ssh, "cloud-init status --wait >/dev/null 2>&1; test -f /etc/systemd/system/synkplay-bridge.service"
+        " || { echo 'Run the setup command first.' >&2; exit 1; }")
     run("rsync", "-rtz", "--delete", f"{STAGE}/page/", f"{ssh}:/srv/synkplay/")
     run("rsync", "-tz", f"{STAGE}/webBridge.jar", f"{ssh}:/opt/synkplay/webBridge.jar")
-    run("ssh", ssh, "systemctl restart synkplay-bridge")
+    restart = "systemctl restart synkplay-bridge"
+    run("ssh", ssh, f'if [ "$(id -u)" = 0 ]; then {restart}; else sudo -n /usr/bin/{restart}; fi')
 
 
 def check(domain: str) -> None:
@@ -107,11 +117,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Puts the web app and its bridge on a server.")
     parser.add_argument("command", choices=["setup", "stage", "deploy"])
     parser.add_argument("domain", type=domain_name)
-    parser.add_argument("--ssh", help="the SSH address (default root@<domain>)")
+    parser.add_argument("--ssh", help="the SSH address (deploy uses root@<domain> without it)")
     parser.add_argument("--skip-build", action="store_true", help="use the files of the last build")
     args = parser.parse_args()
     if args.command == "setup":
-        sys.stdout.write(setup_file(args.domain))
+        if args.ssh:
+            set_up(args.ssh, args.domain)
+        else:
+            sys.stdout.write(setup_file(args.domain))
         return
     if not args.skip_build:
         build()
