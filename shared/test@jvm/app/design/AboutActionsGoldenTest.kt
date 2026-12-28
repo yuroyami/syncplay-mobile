@@ -8,8 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.home.components.UpdateCheck
 import app.home.components.UpdateCheckAction
+import app.home.components.WebBuildStatus
 import app.theme.Space
 import app.uicomponents.controls.AccentAction
+import app.uicomponents.controls.GitHubGlyph
 import app.uicomponents.controls.SecondaryActionPair
 import org.jetbrains.compose.resources.stringResource
 import syncplaymobile.shared.generated.resources.Res
@@ -23,7 +25,8 @@ class AboutActionsGoldenTest {
     @Composable
     private fun Actions() {
         Column(Modifier.fillMaxWidth().padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.gap)) {
-            SecondaryActionPair(stringResource(Res.string.about_privacy_button), {}, stringResource(Res.string.about_licences_button), {})
+            SecondaryActionPair(stringResource(Res.string.about_privacy_button), {}, stringResource(Res.string.about_licences_button), {}, firstIcon = GitHubGlyph)
+            WebBuildStatus()
             UpdateCheckAction(null, false, {}, {})
             UpdateCheckAction(null, true, {}, {})
             UpdateCheckAction(UpdateCheck.Result.UpToDate, false, {}, {})

@@ -42,6 +42,8 @@ import app.uicomponents.controls.AccentAction
 import app.uicomponents.controls.SecondaryActionPair
 import app.uicomponents.frames.Modal
 import app.uicomponents.frames.ModalSize
+import app.uicomponents.controls.GitHubGlyph
+import app.utils.Platform
 import app.utils.appName
 import app.utils.platform
 import app.utils.platformDescription
@@ -205,6 +207,7 @@ object PopupAPropos {
                 onFirstClick = { onOpenUri("https://www.github.com/yuroyami/syncplay-mobile") },
                 secondText = strings.aboutReportButton,
                 onSecondClick = { onOpenUri(bugReportUrl()) },
+                firstIcon = GitHubGlyph,
             )
             SecondaryActionPair(
                 firstText = strings.aboutPrivacyButton,
@@ -215,7 +218,9 @@ object PopupAPropos {
             // The user starts the update check; it never runs by itself. A direct download has no
             // other way to learn that a newer version exists. A platform without an update check
             // passes no action, and the row is not there.
-            if (onCheckUpdate != null) {
+            if (platform == Platform.Web) {
+                WebBuildStatus()
+            } else if (onCheckUpdate != null) {
                 UpdateCheckAction(
                     result = updateResult,
                     isChecking = updateChecking,

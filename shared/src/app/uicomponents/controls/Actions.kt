@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -128,7 +130,7 @@ fun AccentAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 
 /** A secondary action: at least 42dp tall, a thin border, label in ink. */
 @Composable
-fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null) {
     val p = palette
     val source = remember { MutableInteractionSource() }
     Box(
@@ -144,7 +146,14 @@ fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             .padding(horizontal = Space.gutter),
         contentAlignment = Alignment.Center,
     ) {
-        ActionLabel(text, color = if (enabled) p.ink else p.disabled)
+        val color = if (enabled) p.ink else p.disabled
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(Space.glyph))
+                RowGap(Space.gapTight)
+            }
+            ActionLabel(text, color = color)
+        }
     }
 }
 
@@ -156,17 +165,18 @@ fun SecondaryActionPair(
     secondText: String,
     onSecondClick: () -> Unit,
     modifier: Modifier = Modifier,
+    firstIcon: ImageVector? = null,
 ) {
     val minimumPairWidth = 288.dp * LocalDensity.current.fontScale + Space.gap
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (maxWidth < minimumPairWidth) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.gapTight)) {
-                SecondaryAction(firstText, onFirstClick, Modifier.fillMaxWidth())
+                SecondaryAction(firstText, onFirstClick, Modifier.fillMaxWidth(), icon = firstIcon)
                 SecondaryAction(secondText, onSecondClick, Modifier.fillMaxWidth())
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.gap)) {
-                SecondaryAction(firstText, onFirstClick, Modifier.weight(1f))
+                SecondaryAction(firstText, onFirstClick, Modifier.weight(1f), icon = firstIcon)
                 SecondaryAction(secondText, onSecondClick, Modifier.weight(1f))
             }
         }

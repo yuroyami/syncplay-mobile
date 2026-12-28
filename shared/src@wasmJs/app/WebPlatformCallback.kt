@@ -66,6 +66,8 @@ object WebPlatformCallback : PlatformCallback {
     /** The browser accepts this only from a click or a key press. */
     override fun toggleWindowFullScreen() = jsSetFullScreen(!jsIsFullScreen())
 
+    override val keepsRoomActionsOpen: Boolean = true
+
     /** Leaves full screen with the room, as the desktop window does. */
     fun leaveFullScreen() {
         if (jsIsFullScreen()) jsSetFullScreen(false)

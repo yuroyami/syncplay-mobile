@@ -1,10 +1,12 @@
 package app.design
 
 import androidx.compose.ui.geometry.Offset
+import app.i18n.EnAppStrings
 import app.room.RAIL_FOLD_DELAY
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -47,5 +49,36 @@ class RailFoldTest {
         Thread.sleep(RAIL_FOLD_DELAY.inWholeMilliseconds + 600)
         driver.frames(10)
         assertFalse(ui.railActionsExpanded.value, "The actions fold after the delay")
+    }
+
+    @Test
+    fun aColumnRailOfTheDesktopAndWebAppsAlwaysShowsTheActions() = withRoomActionsOpen {
+        RoomRig.drive(television = false, withVideo = true) {
+            driver.frames(10)
+            assertNotNull(described(EnAppStrings.roomOverflowLeaveRoom), "The leave key shows without a tap")
+            assertNull(described(EnAppStrings.roomRailMore), "There is no More key")
+            assertFalse(ui.railActionsExpanded.value, "The open actions do not hold the room controls on screen")
+            driver.tap(emptyVideo)
+            driver.frames(30)
+            assertNotNull(described(EnAppStrings.roomOverflowLeaveRoom), "A press on the video does not fold them")
+        }
+    }
+
+    @Test
+    fun aRowRailStillFoldsItsActions() = withRoomActionsOpen {
+        RoomRig.drive(television = false, withVideo = true, widthDp = 844, heightDp = 390) {
+            driver.frames(10)
+            assertNotNull(described(EnAppStrings.roomRailMore), "A low window keeps the More key")
+            assertNull(described(EnAppStrings.roomOverflowLeaveRoom), "The leave key waits behind it")
+        }
+    }
+
+    private fun withRoomActionsOpen(block: () -> Unit) {
+        RoomRig.roomActionsOpen = true
+        try {
+            block()
+        } finally {
+            RoomRig.roomActionsOpen = false
+        }
     }
 }

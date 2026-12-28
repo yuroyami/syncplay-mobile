@@ -230,6 +230,8 @@ data class Palette(
      * has a contrast of roughly 1:1 against it. This color stays readable there.
      */
     val okText: Color,
+    /** The blue of a neutral message, as text on the surface. */
+    val infoText: Color,
     /** The warning amber, fixed like [ok] and [bad]. */
     val warn: Color,
     val bad: Color,
@@ -277,6 +279,7 @@ data class Palette(
         accent = readableOn(accentSeed, VideoGround),
         brandField = videoField,
         okText = Ok,
+        infoText = Info,
         warn = Warn,
         disabled = Color.White.copy(alpha = 0.38f),
         isDark = true,
@@ -288,6 +291,10 @@ data class Palette(
 
         /** A dark green for text on a light ground: about 4.6:1 against the Daylight surface. */
         val OkOnLight = Color(0xFF14532D)
+
+        /** The blue of a neutral message, bright for a dark surface and deep for a light one. */
+        val Info = Color(0xFF7EA6FF)
+        val InfoOnLight = Color(0xFF173F8A)
         val Bad = Color(0xFFE85455)
 
         /** The warning amber on a dark ground. A theme seed made warnings coral or charcoal. */
@@ -311,6 +318,7 @@ data class Palette(
                 brandField = theme.brandRamp,
                 ok = Ok,
                 okText = if (theme.isDark) Ok else OkOnLight,
+                infoText = if (theme.isDark) Info else InfoOnLight,
                 warn = if (theme.isDark) Warn else WarnOnLight,
                 bad = Bad,
                 disabled = scheme.onSurface.copy(alpha = 0.38f),

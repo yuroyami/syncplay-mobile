@@ -428,7 +428,7 @@ internal fun BoxScope.GifResults(
                      * images load. Alpha follows the HUD only: at alpha 0 the animation stops.
                      * An image that is still in memory starts with no shimmer, so a reopened
                      * panel shows its tiles on the first frame. */
-                    var loading by remember(media.id) { mutableStateOf(!isAnimatedImageReady(media.previewUrl)) }
+                    var loading by remember(media.id) { mutableStateOf(!isAnimatedImageReady(media.shownUrl)) }
                     var broken by remember(media.id) { mutableStateOf(false) }
                     Box(
                         Modifier
@@ -445,7 +445,7 @@ internal fun BoxScope.GifResults(
                         contentAlignment = Alignment.Center,
                     ) {
                         AnimatedImage(
-                            url = media.previewUrl,
+                            url = media.shownUrl,
                             contentDescription = media.title.ifBlank { null },
                             contentScale = ContentScale.Crop,
                             alpha = if (isHUDVisible) 1f else 0f,

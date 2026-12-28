@@ -917,6 +917,8 @@
     <string name="about_update_button">Check for updates</string>
     <string name="about_update_checking">Checking…</string>
     <string name="about_update_current">You are on the newest release</string>
+    <!-- Shows in the web app only, in place of the "Check for updates" button. -->
+    <string name="about_update_web">The web app is always up to date</string>
     <!-- %1$s is a version number, such as 0.26.0. -->
     <string name="about_update_available">Version %1$s is out</string>
     <string name="about_update_failed">Could not check for updates. Try again</string>

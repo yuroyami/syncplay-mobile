@@ -296,7 +296,8 @@ internal fun PageRow(icon: ImageVector, name: String, value: String? = null, ope
  * of people watching together. The panel cells come first. The room actions (the view key,
  * picture-in-picture where the platform has a key for it, share invite, managed room, leave) start
  * folded behind one More cell. The first tap
- * unfolds them with a slide, and they fold again after six seconds without input. The rail is a
+ * unfolds them with a slide, and they fold again after six seconds without input. A column rail of
+ * the desktop and web apps always shows them ([app.PlatformCallback.keepsRoomActionsOpen]). The rail is a
  * column at the end edge in a landscape window at least 480dp tall, and a row at the top end
  * otherwise.
  */
@@ -313,11 +314,13 @@ fun RoomRail(modifier: Modifier = Modifier, horizontal: Boolean = false) {
     val statePrefs by ui.tabCardRoomPreferences.collectAsState()
     val managedRooms by viewmodel.protocol.supportsManagedRooms.collectAsState()
     val sharedPlaylists by viewmodel.protocol.supportsSharedPlaylists.collectAsState()
-    val expanded by ui.railActionsExpanded.collectAsState()
+    val unfoldedByTap by ui.railActionsExpanded.collectAsState()
+    // Always open is not the same as unfolded by a tap: the tap also holds the room controls on screen.
+    val expanded = unfoldedByTap || (!horizontal && platformCallback.keepsRoomActionsOpen)
     val managing by ui.managedRoom.collectAsState()
     val leaving by ui.askLeave.collectAsState()
-    LaunchedEffect(expanded, managing, leaving) {
-        if (!expanded || managing || leaving) return@LaunchedEffect
+    LaunchedEffect(unfoldedByTap, managing, leaving) {
+        if (!unfoldedByTap || managing || leaving) return@LaunchedEffect
         // Only input on the rail starts the delay again. Chat or the video does not keep it open.
         // The count is collected here, not read in composition, so an input does not recompose the rail.
         ui.railActivity.collectLatest {

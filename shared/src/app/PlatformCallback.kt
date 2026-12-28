@@ -118,6 +118,12 @@ interface PlatformCallback {
     val showsRoomViewKey: Boolean get() = canHoldLandscape || windowFullScreen != null
 
     /**
+     * Whether a rail that stands as a column always shows its room actions, with no More cell: the
+     * desktop app and the web app, where a tall window has the space.
+     */
+    val keepsRoomActionsOpen: Boolean get() = false
+
+    /**
      * Whether this device can keep the room's sound when the room leaves the screen: Android
      * phones and tablets, and iPhone and iPad. A television is the shared screen, and a desktop
      * window already keeps playing when it is minimized.

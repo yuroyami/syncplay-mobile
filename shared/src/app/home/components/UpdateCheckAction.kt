@@ -9,6 +9,12 @@ import app.uicomponents.controls.AccentAction
 import app.uicomponents.controls.ActionStatus
 import app.uicomponents.controls.SecondaryAction
 
+/** The place of the update check in the web app: the page is always the newest build, so there is nothing to check. */
+@Composable
+internal fun WebBuildStatus() {
+    ActionStatus(text = strings.aboutUpdateWeb, color = palette.infoText, modifier = Modifier.fillMaxWidth())
+}
+
 @Composable
 internal fun UpdateCheckAction(
     result: UpdateCheck.Result?,

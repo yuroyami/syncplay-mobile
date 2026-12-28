@@ -63,6 +63,8 @@ object DesktopPlatformCallback : PlatformCallback {
         windowFullScreen.value = !windowFullScreen.value
     }
 
+    override val keepsRoomActionsOpen: Boolean get() = true
+
     override fun copyText(text: String) {
         val _ = runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
     }

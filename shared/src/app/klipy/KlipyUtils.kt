@@ -5,9 +5,11 @@ import app.klipy.KlipyUtils.trending
 import app.preferences.Preferences.GIF_REMEMBER_RECENTS
 import app.preferences.Preferences.USER_ID
 import app.preferences.value
+import app.utils.Platform
 import app.utils.httpClient
 import app.utils.ioDispatcher
 import app.utils.loggy
+import app.utils.platform
 import de.jensklingenberg.ktorfit.Ktorfit
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
@@ -149,8 +151,14 @@ object KlipyUtils {
      * Maps an API response to a [KlipyPagedResult]: WebP files for stickers, GIF files for GIFs. An
      * item with no file is left out. An item with no id gets one from its link, and each id shows
      * once, so the panel's grid never gets the same key twice.
+     *
+     * With [lightTiles], a tile shows the xs file. A browser decodes on the one thread that also
+     * draws the page, so each sm file froze the web app for up to 0.4 seconds.
      */
-    internal fun KlipySearchResponse.toPagedResult(type: KlipyMediaType): KlipyPagedResult {
+    internal fun KlipySearchResponse.toPagedResult(
+        type: KlipyMediaType,
+        lightTiles: Boolean = platform == Platform.Web,
+    ): KlipyPagedResult {
         val isSticker = type == KlipyMediaType.STICKER
         val format: KlipyResolution.() -> KlipyFormat = if (isSticker) ({ webp }) else ({ gif })
         val items = data.data.mapNotNull { item ->
@@ -161,7 +169,8 @@ object KlipyUtils {
                 slug = item.slug,
                 title = item.title,
                 previewUrl = link,
-                type = type
+                type = type,
+                tileUrl = if (lightTiles) item.file.xs.format().url else "",
             )
         }.distinctBy { it.id }
         return KlipyPagedResult(items = items, hasNext = data.hasNext)
@@ -170,7 +179,8 @@ object KlipyUtils {
     /**
      * The file that the panel shows and chat sends: the sm file, else the md file, else the hd
      * file. Chat draws a GIF at the size of a panel tile, so a larger file only costs data. One link
-     * for both also lets the sender's chat line reuse the image that the panel already loaded.
+     * for both also lets the sender's chat line reuse the image that the panel already loaded. The web
+     * app shows a smaller file in the panel instead ([KlipyMedia.tileUrl]).
      */
     internal fun panelFile(sm: KlipyFormat, md: KlipyFormat, hd: KlipyFormat): KlipyFormat =
         listOf(sm, md, hd).firstOrNull { it.url.isNotBlank() } ?: sm
@@ -219,12 +229,17 @@ data class KlipyMedia(
     val slug: String = "",
     /** The provider's caption, which the screen reader reads for the tile. */
     val title: String = "",
-    /** The link that the panel shows and chat sends ([KlipyUtils.panelFile]). */
+    /** The link that chat sends, and that the panel shows too unless there is a [tileUrl] ([KlipyUtils.panelFile]). */
     val previewUrl: String,
     /** The larger file that chat sent before. Only a favourite saved by an older version holds it, else it is empty. */
     val fullUrl: String = "",
-    val type: KlipyMediaType = KlipyMediaType.GIF
-)
+    val type: KlipyMediaType = KlipyMediaType.GIF,
+    /** A smaller file for the panel tile only. Only the web app sets it, see [KlipyUtils]. */
+    val tileUrl: String = "",
+) {
+    /** The link that the panel tile shows. */
+    val shownUrl: String get() = tileUrl.ifBlank { previewUrl }
+}
 
 enum class KlipyMediaType {
     GIF, STICKER

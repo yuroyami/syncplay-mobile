@@ -41,6 +41,7 @@ Written for people who use the app. The full engineering history is in the commi
 - Android: a floating keyboard, such as on a TV or a tablet, no longer closes while you type. Room shortcuts keep the operator password, and the hosting notification keeps updating. (#304, #314, #323)
 - Windows: the installer now adds a Start menu entry and offers a desktop shortcut. (#292)
 - Desktop: the window opens again on the display where you closed it. (#324)
+- Desktop: the share and leave keys of the room now always show in a tall window, with no More key in front of them.
 
 ### Dependency Updates:
 - The ExoPlayer-only APK is one file for all processor types again. It is now small enough for the size limit of IzzyOnDroid. (#166)

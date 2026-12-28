@@ -663,7 +663,8 @@ The portrait room:
   stores that view, so the view lasts across rooms and restarts. In the landscape room of a phone
   or a tablet, the key is the first room action behind the rail's More cell, because it is rarely
   used. The desktop and web apps keep the key on the bottom bar, and there it switches the
-  window between full screen and windowed. On a phone, the key follows the window shape:
+  window between full screen and windowed. A column rail of these two apps has no More cell: it
+  always shows the room actions (`PlatformCallback.keepsRoomActionsOpen`). On a phone, the key follows the window shape:
   a tall window offers landscape, and a wide one offers portrait. So the key stays true where the
   system ignores the request.
 - A stored value that is not a view, such as the old `Auto`, reads as landscape
@@ -823,6 +824,8 @@ Chat:
 - Chat sends the link that the GIF tile shows: the sm file of a Klipy GIF, else the md file, else
   the hd file (`KlipyUtils.panelFile`). Chat draws a GIF at the height of a tile, so a larger file
   only costs data. The image cache key is the link, so the sent line reuses the image of the tile.
+  The web app shows the smaller xs file in the tile (`KlipyMedia.tileUrl`) and still sends the sm
+  file, because a browser decodes images on the thread that draws the page.
   Keep the limits of `AnimatedImageBudget`, because older versions and other senders still send
   large files.
 - A favourite matches by its link and by its Klipy id (`isSameAs`). A favourite saved by an older
@@ -1151,6 +1154,8 @@ should change, open an issue and say why. Do not just do it.
     the App Store must not send people to a download from another place. The request to GitHub
     lives in `src@nonIos`, and About shows the update row only where `latestRelease` is not null.
     `IosHasNoUpdateCheckTest` checks it.
+    The web app shows a status in place of the button (`WebBuildStatus`), because the page is
+    always the newest build.
 
 ## 7. Things that look wrong and are correct
 

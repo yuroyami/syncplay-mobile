@@ -318,6 +318,9 @@ internal object RoomRig {
     /** The window state of a desktop platform. Set it before [drive] to test the desktop room. Null is a phone or a browser. */
     internal var desktopWindow: MutableStateFlow<Boolean>? = null
 
+    /** What the platform says about a column rail that always shows its room actions. */
+    internal var roomActionsOpen = false
+
     internal fun inertPlatform(
         pictureInPicture: Boolean,
         canHoldLandscape: Boolean = false,
@@ -340,6 +343,7 @@ internal object RoomRig {
             // A proxy never runs an interface default, so the derived flag needs its own answer.
             "getShowsRoomViewKey" -> canHoldLandscape || desktopWindow != null
             "getWindowFullScreen" -> desktopWindow
+            "getKeepsRoomActionsOpen" -> roomActionsOpen
             "toggleWindowFullScreen" -> desktopWindow?.let { it.value = !it.value }
             "statusBarsAtRest" -> WindowInsets(top = statusBarPx)
             "equals" -> proxy === args?.firstOrNull()
