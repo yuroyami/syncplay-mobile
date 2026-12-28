@@ -1,13 +1,8 @@
 # Synkplay
 
+<!-- Keep the banner a plain image with a width and a height. GitHub then reserves its space while it loads. -->
 <p align="center">
-  <!-- banner.avif plays too slowly in Safari, so Safari gets its own file. Only Safari knows "inverted-colors". -->
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="art/readme/banner-still.webp">
-    <source media="(inverted-colors: none)" type="image/avif" srcset="art/readme/banner-safari.avif">
-    <source type="image/avif" srcset="art/readme/banner.avif">
-    <img src="art/readme/banner-still.webp" width="960" alt="Synkplay: everyone in sync. Amara, Lucas and Kenji watch the same film on a phone, a laptop and a TV. When one of them pauses, plays or seeks, the other two screens follow. On Google Play and the App Store. Works with the official Syncplay.">
-  </picture>
+  <img src="art/readme/banner.avif" width="960" height="680" alt="Synkplay: everyone in sync. Amara, Lucas and Kenji watch the same film on a phone, a laptop and a TV. When one of them pauses, plays or seeks, the other two screens follow. On Google Play and the App Store. Works with the official Syncplay.">
 </p>
 
 Synkplay is an unofficial [Syncplay](https://syncplay.pl/) app. When one person pauses, plays or skips, the video does the same for everyone in the room. Friends who use the official Syncplay on a computer can join too.
