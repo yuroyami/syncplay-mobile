@@ -2,6 +2,7 @@
 
 They build their own SDK folders and APKs in a temporary folder and need no Android SDK.
 """
+import argparse
 import json
 import os
 import plistlib
@@ -19,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import altstore_feed  # noqa: E402
 import android_release  # noqa: E402
 import apk_api_check  # noqa: E402
+import deploy_web  # noqa: E402
 import licences  # noqa: E402
 
 
@@ -364,6 +366,29 @@ class AltStoreFeedTest(unittest.TestCase):
         feed = {"apps": [{"versions": [{"version": "0.30.0"}, {"version": "0.9.0"}]}]}
         versions = altstore_feed.with_entry(feed, self.entry())["apps"][0]["versions"]
         self.assertEqual([v["version"] for v in versions], ["0.30.0", "0.29.0", "0.9.0"])
+
+
+class DeployWebTest(unittest.TestCase):
+    def test_only_a_plain_domain_name_passes(self):
+        self.assertEqual(deploy_web.domain_name("Watch.Example.org"), "watch.example.org")
+        for text in ("localhost", "a;b.org", "https://example.org", "-a.org", "a b.org", "example.org/x", "example.org\n"):
+            with self.assertRaises(argparse.ArgumentTypeError, msg=text):
+                deploy_web.domain_name(text)
+
+    def test_the_setup_names_the_domain_everywhere(self):
+        setup = deploy_web.setup_file("watch.example.org")
+        self.assertTrue(setup.startswith("#cloud-config\n"))
+        self.assertIn("      watch.example.org {", setup)
+        self.assertIn("--origin https://watch.example.org --trust-proxy", setup)
+        self.assertNotIn("DOMAIN", setup)
+
+    def test_the_page_of_the_repository_takes_the_bridge_address(self):
+        html = (deploy_web.ROOT / "webApp" / "resources" / "index.html").read_text()
+        self.assertIn('content="wss://watch.example.org/bridge"', deploy_web.page_with_bridge(html, "watch.example.org"))
+
+    def test_a_page_without_the_empty_bridge_line_stops_the_deploy(self):
+        with self.assertRaises(SystemExit):
+            deploy_web.page_with_bridge("<html></html>", "watch.example.org")
 
 
 if __name__ == "__main__":

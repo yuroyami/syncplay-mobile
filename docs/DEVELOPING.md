@@ -25,6 +25,7 @@ Two words appear everywhere in this repository:
 | [`build-plugins/`](../build-plugins) | Local build plugins: the generated constants and the release identity, the KSP run, VLCKit, the quality gates, the Android release checks and the desktop installers. |
 | [`tools/android-lint/`](../tools/android-lint) | A small program that runs Android Lint on the Android app. |
 | [`tools/echo-test/`](../tools/echo-test) | A small app that measures how well a device removes the movie sound from its microphone. |
+| [`scripts/deploy_web.py`](../scripts/deploy_web.py) | Puts the web app and the web bridge on a server. |
 | [`scripts/android_release.py`](../scripts/android_release.py) | Builds and checks the Android release files. |
 
 The protocol code is a Kotlin port of the official Syncplay client. `RoomViewmodel` holds one
@@ -389,41 +390,43 @@ Compile the shared code for the browser without the app:
 
 ### Host it
 
-You need a static web host for the page, and a machine for the bridge that can open TCP connections.
-A page on https can open only an encrypted WebSocket (`wss`). The bridge has no certificate of its
-own, so put it behind a reverse proxy that has one.
+One small Linux server is enough for the page and the bridge. The size with 1 GB of memory works. You
+also need a domain name. A page on https can open only an encrypted WebSocket (`wss`), so Caddy, the
+web server, gets a certificate for the domain and passes `/bridge/` to the bridge.
 
-1. Build the release version. Its files are in `build/tasks/_webApp_buildWasmJsAppWasmJsRelease/`.
-
-   ```bash
-   ./kotlin build -m webApp -p wasmJs -v release
-   ```
-
-2. Set the bridge address in `index.html`, for example `wss://example.org/bridge`.
-3. Start the bridge on the machine of the proxy. `--origin` is the address of your page.
+1. Print the setup file of the server. Use your own domain.
 
    ```bash
-   java -Xmx128m -jar webBridge-jvm-executable.jar --origin https://example.org --trust-proxy
+   python3 scripts/deploy_web.py setup watch.example.org
    ```
 
-4. Send the bridge path to the bridge. This Caddy file does it, and it also serves the page:
+2. Create a server with **Ubuntu 24.04** at a provider that supports cloud-init. Add your SSH key.
+   Paste the setup file into the field "Cloud config" or "User data".
+3. Point the domain at the server: an A record for its IPv4 address, and an AAAA record for its IPv6
+   address if it has one.
+4. Build and upload the web app and the bridge. Repeat this step for each new version.
 
-   ```
-   example.org {
-       encode gzip
-       handle_path /bridge/* {
-           reverse_proxy 127.0.0.1:8080
-       }
-       handle {
-           root * /srv/synkplay
-           file_server
-       }
-   }
+   ```bash
+   python3 scripts/deploy_web.py deploy watch.example.org
    ```
 
-   Compression matters: the page is about 38 MB, and about 10.5 MB with gzip.
+The script connects as `root@<domain>`, and `--ssh <user@host>` changes that. It waits until the
+server is ready, uploads the files, starts the bridge, then checks that both addresses answer. A new
+version restarts the bridge, so open rooms reconnect once.
 
-`GET /health` on the bridge answers 200 while it runs. `--help` lists all options.
+The setup is in [`webBridge/deploy/cloud-init.yaml`](../webBridge/deploy/cloud-init.yaml). It installs
+Caddy and Java, starts the bridge as a service without root rights, and closes every port except SSH,
+80 and 443. Ubuntu installs its security updates by itself.
+
+- To see the messages of the bridge, run `journalctl -u synkplay-bridge` on the server.
+- `https://<domain>/bridge/health` answers 200 while the bridge runs.
+- To allow another Syncplay server, add `--server <host:port>` to the `ExecStart` line of the service.
+  The first `--server` replaces the official servers, so name those too if you want them.
+  `java -jar /opt/synkplay/webBridge.jar --help` lists all options.
+
+To host the page and the bridge in another way, set the bridge address in `index.html` yourself, and
+start the bridge with `--origin <address of the page>`. Behind a reverse proxy, add `--trust-proxy`.
+Compress the page: it is about 38 MB, and about 10.5 MB with gzip.
 
 ### Limits of the bridge
 
