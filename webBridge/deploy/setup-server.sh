@@ -18,8 +18,17 @@ apt=(apt-get -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold)
 "${apt[@]}" install caddy openjdk-21-jre-headless rsync ufw unattended-upgrades
 
 cat > /etc/caddy/Caddyfile <<'EOF'
+{
+    servers {
+        # No HTTP/3: in tests, large files often stalled over it, and HTTP/2 was fast each time.
+        protocols h1 h2
+    }
+}
+
 # Caddy gets the certificate by itself. It writes no access log.
 DOMAIN {
+    # A browser that used HTTP/3 here before forgets it.
+    header Alt-Svc clear
     encode gzip
     # The files keep their names between versions, so a browser must ask for a newer one.
     header Cache-Control no-cache
