@@ -665,7 +665,9 @@ The portrait room:
   or a tablet, the key is the first room action behind the rail's More cell, because it is rarely
   used. The desktop and web apps keep the key on the bottom bar, and there it switches the
   window between full screen and windowed. A column rail of these two apps has no More cell: it
-  always shows the room actions (`PlatformCallback.keepsRoomActionsOpen`). On a phone, the key follows the window shape:
+  always shows the room actions (`PlatformCallback.keepsRoomActionsOpen`). The web app also goes full
+  screen when a room opens, and again after a file dialog, because Chrome leaves full screen for the
+  dialog (`WebPlatformCallback.enterFullScreen`). On a phone, the key follows the window shape:
   a tall window offers landscape, and a wide one offers portrait. So the key stays true where the
   system ignores the request.
 - A stored value that is not a view, such as the old `Auto`, reads as landscape

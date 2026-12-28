@@ -40,16 +40,16 @@ fun main() {
     CoroutineScope(Dispatchers.Main).launch {
         awaitPreferences()
         ComposeViewport(document.body!!) {
-            AdamScreen(onGlobalViewmodel = { globalViewmodel = it; leaveFullScreenWithRoom(it) })
+            AdamScreen(onGlobalViewmodel = { globalViewmodel = it; fullScreenFollowsRoom(it) })
         }
     }
 }
 
-/** The home screen has no full-screen key, so the page returns to a normal tab when the room closes. */
-private fun leaveFullScreenWithRoom(viewmodel: SyncplayViewmodel) {
+/** The page is full screen in a room and a normal tab outside it. The person can still leave full screen in the room. */
+private fun fullScreenFollowsRoom(viewmodel: SyncplayViewmodel) {
     CoroutineScope(Dispatchers.Main).launch {
         snapshotFlow { viewmodel.backstack.lastOrNull() is Screen.Room }.collect { inRoom ->
-            if (!inRoom) WebPlatformCallback.leaveFullScreen()
+            if (inRoom) WebPlatformCallback.enterFullScreen() else WebPlatformCallback.leaveFullScreen()
         }
     }
 }

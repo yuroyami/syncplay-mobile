@@ -9,6 +9,9 @@ import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.events.Event
+import org.w3c.dom.events.KeyboardEvent
 import kotlin.js.Promise
 
 /**
@@ -64,14 +67,62 @@ object WebPlatformCallback : PlatformCallback {
         }
 
     /** The browser accepts this only from a click or a key press. */
-    override fun toggleWindowFullScreen() = jsSetFullScreen(!jsIsFullScreen())
+    override fun toggleWindowFullScreen() = if (jsIsFullScreen()) jsExitFullScreen() else jsRequestFullScreen {}
 
     override val keepsRoomActionsOpen: Boolean = true
 
+    /** Goes full screen with the room. Where the browser wants a click first, the next click does it. */
+    fun enterFullScreen() {
+        if (windowFullScreen == null || jsIsFullScreen()) return
+        jsRequestFullScreen(onRefused = ::enterFullScreenOnNextGesture)
+    }
+
     /** Leaves full screen with the room, as the desktop window does. */
     fun leaveFullScreen() {
-        if (jsIsFullScreen()) jsSetFullScreen(false)
+        stopWaitingForGesture()
+        returnAfterFileDialog = false
+        if (jsIsFullScreen()) jsExitFullScreen()
     }
+
+    private var gestureListener: ((Event) -> Unit)? = null
+
+    private fun enterFullScreenOnNextGesture() {
+        if (gestureListener != null) return
+        val listener: (Event) -> Unit = {
+            // Escape means "leave full screen", and a browser does not count it as a gesture.
+            if ((it as? KeyboardEvent)?.key != "Escape") {
+                stopWaitingForGesture()
+                enterFullScreen()
+            }
+        }
+        gestureListener = listener
+        GESTURES.forEach { window.addEventListener(it, listener, true) }
+    }
+
+    private fun stopWaitingForGesture() {
+        val listener = gestureListener ?: return
+        gestureListener = null
+        GESTURES.forEach { window.removeEventListener(it, listener, true) }
+    }
+
+    /** Chrome leaves full screen when a file dialog opens, so the page returns to it after the dialog. */
+    private var returnAfterFileDialog = false
+
+    init {
+        document.addEventListener("click", {
+            if (it.isOfFileInput()) returnAfterFileDialog = jsIsFullScreen() || gestureListener != null
+        }, true)
+        val closed: (Event) -> Unit = {
+            if (it.isOfFileInput() && returnAfterFileDialog) {
+                returnAfterFileDialog = false
+                enterFullScreen()
+            }
+        }
+        document.addEventListener("change", closed, true)
+        document.addEventListener("cancel", closed, true)
+    }
+
+    private fun Event.isOfFileInput(): Boolean = (target as? HTMLInputElement)?.type == "file"
 
     override fun performHapticFeedback() {
         // navigator.vibrate exists only in Chrome on Android; elsewhere it is silently missing.
@@ -116,8 +167,12 @@ private fun jsCanFullScreen(): Boolean = js("(document.fullscreenEnabled === tru
 private fun jsIsFullScreen(): Boolean = js("(document.fullscreenElement != null)")
 
 /** The whole page goes full screen, not the video alone, so the room controls stay on screen. */
-private fun jsSetFullScreen(on: Boolean): Unit =
-    js("{ (on ? document.documentElement.requestFullscreen({navigationUI: 'hide'}) : document.exitFullscreen()).catch(e => console.warn('Full screen was refused: ' + e)); }")
+private fun jsRequestFullScreen(onRefused: () -> Unit): Unit =
+    js("{ document.documentElement.requestFullscreen({navigationUI: 'hide'}).catch(() => onRefused()); }")
+
+private fun jsExitFullScreen(): Unit = js("{ document.exitFullscreen().catch(() => {}); }")
+
+private val GESTURES = listOf("pointerup", "keydown")
 
 /** Nothing calls this. It keeps the kotlinx.browser.window import in use. */
 internal fun pageOrigin(): String = runCatching { window.location.origin }.getOrDefault("")
