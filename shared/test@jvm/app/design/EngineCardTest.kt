@@ -20,6 +20,7 @@ import syncplaymobile.shared.generated.resources.Res
 import syncplaymobile.shared.generated.resources.exoplayer
 import syncplaymobile.shared.generated.resources.kiteplayer
 import syncplaymobile.shared.generated.resources.mpv
+import syncplaymobile.shared.generated.resources.webplayer
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,7 +41,9 @@ class EngineCardTest {
             FakeEngine("mpv", Res.drawable.mpv, isDefault = true),
             FakeEngine("KitePlayer", Res.drawable.kiteplayer, isExperimental = true),
         )
-        for (selected in listOf("mpv", "ExoPlayer", "KitePlayer")) {
+        // The web app has one engine, so its cell is as wide as the picker.
+        val web = listOf(FakeEngine("Browser", Res.drawable.webplayer, isDefault = true))
+        for ((selected, engines) in listOf("mpv", "ExoPlayer", "KitePlayer").map { it to engines } + ("Browser" to web)) {
             val w = 360
             var heightPx = 0
             val scene = DesignHarness.onUiThread {

@@ -81,7 +81,7 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * The engine picker. An engine is one of the video players the app can drive (ExoPlayer, mpv,
- * VLCKit, AVPlayer, KitePlayer).
+ * VLCKit, AVPlayer, KitePlayer, or the browser's own player).
  *
  * All engines show at once in one thin frame, one cell per engine with its logo, name and badge.
  * The selected cell has an accent fill and an accent line at its bottom edge. Under the frame, a
@@ -264,6 +264,16 @@ private fun storyOf(engine: PlayerEngine, s: AppStrings): EngineStory? {
             ),
         )
         "vlckit" -> EngineStory(s.engineDescVlckit, ffmpeg + (s.engineCanPip to yes))
+        "browser" -> EngineStory(
+            s.engineDescBrowser,
+            listOf(
+                s.engineCanSubtitleFiles to yes,
+                s.engineCanMkv to device,
+                s.engineCanStyledSubs to no,
+                s.engineCanChapters to no,
+                s.engineCanPip to no,
+            ),
+        )
         else -> null
     }
 }

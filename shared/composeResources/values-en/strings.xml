@@ -860,6 +860,7 @@
     <string name="engine_desc_kiteplayer">Written by Synkplay's own developer on the full FFmpeg, with dav1d and libass. Designed to match mpv in terms of features and performance. Still experimental: if something looks off, switch engine.</string>
     <string name="engine_desc_avplayer">Apple's own player, decoding on the device's chips. Very light on the battery, but it plays only what iOS itself plays: MP4, MOV and HLS.</string>
     <string name="engine_desc_vlckit">VideoLAN's libVLC 4: FFmpeg decoders, VideoToolbox hardware, dav1d and libass. Plays almost anything. The iOS default.</string>
+    <string name="engine_desc_browser">The video player built into your browser. Light and quick, but it plays only what the browser itself plays. MP4 and WebM work almost everywhere, and MKV works in Chrome and Edge. Some sound formats, such as AC-3 and DTS, may stay silent.</string>
     <string name="engine_can_chapters">Chapters</string>
     <string name="engine_can_styled_subs">Styled subtitles (ASS)</string>
     <string name="engine_can_subtitle_files">Subtitle files</string>
