@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <!-- The bridge to the Syncplay servers, for example wss://bridge.example.com. See docs/DEVELOPING.md, "Web". -->
     <meta name="synkplay-bridge" content="">
+    <!-- The deploy script writes the size of each large file here, for the loading progress. -->
+    <meta name="synkplay-sizes" content="">
     <title>Synkplay</title>
     <link rel="icon" href="icon.png">
     <style>
@@ -36,10 +38,10 @@
         #loading .bar::after {
             content: "";
             display: block;
-            width: 40%;
+            width: var(--done, 0%);
             height: 100%;
             background: #9a7bf0;
-            animation: slide 1.2s ease-in-out infinite alternate;
+            transition: width 0.2s;
         }
         #loading.failed .bar { display: none; }
         #loading button {
@@ -50,16 +52,15 @@
             font: inherit;
             cursor: pointer;
         }
-        @keyframes slide { from { transform: translateX(0); } to { transform: translateX(150%); } }
     </style>
     <script>
-        // A download that is slow or fails must say so, or the page stays blank.
+        // Shows how much has loaded, and says so when the download stops or fails.
         (() => {
             const started = () => document.body && document.body.shadowRoot;
-            const say = (text, failed) => {
+            const say = (text, stopped, failed) => {
                 if (started() || !document.body) return;
                 document.getElementById('loading-text').textContent = text;
-                document.getElementById('loading-retry').hidden = false;
+                document.getElementById('loading-retry').hidden = !stopped;
                 document.getElementById('loading').classList.toggle('failed', failed);
             };
             let failed = false;
@@ -68,12 +69,47 @@
                 failed = true;
                 const old = typeof WebAssembly === 'undefined' || error instanceof WebAssembly.CompileError;
                 say(old ? 'This browser is too old for Synkplay. Update it, or use another browser.'
-                    : 'Synkplay could not load. Check your connection, then reload.', true);
+                    : 'Synkplay could not load. Check your connection, then reload.', true, true);
             };
             // The capture phase also sees a script file that does not load.
             addEventListener('error', (e) => fail(e.error), true);
             addEventListener('unhandledrejection', (e) => fail(e.reason));
-            setTimeout(() => { if (!failed) say('Still loading. The first visit downloads about 11 MB.', false); }, 15000);
+
+            const sizes = JSON.parse(document.querySelector('meta[name="synkplay-sizes"]').content || '{}');
+            const total = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+            let loaded = 0;
+            let lastByte = Date.now();
+            const show = () => {
+                if (failed || !total) return;
+                const percent = Math.min(100, Math.floor(loaded / total * 100));
+                document.getElementById('loading')?.style.setProperty('--done', percent + '%');
+                say(percent < 100 ? `Loading Synkplay... ${percent}%` : 'Starting Synkplay...', false, false);
+            };
+            // A copy of each large answer is counted, so the app gets the answer itself unchanged.
+            const realFetch = window.fetch;
+            window.fetch = async (...args) => {
+                const answer = await realFetch(...args);
+                const name = new URL(answer.url || location.href).pathname.split('/').pop();
+                if (sizes[name] && answer.ok && !started()) count(answer.clone().body.getReader());
+                return answer;
+            };
+            const count = async (reader) => {
+                try {
+                    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+                        loaded += part.value.length;
+                        lastByte = Date.now();
+                        show();
+                    }
+                } catch (e) { fail(e); }
+            };
+            const watch = setInterval(() => {
+                if (started()) {
+                    clearInterval(watch);
+                    window.fetch = realFetch;
+                } else if (!failed && (!total || loaded < total) && Date.now() - lastByte > 15000) {
+                    say('The download is stuck. Reload to try again.', true, false);
+                }
+            }, 1000);
         })();
     </script>
     {{kotlin.scripts}}
@@ -83,7 +119,7 @@
     <div id="loading" role="status">
         <img src="icon.png" alt="">
         <div class="bar"></div>
-        <div id="loading-text">Loading Synkplay</div>
+        <div id="loading-text">Loading Synkplay...</div>
         <button id="loading-retry" onclick="location.reload()" hidden>Reload</button>
     </div>
 </body>

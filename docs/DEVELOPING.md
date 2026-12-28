@@ -415,7 +415,8 @@ If the provider has a "User data" field for new servers, you can skip step 3. Ru
 `--ssh` to print the setup script, then paste it into that field. In that case, deploy as `root`.
 
 Without `--ssh`, `deploy` connects as `root@<domain>`. It uploads the files, starts the bridge, then
-checks that both addresses answer. A new version restarts the bridge, so open rooms reconnect once.
+checks that both addresses answer. Install `brotli` first (`brew install brotli`), because it makes the
+download smaller than gzip does. A new version restarts the bridge, so open rooms reconnect once.
 
 The setup is in [`webBridge/deploy/setup-server.sh`](../webBridge/deploy/setup-server.sh). It installs
 Caddy and Java, adds the bridge as a service without root rights, and closes every port except SSH, 80
@@ -430,7 +431,8 @@ Ubuntu installs its security updates by itself.
 
 To host the page and the bridge in another way, set the bridge address in `index.html` yourself, and
 start the bridge with `--origin <address of the page>`. Behind a reverse proxy, add `--trust-proxy`.
-Compress the page: it is about 38 MB, and about 10.5 MB with gzip.
+Compress the page. The `stage` command removes the debug names from the WebAssembly files and compresses
+them. The first visit then downloads about 6 MB with Brotli, or 8 MB with gzip.
 
 ### Limits of the bridge
 

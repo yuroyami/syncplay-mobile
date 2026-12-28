@@ -390,6 +390,22 @@ class DeployWebTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             deploy_web.page_with_bridge("<html></html>", "watch.example.org")
 
+    def test_only_the_name_section_leaves_the_app_file(self):
+        def section(kind: int, content: bytes) -> bytes:
+            return bytes([kind, len(content) & 127 | 128, len(content) >> 7]) + content
+
+        header = b"\0asm\1\0\0\0"
+        code = section(10, b"\0\4name" + b"x" * 300)
+        other = section(0, b"\5other" + b"y" * 200)
+        names = section(0, b"\4name" + b"z" * 5000)
+        self.assertEqual(deploy_web.without_names(header + code + names + other), header + code + other)
+
+    def test_the_page_learns_the_size_of_each_app_file(self):
+        html = (deploy_web.ROOT / "webApp" / "resources" / "index.html").read_text()
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "webApp.wasm").write_bytes(b"x" * 42)
+            self.assertIn("content='{\"webApp.wasm\": 42}'", deploy_web.page_with_sizes(html, Path(folder)))
+
 
 if __name__ == "__main__":
     unittest.main()

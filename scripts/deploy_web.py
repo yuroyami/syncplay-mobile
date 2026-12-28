@@ -17,6 +17,7 @@ last build. A deploy restarts the bridge, so open rooms reconnect once.
 
 import argparse
 import gzip
+import json
 import re
 import shutil
 import subprocess
@@ -24,6 +25,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +35,8 @@ JAR = ROOT / "build" / "tasks" / "_webBridge_executableJarJvm" / "webBridge-jvm-
 STAGE = ROOT / "build" / "web-deploy"
 
 EMPTY_BRIDGE = '<meta name="synkplay-bridge" content="">'
-# Caddy sends these ready-made files, so it does not compress 38 MB again for each visitor.
+EMPTY_SIZES = '<meta name="synkplay-sizes" content="">'
+# Caddy sends these ready-made files, so it does not compress them again for each visitor.
 COMPRESSED = {".wasm", ".mjs", ".js", ".ttf", ".otf", ".json", ".svg"}
 DOMAIN = re.compile(r"(?=.{1,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
 
@@ -66,6 +69,51 @@ def build() -> None:
     run("./kotlin", "package", "-m", "webBridge", "-f", "executable-jar")
 
 
+def without_names(wasm: bytes) -> bytes:
+    """Removes the names of the functions: 13 of the 30 MB of the app. Only a stack trace shows them."""
+    def number(at: int) -> tuple[int, int]:
+        value = shift = 0
+        while True:
+            byte = wasm[at]
+            at += 1
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128:
+                return value, at
+
+    if wasm[:4] != b"\0asm":
+        raise SystemExit("This is not a WebAssembly file.")
+    kept, at = [wasm[:8]], 8
+    while at < len(wasm):
+        size, content = number(at + 1)
+        end = content + size
+        is_custom = wasm[at] == 0
+        length, name = number(content) if is_custom else (0, 0)
+        if not (is_custom and wasm[name:name + length] == b"name"):
+            kept.append(wasm[at:end])
+        at = end
+    return b"".join(kept)
+
+
+def page_with_sizes(html: str, page: Path) -> str:
+    """The page needs the unpacked sizes: a browser does not tell how large a compressed file will be."""
+    if html.count(EMPTY_SIZES) != 1:
+        raise SystemExit(f"index.html must hold this line once: {EMPTY_SIZES}")
+    sizes = {file.name: file.stat().st_size for file in sorted(page.glob("*.wasm"))}
+    return html.replace(EMPTY_SIZES, f"<meta name=\"synkplay-sizes\" content='{json.dumps(sizes)}'>")
+
+
+def compress(page: Path) -> None:
+    files = [file for file in page.rglob("*") if file.suffix in COMPRESSED]
+    for file in files:
+        file.with_name(file.name + ".gz").write_bytes(gzip.compress(file.read_bytes(), mtime=0))
+    if shutil.which("brotli"):
+        with ThreadPoolExecutor(3) as pool:
+            list(pool.map(lambda file: subprocess.run(["brotli", "-q", "11", "-w", "24", file], check=True), files))
+    else:
+        print("Install brotli to make the download 20% smaller. This upload has only gzip files.")
+
+
 def stage(domain: str) -> None:
     for needed in (PAGE / "index.html", JAR):
         if not needed.is_file():
@@ -74,10 +122,10 @@ def stage(domain: str) -> None:
     shutil.copytree(PAGE, STAGE / "page")
     shutil.copy2(JAR, STAGE / "webBridge.jar")
     index = STAGE / "page" / "index.html"
-    index.write_text(page_with_bridge(index.read_text(), domain))
-    for file in list((STAGE / "page").rglob("*")):
-        if file.suffix in COMPRESSED:
-            file.with_name(file.name + ".gz").write_bytes(gzip.compress(file.read_bytes(), mtime=0))
+    for wasm in (STAGE / "page").glob("*.wasm"):
+        wasm.write_bytes(without_names(wasm.read_bytes()))
+    index.write_text(page_with_sizes(page_with_bridge(index.read_text(), domain), STAGE / "page"))
+    compress(STAGE / "page")
     print(f"The files are in {STAGE.relative_to(ROOT)}.")
 
 
@@ -91,7 +139,8 @@ def set_up(ssh: str, domain: str) -> None:
 def upload(ssh: str) -> None:
     run("ssh", ssh, "cloud-init status --wait >/dev/null 2>&1; test -f /etc/systemd/system/synkplay-bridge.service"
         " || { echo 'Run the setup command first.' >&2; exit 1; }")
-    run("rsync", "-rtz", "--delete", f"{STAGE}/page/", f"{ssh}:/srv/synkplay/")
+    # It compares the content, not the time. A file that did not change then keeps its place in browser caches.
+    run("rsync", "-rcz", "--delete", f"{STAGE}/page/", f"{ssh}:/srv/synkplay/")
     run("rsync", "-tz", f"{STAGE}/webBridge.jar", f"{ssh}:/opt/synkplay/webBridge.jar")
     restart = "systemctl restart synkplay-bridge"
     run("ssh", ssh, f'if [ "$(id -u)" = 0 ]; then {restart}; else sudo -n /usr/bin/{restart}; fi')

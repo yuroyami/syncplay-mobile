@@ -29,7 +29,7 @@ DOMAIN {
     handle {
         root * /srv/synkplay
         file_server {
-            precompressed gzip
+            precompressed br gzip
         }
     }
 }
