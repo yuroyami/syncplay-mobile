@@ -6,6 +6,7 @@ Usage:
   python3 scripts/deploy_web.py setup <domain>    print the setup script, change nothing
   python3 scripts/deploy_web.py deploy <domain>   build, upload, start and check
   python3 scripts/deploy_web.py stage <domain>    build and prepare the files, upload nothing
+  python3 scripts/deploy_web.py player            download the web files of KitePlayer into webApp
 
 "setup" installs Caddy, Java and the service of the bridge. The user needs root rights or sudo. If
 the provider has a "User data" field for new servers, you can paste the printed script there instead.
@@ -13,10 +14,14 @@ the provider has a "User data" field for new servers, you can paste the printed 
 "deploy" connects over SSH as root@<domain>. Pass --ssh <user@host> for another address. It needs no
 root rights, but it must be the user who ran the setup. Pass --skip-build to upload the files of the
 last build. A deploy restarts the bridge, so open rooms reconnect once.
+
+"player" is needed once before you build the web app yourself. "stage" and "deploy" run it.
 """
 
 import argparse
 import gzip
+import hashlib
+import io
 import json
 import re
 import shutil
@@ -25,6 +30,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -33,6 +39,20 @@ SETUP = ROOT / "webBridge" / "deploy" / "setup-server.sh"
 PAGE = ROOT / "build" / "tasks" / "_webApp_buildWasmJsAppWasmJsRelease"
 JAR = ROOT / "build" / "tasks" / "_webBridge_executableJarJvm" / "webBridge-jvm-executable.jar"
 STAGE = ROOT / "build" / "web-deploy"
+
+# The files that KitePlayer runs in a web worker, with their SHA-256. The versions follow the
+# kiteplayer entry of libs.versions.toml: the worker accepts only the page code of its own release.
+PLAYER = ROOT / "webApp" / "resources" / "player"
+KITEPLAYER = "0.4.0"
+RELEASE = f"https://github.com/yuroyami/KitePlayer/releases/download/v{KITEPLAYER}"
+PLAYER_FILES = {
+    f"{RELEASE}/kiteplayer-wasm-js-{KITEPLAYER}-web.zip":
+        "ce3d965a1e60123793137858a57153ae57e0e5a35cb5f5ae17ab61dd011ff19c",
+    f"{RELEASE}/kiteplayer-libass-wasm-js-{KITEPLAYER}-web.zip":
+        "3cafb4fa76f6d66adf0a2236a74ffa36fcc9c5457edca2f7beb0eefa5bb14a34",
+    "https://repo1.maven.org/maven2/io/github/yuroyami/kiteffmpeg-web/0.6.0/kiteffmpeg-web-0.6.0.jar":
+        "81118b3dc276fa66256acad94844a70037ffcba84f1180940800ded40332ec6c",
+}
 
 EMPTY_BRIDGE = '<meta name="synkplay-bridge" content="">'
 EMPTY_SIZES = '<meta name="synkplay-sizes" content="">'
@@ -64,7 +84,37 @@ def run(*command: str, text: str | None = None) -> None:
         raise SystemExit(f"This command failed: {' '.join(command)}")
 
 
+def player_parts(archive: bytes) -> dict[str, bytes]:
+    """The modules go in the folder itself, and each licence keeps its own folder below it."""
+    with zipfile.ZipFile(io.BytesIO(archive)) as files:
+        # webApp/resources/kite-libass.mjs wraps this module, so KitePlayer must not find it by itself.
+        return {name.replace("kiteass.mjs", "kiteass-module.mjs"): files.read(name) for name in files.namelist()
+                if re.fullmatch(r"[\w.-]+\.(mjs|wasm)|licenses/([\w-]+/)?[\w.-]+", name)}
+
+
+def fetch_player() -> None:
+    """Downloads the files of KitePlayer once for each version."""
+    stamp = PLAYER / "sources.txt"
+    wanted = "".join(f"{url} {digest}\n" for url, digest in PLAYER_FILES.items())
+    if stamp.is_file() and stamp.read_text() == wanted and (PLAYER / "kiteass-module.mjs").is_file():
+        return
+    shutil.rmtree(PLAYER, ignore_errors=True)
+    for url, digest in PLAYER_FILES.items():
+        print(f"Downloading {url}", flush=True)
+        with urllib.request.urlopen(url, timeout=60) as answer:
+            archive = answer.read()
+        if hashlib.sha256(archive).hexdigest() != digest:
+            raise SystemExit(f"The checksum of {url} is wrong.")
+        for name, content in player_parts(archive).items():
+            target = PLAYER / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+    # Last, so that a download that stopped halfway starts again.
+    stamp.write_text(wanted)
+
+
 def build() -> None:
+    fetch_player()
     run("./kotlin", "build", "-m", "webApp", "-p", "wasmJs", "-v", "release")
     run("./kotlin", "package", "-m", "webBridge", "-f", "executable-jar")
 
@@ -115,7 +165,7 @@ def compress(page: Path) -> None:
 
 
 def stage(domain: str) -> None:
-    for needed in (PAGE / "index.html", JAR):
+    for needed in (PAGE / "index.html", PAGE / "player" / "kite.wasm", JAR):
         if not needed.is_file():
             raise SystemExit(f"{needed.relative_to(ROOT)} is missing. Run again without --skip-build.")
     shutil.rmtree(STAGE, ignore_errors=True)
@@ -164,11 +214,16 @@ def check(domain: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Puts the web app and its bridge on a server.")
-    parser.add_argument("command", choices=["setup", "stage", "deploy"])
-    parser.add_argument("domain", type=domain_name)
+    parser.add_argument("command", choices=["setup", "stage", "deploy", "player"])
+    parser.add_argument("domain", type=domain_name, nargs="?")
     parser.add_argument("--ssh", help="the SSH address (deploy uses root@<domain> without it)")
     parser.add_argument("--skip-build", action="store_true", help="use the files of the last build")
     args = parser.parse_args()
+    if args.command == "player":
+        fetch_player()
+        return
+    if not args.domain:
+        parser.error("this command needs a domain")
     if args.command == "setup":
         if args.ssh:
             set_up(args.ssh, args.domain)

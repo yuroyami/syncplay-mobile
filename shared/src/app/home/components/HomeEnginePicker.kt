@@ -248,7 +248,17 @@ private fun storyOf(engine: PlayerEngine, s: AppStrings): EngineStory? {
             ),
         )
         "mpv" -> EngineStory(s.engineDescMpv, ffmpeg + (s.engineCanPip to yes) + (s.engineCanInterpolation to yes))
-        "kiteplayer" -> EngineStory(
+        "kiteplayer" -> if (platform == Platform.Web) EngineStory(
+            s.engineDescKiteplayerWeb,
+            listOf(
+                s.engineCanSubtitleFiles to yes,
+                s.engineCanMkv to yes,
+                s.engineCanStyledSubs to yes,
+                s.engineCanChapters to yes,
+                s.engineCanPip to no,
+                s.engineCanVisualizer to no,
+            ),
+        ) else EngineStory(
             s.engineDescKiteplayer,
             ffmpeg + (s.engineCanPip to if (platform == Platform.Android || platform == Platform.IOS) yes else no) + (s.engineCanVisualizer to yes),
         )

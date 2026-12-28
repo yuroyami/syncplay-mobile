@@ -353,9 +353,10 @@ your own network needs no bridge.
 
 ### Run it on your computer
 
-1. Build the web app and the bridge:
+1. Download the web files of KitePlayer, then build the web app and the bridge:
 
    ```bash
+   python3 scripts/deploy_web.py player
    ./kotlin build -m webApp -p wasmJs
    ./kotlin package -m webBridge -f executable-jar
    ```
@@ -381,6 +382,11 @@ your own network needs no bridge.
 
 5. Open `http://localhost:8080`. An address such as
    `http://localhost:8080/?user=Web&room=<room>&server=syncplay.pl&port=8997` joins a room directly.
+
+The web app has two engines. The browser's own `<video>` is the default. KitePlayer decodes the file
+itself in a web worker, a background thread of the browser. Its files are in the `player` folder of the
+page, about 3 MB compressed, and a browser downloads them only when somebody enters a room with
+KitePlayer. A new KitePlayer version also needs new addresses and checksums in `scripts/deploy_web.py`.
 
 Compile the shared code for the browser without the app:
 
@@ -503,7 +509,8 @@ the engine once. The room settings configure that engine, and they do not switch
 | iOS, AVPlayer | No | The formats that iOS supports. Embedded text tracks. No external subtitle files. | No | Yes |
 | iOS, KitePlayer | No (experimental) | FFmpeg playback. Embedded and external subtitles, with styled ASS. | Yes | Yes |
 | Desktop, KitePlayer | Yes (the only engine) | FFmpeg playback. Embedded and external subtitles, with styled ASS. | Yes | No |
-| Web, browser video | Yes (the only engine) | The formats that the browser supports. Embedded text tracks, and external subtitles without their styling. See [Web](#web). | No | No |
+| Web, browser video | Yes | The formats that the browser supports. Embedded text tracks, and external subtitles without their styling. See [Web](#web). | No | No |
+| Web, KitePlayer | No (experimental) | FFmpeg playback without the graphics chip. Embedded and external subtitles, with styled ASS. ASS without a font in the file gets simpler styling. No DTS or MPEG-4 Part 2, and only links that other pages may read. See [Web](#web). | Yes | No |
 
 On Android, picture-in-picture belongs to the app window, so it works with every engine. The
 window opens by itself when you leave the app from a room that shows a video, so the Android room

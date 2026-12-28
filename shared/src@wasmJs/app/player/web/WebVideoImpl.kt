@@ -410,17 +410,6 @@ internal class WebVideoImpl(
     /** The size of the browser's own subtitles is a style rule of the page. */
     override suspend fun changeSubtitleSize(newSize: Int) = jsCueSize(VIDEO_CLASS, newSize)
 
-    private fun place(bounds: Rect) {
-        // Compose counts in device pixels, and the page in its own.
-        val scale = window.devicePixelRatio
-        video?.style?.apply {
-            left = "${bounds.left / scale}px"
-            top = "${bounds.top / scale}px"
-            width = "${bounds.width / scale}px"
-            height = "${bounds.height / scale}px"
-        }
-    }
-
     @Composable
     override fun VideoPlayer(modifier: Modifier, onPlayerReady: () -> Unit) {
         val media by playerManager.media.collectAsState()
@@ -434,14 +423,14 @@ internal class WebVideoImpl(
             video?.style?.apply {
                 display = if (media != null) "block" else "none"
                 // The hole erases the room's own letterbox color, so the element paints it.
-                backgroundColor = "#" + (letterbox and 0xFFFFFF).toString(16).padStart(6, '0')
+                backgroundColor = cssColor(letterbox)
             }
         }
         DisposableEffect(Unit) { onDispose { (video as HTMLElement?)?.style?.display = "none" } }
         Box(
             modifier
                 .fillMaxSize()
-                .onGloballyPositioned { place(it.boundsInWindow()) }
+                .onGloballyPositioned { video?.placeUnder(it.boundsInWindow()) }
                 // The page behind the canvas shows through here.
                 .drawBehind { if (media != null) drawRect(Color.Transparent, blendMode = BlendMode.Clear) },
         )
@@ -457,11 +446,23 @@ internal class WebVideoImpl(
     }
 }
 
-private fun jsFileUrl(file: JsAny): String = js("URL.createObjectURL(file)")
+/** Puts the element in the page where the Compose canvas shows [bounds]. */
+internal fun HTMLElement.placeUnder(bounds: Rect) {
+    // Compose counts in device pixels, and the page in its own.
+    val scale = window.devicePixelRatio
+    style.left = "${bounds.left / scale}px"
+    style.top = "${bounds.top / scale}px"
+    style.width = "${bounds.width / scale}px"
+    style.height = "${bounds.height / scale}px"
+}
+
+internal fun cssColor(argb: Int): String = "#" + (argb and 0xFFFFFF).toString(16).padStart(6, '0')
+
+internal fun jsFileUrl(file: JsAny): String = js("URL.createObjectURL(file)")
 
 private fun jsTextUrl(text: String): String = js("URL.createObjectURL(new Blob([text], {type: 'text/vtt'}))")
 
-private fun jsRevokeUrl(url: String): Unit = js("URL.revokeObjectURL(url)")
+internal fun jsRevokeUrl(url: String): Unit = js("URL.revokeObjectURL(url)")
 
 private fun jsPlay(video: HTMLVideoElement, refused: (String) -> Unit): Unit =
     js("{ const p = video.play(); if (p) p.catch(e => refused(String(e && e.name))); }")

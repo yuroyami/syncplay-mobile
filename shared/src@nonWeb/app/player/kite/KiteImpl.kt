@@ -24,7 +24,6 @@ import app.player.models.Chapter
 import app.player.models.MediaFile
 import app.player.models.MediaFileLocation
 import app.player.models.Track
-import app.player.models.TrackTrait
 import app.preferences.Preferences.KITE_AUDIO_DELAY_MS
 import app.preferences.Preferences.AUDIO_VISUALIZATION
 import app.preferences.Preferences.KITE_AUDIO_VIZ_DIRECTOR
@@ -79,7 +78,6 @@ import io.github.yuroyami.kiteplayer.SeekMode
 import kotlinx.coroutines.CancellationException
 import io.github.yuroyami.kiteplayer.SubtitleConfig
 import io.github.yuroyami.kiteplayer.SubtitleSource
-import io.github.yuroyami.kiteplayer.TrackInfo
 import io.github.yuroyami.kiteplayer.TrackKind
 import io.github.yuroyami.kiteplayer.VideoAdjustments
 import io.github.yuroyami.kiteplayer.VideoScale
@@ -524,58 +522,9 @@ internal class KiteImpl(
         val tracks = kite?.state?.value?.tracks ?: return
         mediafile.tracks.clear()
 
-        tracks.video.firstOrNull { it.id == tracks.selectedVideo }?.videoSize
-            ?.takeIf { it.width > 0 && it.height > 0 }
-            ?.let { playerManager.videoAspect.value = it.width.toFloat() / it.height }
-        tracks.video.filterNot { it.isCoverArt }.forEachIndexed { position, info ->
-            mediafile.tracks.add(KiteTrack(
-                name = info.title ?: info.codec,
-                type = TrackType.VIDEO,
-                index = position,
-                // A hidden picture reads as "Video off", although the engine keeps the track.
-                selected = info.id == tracks.selectedVideo && pictureShown.value,
-                trackId = info.id,
-                codec = info.codec,
-                videoDescription = info.videoSize?.let { "${it.width} × ${it.height}" },
-            ))
-        }
-        tracks.audio.forEachIndexed { position, info ->
-            mediafile.tracks.add(
-                KiteTrack(
-                    name = info.title?.takeIf { it.isNotBlank() } ?: info.language ?: info.codec,
-                    type = TrackType.AUDIO,
-                    index = position,
-                    selected = info.id == tracks.selectedAudio,
-                    trackId = info.id,
-                    language = info.language,
-                    trait = info.traitOrNull(),
-                    channelCount = info.channels,
-                    codec = info.codec,
-                ),
-            )
-        }
-        tracks.subtitles.forEachIndexed { position, info ->
-            mediafile.tracks.add(
-                KiteTrack(
-                    name = info.title?.takeIf { it.isNotBlank() } ?: info.language ?: info.codec,
-                    type = TrackType.SUBTITLE,
-                    index = position,
-                    selected = info.id == tracks.selectedSubtitle,
-                    trackId = info.id,
-                    language = info.language,
-                    trait = info.traitOrNull(),
-                    channelCount = info.channels,
-                    codec = info.codec,
-                ),
-            )
-        }
-    }
-
-    /** KitePlayer sets both flags on the track itself, so nothing is read from the label. */
-    private fun TrackInfo.traitOrNull(): TrackTrait? = when {
-        isAccessibility -> TrackTrait.ACCESSIBILITY
-        isForced -> TrackTrait.FORCED
-        else -> null
+        tracks.selectedAspect?.let { playerManager.videoAspect.value = it }
+        // A hidden picture reads as "Video off", although the engine keeps the track.
+        mediafile.tracks.addAll(tracks.toRoomTracks(pictureShown = pictureShown.value))
     }
 
     override suspend fun selectTrack(track: Track?, type: TrackType) {
@@ -659,15 +608,7 @@ internal class KiteImpl(
         if (!isInitialized) return
         val chapters = kite?.state?.value?.chapters ?: return
         mediafile.chapters.clear()
-        chapters.forEachIndexed { index, chapter ->
-            mediafile.chapters.add(
-                Chapter(
-                    index = index,
-                    name = chapter.title ?: "Chapter ${index + 1}",
-                    timeOffsetMillis = chapter.start.inWholeMilliseconds,
-                ),
-            )
-        }
+        mediafile.chapters.addAll(chapters.toRoomChapters())
     }
 
     override suspend fun jumpToChapter(chapter: Chapter) {
@@ -1042,26 +983,6 @@ private class LoggedSongMapStore(private val kept: SongMapStore) : SongMapStore 
         loggy("Visualizer: song study dropped, because the live sound did not match it")
         kept.remove(key)
     }
-}
-
-/**
- * What one engine status means for the room. [playing] is the play state to mirror, or null to
- * leave it as it is. [ownStop] marks a stop that the engine made by itself, so the room is not
- * told about it: a failure is local, shown to the user and never broadcast as a pause.
- */
-internal data class KiteStatusMirror(val playing: Boolean?, val buffering: Boolean, val ownStop: Boolean)
-
-/**
- * Buffering counts as playing: the engine is trying to advance, and KitePlayer never pauses by
- * itself on underrun, so a stall must not look like a pause. Opening is the media's lifecycle,
- * not a playback intent, so the play state stays as it is, as with VLCKit's transitional states.
- */
-internal fun mirrorOf(status: PlaybackStatus): KiteStatusMirror = when (status) {
-    PlaybackStatus.Playing -> KiteStatusMirror(playing = true, buffering = false, ownStop = false)
-    PlaybackStatus.Buffering -> KiteStatusMirror(playing = true, buffering = true, ownStop = false)
-    PlaybackStatus.Opening -> KiteStatusMirror(playing = null, buffering = true, ownStop = false)
-    PlaybackStatus.Paused, PlaybackStatus.Ended, PlaybackStatus.Idle -> KiteStatusMirror(playing = false, buffering = false, ownStop = false)
-    PlaybackStatus.Failed -> KiteStatusMirror(playing = false, buffering = false, ownStop = true)
 }
 
 /** The tracks card's view of the visualizer: reads are snapshot state, the director switch persists. */

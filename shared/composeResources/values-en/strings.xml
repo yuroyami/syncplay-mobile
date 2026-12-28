@@ -243,6 +243,13 @@
     <string name="room_web_no_sound">%1$s has no sound that this browser can play. Its sound format may be one that browsers do not support, such as AC-3 or DTS.</string>
     <!-- The web app only. -->
     <string name="room_web_click_to_play">Click anywhere to start playing. The browser waits for a click before it plays sound.</string>
+    <!-- The web app only, for the next four. KitePlayer is the name of a video player. -->
+    <string name="room_web_kite_not_loaded">KitePlayer could not start. Check your connection, or choose the browser player on the home screen.</string>
+    <string name="room_web_kite_link_refused">KitePlayer could not open this link. The site may not let other pages read its files. The browser player may still play it.</string>
+    <!-- %1$s is the file name. -->
+    <string name="room_web_kite_no_picture">KitePlayer plays only the sound of %1$s, because its web version cannot show this kind of video.</string>
+    <!-- %1$s is the file name. -->
+    <string name="room_web_kite_no_sound">KitePlayer plays %1$s without sound, because its web version cannot play this sound format.</string>
     <!-- %1$s is the engine's own error message, in English. -->
     <string name="room_playback_error">Media player error: "%1$s"</string>
     <string name="room_no_player_engine">No video engine is available on this device.</string>
@@ -861,6 +868,7 @@
     <string name="engine_desc_avplayer">Apple's own player, decoding on the device's chips. Very light on the battery, but it plays only what iOS itself plays: MP4, MOV and HLS.</string>
     <string name="engine_desc_vlckit">VideoLAN's libVLC 4: FFmpeg decoders, VideoToolbox hardware, dav1d and libass. Plays almost anything. The iOS default.</string>
     <string name="engine_desc_browser">The video player built into your browser. Light and quick, but it plays only what the browser itself plays. MP4 and WebM work almost everywhere, and MKV works in Chrome and Edge. Some sound formats, such as AC-3 and DTS, may stay silent.</string>
+    <string name="engine_desc_kiteplayer_web">Written by Synkplay's own developer on FFmpeg. It plays files that the browser refuses, such as MKV with AC-3 sound. It downloads about 3 MB the first time, and it works the processor harder than the browser player. Some links play only in the browser player. Still experimental.</string>
     <string name="engine_can_chapters">Chapters</string>
     <string name="engine_can_styled_subs">Styled subtitles (ASS)</string>
     <string name="engine_can_subtitle_files">Subtitle files</string>

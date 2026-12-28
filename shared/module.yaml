@@ -68,12 +68,14 @@ dependencies:
   - $libs.ktor.serialization.json
   - $libs.ktor.client.logging
   - $libs.ktorfit
+  # KitePlayer, the experimental video engine. On the web it runs in a web worker.
+  - $libs.kiteplayer
 
 dependencies@nonWeb:
   # Raw TCP and TLS sockets for the Syncplay protocol. The browser has neither.
   - $libs.ktor.network
   - $libs.ktor.network.tls
-  # KitePlayer, the experimental video engine with KiteFFmpeg inside
+  # KitePlayer's picture for Compose, its visualizer and its network reader
   - $libs.kiteplayer.compose
   - $libs.kiteplayer.audioviz
   - $libs.kiteplayer.network

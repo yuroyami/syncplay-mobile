@@ -8,6 +8,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.ClipEntry
 import app.home.JoinConfig
 import app.player.PlayerEngine
+import app.player.kite.KiteWebEngine
 import app.player.web.webVideoEngine
 import app.protocol.network.NetworkManager
 import app.protocol.network.WebSocketNetworkManager
@@ -50,12 +51,10 @@ actual val httpClient: HttpClient by lazy {
 }
 
 /**
- * One engine (video player): the browser's own `<video>`.
- *
- * The other engines are native: ExoPlayer and mpv on Android, AVPlayer and VLCKit on iOS, and
- * KitePlayer through FFmpeg over JNI and cinterop. None of them compiles for the browser.
+ * The engines (video players) of the web app: the browser's own `<video>`, and KitePlayer, which
+ * decodes the file itself in a web worker. The other engines are native and do not compile here.
  */
-actual val availablePlatformPlayerEngines: List<PlayerEngine> = listOf(webVideoEngine)
+actual val availablePlatformPlayerEngines: List<PlayerEngine> = listOf(webVideoEngine, KiteWebEngine)
 
 /**
  * Always the WebSocket transport. A page cannot open a TCP socket, so the preference that picks

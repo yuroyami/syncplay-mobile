@@ -56,7 +56,8 @@
     <script>
         // Shows how much has loaded, and says so when the download stops or fails.
         (() => {
-            const started = () => document.body && document.body.shadowRoot;
+            // The app takes the place of the loading screen.
+            const started = () => document.readyState !== 'loading' && !document.getElementById('loading');
             const say = (text, stopped, failed) => {
                 if (started() || !document.body) return;
                 document.getElementById('loading-text').textContent = text;

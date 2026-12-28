@@ -147,6 +147,7 @@ netty-codec-base = { module = "io.netty:netty-codec-base", version.ref = "netty"
 netty-codec-http = { module = "io.netty:netty-codec-http", version.ref = "netty" }
 netty-transport = { module = "io.netty:netty-transport", version.ref = "netty" }
 conscrypt = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
+kiteplayer = { module = "io.github.yuroyami:kiteplayer", version.ref = "kiteplayer" }
 kiteplayer-compose = { module = "io.github.yuroyami:kiteplayer-compose", version.ref = "kiteplayer" }
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }
 kiteplayer-audioviz = { module = "io.github.yuroyami:kiteplayer-audioviz", version.ref = "kiteplayer" }

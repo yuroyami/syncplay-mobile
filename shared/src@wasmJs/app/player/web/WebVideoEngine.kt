@@ -8,12 +8,12 @@ import syncplaymobile.shared.generated.resources.Res
 import syncplaymobile.shared.generated.resources.webplayer
 
 /**
- * The browser's own `<video>` element, and the only engine (video player) of the web app today.
+ * The browser's own `<video>` element, and the default engine (video player) of the web app.
  *
  * The other engines all decode natively: ExoPlayer and mpv on Android, AVPlayer and VLCKit on iOS,
  * and KitePlayer through FFmpeg. This engine decodes nothing itself. It hands a URL to the browser,
- * and the browser plays whatever it was built to play. KitePlayer also has a web version, but the
- * web app does not use it yet.
+ * and the browser plays whatever it was built to play. The other engine of the web app,
+ * [app.player.kite.KiteWebEngine], decodes the file itself.
  *
  * This trade decides what a web client is good for. The browser gives hardware decoding,
  * subtitles, audio tracks, picture-in-picture, fullscreen, and position events accurate enough
@@ -25,7 +25,7 @@ internal object WebVideoEngine : PlayerEngine {
 
     override val name: String = "Browser"
 
-    /** The only engine on this platform, so it has to be the default one. */
+    /** It needs no download and plays links that a page may not read, so it is the default one. */
     override val isDefault: Boolean = true
 
     /** It is the browser's own player, in the same way that AVPlayer is iOS's own. */

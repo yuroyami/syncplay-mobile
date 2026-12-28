@@ -56,6 +56,9 @@ VLCASTRA/
 # The toolchain packs desktopApp/resources/ into the desktop app, so keep no local copy there.
 desktopApp/resources/
 
+# Web: the files of KitePlayer's web worker. scripts/deploy_web.py downloads them.
+webApp/resources/player/
+
 # Android: leftover FFmpeg decoder libraries from before the Media3 FFmpeg extension came from
 # Maven. Nothing produces this any more; the entry stays so an old local copy can never be
 # committed. The Android build packages androidApp/jniLibs/ into the APK, so keep no local copy there.

@@ -351,8 +351,9 @@ protocol) mark a play state change that the other side has not confirmed yet.
   the web engine do nothing there.
 - The base `jumpToChapter` only announces the seek, because each engine moves itself. Never add a
   seek to the base.
-- On the web, the `<video>` element lies under the Compose canvas, which is erased over it. Do not move
-  it into `HtmlElementView`: that covers the room's controls and takes their clicks (#217).
+- On the web, the `<video>` element, or the canvas of KitePlayer, lies under the Compose canvas,
+  which is erased over it. Do not move it into `HtmlElementView`: that covers the room's controls and
+  takes their clicks (#217).
 - Keep every engine's position sample fresh on a timer. The room reports that cached sample and
   extrapolates it for 2 seconds at most, so a frozen sample pulls every peer back (#158).
 - Keep the video surface composed once the player is ready. Hide it with an `alpha` modifier placed
@@ -1081,6 +1082,14 @@ Media resolver:
 - On iOS, subtitle files hold their own scopes. The base player releases them together with the
   video's scope, and VLCKit releases its subtitle scope when the next subtitle replaces it or at
   teardown.
+- On the web, `KiteWebImpl` drives KitePlayer in a web worker. The worker reports its position five
+  times a second, so `KitePlayhead` fills the time in between. Read the position there, not from
+  `progress`. After an update of KitePlayer, also update the addresses and checksums in
+  `scripts/deploy_web.py`: the worker refuses the page code of another release.
+- `webApp/resources/kite-worker-files.mjs` and `kite-libass.mjs` work around two gaps of KitePlayer 0.4.0
+  on the web. The first lets the worker read a picked subtitle file. The second lets KitePlayer draw ASS
+  subtitles that bring no font. After an update of KitePlayer, test both cases without these files, and
+  remove what is no longer needed.
 - KitePlayer changes ship in this order: KiteFFmpeg, then KitePlayer, then this app. Maven Central
   shows what really shipped.
 - `KiteImpl` keeps its player in a `StateFlow`, not in Compose state, because the engine is built

@@ -3,6 +3,7 @@
 They build their own SDK folders and APKs in a temporary folder and need no Android SDK.
 """
 import argparse
+import io
 import json
 import os
 import plistlib
@@ -389,6 +390,19 @@ class DeployWebTest(unittest.TestCase):
     def test_a_page_without_the_empty_bridge_line_stops_the_deploy(self):
         with self.assertRaises(SystemExit):
             deploy_web.page_with_bridge("<html></html>", "watch.example.org")
+
+    def test_the_player_files_have_the_version_of_the_library(self):
+        catalog = (deploy_web.ROOT / "libs.versions.toml").read_text()
+        self.assertIn(f'\nkiteplayer = "{deploy_web.KITEPLAYER}"\n', catalog)
+
+    def test_only_modules_and_licences_leave_a_player_archive(self):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as files:
+            for name in ("kite.mjs", "kite.wasm", "kiteass.mjs", "licenses/COPYING", "licenses/kiteplayer/NOTICE",
+                         "../kite.mjs", "licenses/../../x", "build-info/web.txt", "page.html"):
+                files.writestr(name, name)
+        self.assertEqual(set(deploy_web.player_parts(archive.getvalue())),
+                         {"kite.mjs", "kite.wasm", "kiteass-module.mjs", "licenses/COPYING", "licenses/kiteplayer/NOTICE"})
 
     def test_only_the_name_section_leaves_the_app_file(self):
         def section(kind: int, content: bytes) -> bytes:
