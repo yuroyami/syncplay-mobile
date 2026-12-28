@@ -18,9 +18,73 @@
             background: #0d0b12;
         }
         body { overscroll-behavior: none; }
+        #loading {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 0 24px;
+            box-sizing: border-box;
+            color: #cfcbd8;
+            font: 15px system-ui, sans-serif;
+            text-align: center;
+        }
+        #loading img { width: 72px; height: 72px; border-radius: 16px; }
+        #loading .bar { width: 180px; height: 3px; overflow: hidden; background: #2a2633; }
+        #loading .bar::after {
+            content: "";
+            display: block;
+            width: 40%;
+            height: 100%;
+            background: #9a7bf0;
+            animation: slide 1.2s ease-in-out infinite alternate;
+        }
+        #loading.failed .bar { display: none; }
+        #loading button {
+            padding: 10px 20px;
+            border: 1px solid #5b5568;
+            background: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+        @keyframes slide { from { transform: translateX(0); } to { transform: translateX(150%); } }
     </style>
+    <script>
+        // A download that is slow or fails must say so, or the page stays blank.
+        (() => {
+            const started = () => document.body && document.body.shadowRoot;
+            const say = (text, failed) => {
+                if (started() || !document.body) return;
+                document.getElementById('loading-text').textContent = text;
+                document.getElementById('loading-retry').hidden = false;
+                document.getElementById('loading').classList.toggle('failed', failed);
+            };
+            let failed = false;
+            const fail = (error) => {
+                if (failed || started()) return;
+                failed = true;
+                const old = typeof WebAssembly === 'undefined' || error instanceof WebAssembly.CompileError;
+                say(old ? 'This browser is too old for Synkplay. Update it, or use another browser.'
+                    : 'Synkplay could not load. Check your connection, then reload.', true);
+            };
+            // The capture phase also sees a script file that does not load.
+            addEventListener('error', (e) => fail(e.error), true);
+            addEventListener('unhandledrejection', (e) => fail(e.reason));
+            setTimeout(() => { if (!failed) say('Still loading. The first visit downloads about 11 MB.', false); }, 15000);
+        })();
+    </script>
     {{kotlin.scripts}}
 </head>
 <body>
+    <!-- Shows until the app starts. Compose then puts a shadow root on the body, which hides it. -->
+    <div id="loading" role="status">
+        <img src="icon.png" alt="">
+        <div class="bar"></div>
+        <div id="loading-text">Loading Synkplay</div>
+        <button id="loading-retry" onclick="location.reload()" hidden>Reload</button>
+    </div>
 </body>
 </html>
