@@ -80,6 +80,7 @@ import io.github.yuroyami.libmpvkt.TrackType as MpvTrackType
 
 class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
     override val supportsVideoTrackSelection = true
+    override val supportsSecondarySubtitle = true
 
     // The alang and slang core options apply the preferred languages on every file.
     override val appliesPreferredLanguagesItself: Boolean = true
@@ -233,6 +234,9 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
             playerManager.media.value?.tracks?.clear()
 
             val tracks = withCore { it[MpvProperties.TrackList].getOrNull() } ?: return@withContext
+            // mpv marks both subtitles as selected, so the second one is told apart by its id.
+            val secondaryId = withCore { it.getString("secondary-sid") }?.toIntOrNull()
+
             for (track in tracks) {
                 val type = when (track.type) {
                     MpvTrackType.Audio -> TrackType.AUDIO
@@ -247,7 +251,8 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
                         name = trackName,
                         type = type,
                         index = track.id,
-                        selected = track.selected,
+                        selected = track.selected && !(type == TrackType.SUBTITLE && track.id == secondaryId),
+                        secondary = type == TrackType.SUBTITLE && track.id == secondaryId,
                         language = track.lang,
                         channelCount = track.demuxChannelCount,
                         channelLayout = track.demuxChannels,
@@ -264,11 +269,31 @@ class MpvImpl(vm: RoomViewmodel) : PlayerImpl(vm, MpvEngine) {
         withContext(coreCalls) {
             val selection = track?.let { TrackSelection.Id(it.index) } ?: TrackSelection.No
             when (type) {
-                TrackType.SUBTITLE -> withCore { it[MpvProperties.Sid] = selection }
+                TrackType.SUBTITLE -> withCore {
+                    // mpv cannot show one track twice, so the second slot gives it up first.
+                    if (track != null && it.getString("secondary-sid")?.toIntOrNull() == track.index) {
+                        it.setString("secondary-sid", "no")
+                        playerManager.currentTrackChoices.secondarySubtitleLanguage = null
+                    }
+                    it[MpvProperties.Sid] = selection
+                }
                 TrackType.AUDIO -> withCore { it[MpvProperties.Aid] = selection }
                 TrackType.VIDEO -> withCore { it[MpvProperties.Vid] = selection }
             }
             playerManager.currentTrackChoices.remember(type, track)
+        }
+    }
+
+    override suspend fun selectSecondarySubtitle(track: Track?): Boolean {
+        if (!isInitialized) return false
+        return withContext(coreCalls) {
+            withCore { mpv ->
+                if (track != null && mpv.getString("sid")?.toIntOrNull() == track.index) return@withCore false
+                mpv.setString("secondary-sid", track?.index?.toString() ?: "no")
+                playerManager.currentTrackChoices.secondarySubtitleLanguage =
+                    track?.language?.takeIf { it.isNotBlank() && it != "und" }
+                true
+            } ?: false
         }
     }
 

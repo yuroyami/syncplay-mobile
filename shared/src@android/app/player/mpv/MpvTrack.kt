@@ -12,5 +12,6 @@ class MpvTrack(
     override val channelLayout: String? = null,
     override val codec: String? = null,
     override val videoDescription: String? = null,
-    override val selected: Boolean
+    override val selected: Boolean,
+    override val secondary: Boolean = false
 ): Track()

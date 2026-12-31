@@ -41,6 +41,9 @@ class TrackChoices {
     var subtitle: TrackChoice? = null
     var video: TrackChoice? = null
 
+    /** The language of the second subtitle, or null for none. It follows the viewer to the next file. */
+    var secondarySubtitleLanguage: String? = null
+
     /** The language of each picked track, so that the pick can follow the viewer to the next file. */
     private val pickedLanguages = mutableMapOf<TrackType, String>()
 
@@ -75,6 +78,7 @@ class TrackChoices {
      * when it had none. A track switched off stays off.
      */
     fun forNextFile(): TrackChoices = TrackChoices().also { next ->
+        next.secondarySubtitleLanguage = secondarySubtitleLanguage
         for (type in TrackType.entries) {
             next[type] = when (this[type]) {
                 null -> null

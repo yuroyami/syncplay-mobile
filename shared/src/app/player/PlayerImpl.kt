@@ -95,6 +95,7 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
     abstract val supportsChapters: Boolean
     open val supportsPictureInPicture: Boolean = true
     open val supportsVideoTrackSelection: Boolean = false
+    open val supportsSecondarySubtitle: Boolean = false
     open val supportsAudioVisualization: Boolean = false
 
     /** The audio visualizer's controls while it draws, null otherwise. Only KitePlayer has them. */
@@ -240,6 +241,12 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
 
     abstract suspend fun selectTrack(track: Track?, type: TrackType)
 
+    /**
+     * Shows [track] as a second subtitle, or removes the second one when null. Returns false when
+     * the engine did not take it, for example because [track] is already the first subtitle.
+     */
+    open suspend fun selectSecondarySubtitle(track: Track?): Boolean = false
+
     abstract suspend fun analyzeChapters(mediafile: MediaFile)
 
     @CallSuper
@@ -305,6 +312,13 @@ abstract class PlayerImpl(val viewmodel: RoomViewmodel, val engine: PlayerEngine
             mediafile.tracks
                 .firstOrNull { it.type == type && it.language?.contains(language, ignoreCase = true) == true }
                 ?.let { selectTrack(it, type) }
+        }
+
+        val second = playerManager.currentTrackChoices.secondarySubtitleLanguage ?: return
+        for (track in mediafile.tracks.toList()) {
+            if (track.type == TrackType.SUBTITLE && track.language.equals(second, ignoreCase = true) &&
+                selectSecondarySubtitle(track)
+            ) break
         }
     }
 

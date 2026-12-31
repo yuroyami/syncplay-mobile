@@ -15,6 +15,9 @@ abstract class Track {
     /** True while this track is selected. */
     abstract val selected: Boolean
 
+    /** True while this subtitle track shows as the second one, beside the selected one. */
+    open val secondary: Boolean get() = false
+
     /**
      * What the platform says this track is for, or null when it says nothing. A viewer who needs
      * captions for the deaf and hard of hearing, or an audio description, cannot tell those apart
