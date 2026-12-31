@@ -119,6 +119,18 @@ object CardTracks {
                 } finally { selecting = false }
             }
         }
+        fun chooseSecondary(track: Track?) {
+            val current = media
+            if (selecting || current == null) return
+            selecting = true
+            viewmodel.viewModelScope.launch {
+                try {
+                    if (viewmodel.media !== current) return@launch
+                    viewmodel.player.selectSecondarySubtitle(track)
+                    if (viewmodel.media === current) viewmodel.player.analyzeTracks(current)
+                } finally { selecting = false }
+            }
+        }
         // The visualizer draws in place of the picture, so turning it on turns the video off.
         // Turning it off leaves the video off. A video track from the list brings the video back.
         fun hideVideo() {
@@ -142,6 +154,7 @@ object CardTracks {
                 },
                 enabled = !selecting,
                 onChoose = ::choose,
+                onChooseSecondary = if (viewmodel.player.supportsSecondarySubtitle) ::chooseSecondary else null,
                 onImport = { subtitlePicker.launch() },
                 onSearch = { showSearch = true },
                 // The panel leaves the composition when it closes, so the chosen tab lives in
@@ -168,6 +181,7 @@ internal fun TrackControls(
     onChoose: (Track?, TrackType) -> Unit, onImport: () -> Unit, onSearch: () -> Unit, onClose: () -> Unit,
     enabled: Boolean = true, initialType: TrackType = TrackType.AUDIO, visualizer: VisualizerControls? = null,
     onTypeChange: (TrackType) -> Unit = {},
+    onChooseSecondary: ((Track?) -> Unit)? = null,
 ) {
     val types = listOf(TrackType.AUDIO, TrackType.SUBTITLE) +
         if (supportsVideo || supportsVisualization) listOf(TrackType.VIDEO) else emptyList()
@@ -218,6 +232,30 @@ internal fun TrackControls(
                 }
                 itemsIndexed(shown) { _, track ->
                     TrackRow(track, enabled) { onChoose(track, selectedType) }
+                }
+                // The second subtitle: every subtitle track but the first one.
+                val others = shown.filterNot { it.selected }
+                if (selectedType == TrackType.SUBTITLE && onChooseSecondary != null && others.isNotEmpty()) {
+                    item {
+                        Column {
+                            Rule()
+                            Text(strings.roomSubTrackSecondary, style = Type.note, color = palette.inkDim,
+                                modifier = Modifier.padding(Space.gap))
+                        }
+                    }
+                    item {
+                        val off = others.none { it.secondary }
+                        ListRow(onClick = { onChooseSecondary(null) }, enabled = enabled,
+                            selected = off, minHeight = Space.row, horizontalPadding = Space.gap) {
+                            Icon(Icons.Filled.Block, null, modifier = Modifier.size(20.dp))
+                            RowGap(Space.gap)
+                            Text(strings.roomSubTrackDisable, style = Type.value, modifier = Modifier.weight(1f))
+                            if (off) Icon(CheckGlyph, null, tint = palette.accent, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    itemsIndexed(others) { _, track ->
+                        TrackRow(track, enabled, checked = track.secondary) { onChooseSecondary(track) }
+                    }
                 }
             }
         }
@@ -274,7 +312,7 @@ private fun SwitchRow(title: String, note: String, on: Boolean, onChange: (Boole
 }
 
 @Composable
-private fun TrackRow(track: Track, enabled: Boolean, onClick: () -> Unit) {
+private fun TrackRow(track: Track, enabled: Boolean, checked: Boolean = track.selected, onClick: () -> Unit) {
     val language = remember(track.language) { trackLanguage(track.language) }
     val languageName = if (language.code == "und") strings.roomTrackUnknownLanguage else
         localizedLanguageName(language.code, Localization.lyricist.state.value.languageTag)
@@ -287,7 +325,7 @@ private fun TrackRow(track: Track, enabled: Boolean, onClick: () -> Unit) {
         null -> null
     }
     val title = track.name.takeIf { it.isNotBlank() && it != track.language } ?: languageName
-    ListRow(onClick = onClick, enabled = enabled, selected = track.selected,
+    ListRow(onClick = onClick, enabled = enabled, selected = checked,
         minHeight = 48.dp, horizontalPadding = Space.gap,
         modifier = Modifier.semantics { contentDescription = listOfNotNull(title, languageName.takeUnless { track.type == TrackType.VIDEO }, channels, track.videoDescription, traitLabel).joinToString(", ") }) {
         if (track.type == TrackType.VIDEO) Icon(Icons.Filled.Videocam, null, modifier = Modifier.size(24.dp))
@@ -304,7 +342,7 @@ private fun TrackRow(track: Track, enabled: Boolean, onClick: () -> Unit) {
                     if (track.type == TrackType.AUDIO) "AD" else "SDH")
             }
         }
-        if (track.selected) {
+        if (checked) {
             RowGap(Space.gapTight)
             Icon(CheckGlyph, null, tint = palette.accent, modifier = Modifier.size(16.dp))
         }

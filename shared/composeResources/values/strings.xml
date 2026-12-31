@@ -186,6 +186,7 @@
     <string name="room_scaling_fill_screen">Resize mode: fill screen</string>
     <string name="room_scaling_zoom">Resize mode: zoom</string>
     <string name="room_sub_track_disable">Disable Subtitles</string>
+    <string name="room_sub_track_secondary">Second subtitle</string>
     <string name="room_sub_search_title">Search subtitles</string>
     <string name="room_sub_search_hint">Search by movie or episode name…</string>
     <string name="room_sub_search_no_results">No subtitles found</string>
