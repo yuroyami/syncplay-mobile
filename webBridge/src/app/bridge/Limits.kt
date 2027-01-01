@@ -30,13 +30,13 @@ internal class ConnectionLimits(private val maxTotal: Int, private val maxPerAdd
     fun open(): Int = total
 }
 
-/** Spreads the dials to one server host over time, see [BridgeConfig.dialGapMillis]. */
-internal class DialGate(private val gapMillis: Long, private val maxWaitMillis: Long, private val now: () -> Long) {
+/** Spreads the dials to one server host over time, see [BridgeConfig.dialGap]. */
+internal class DialGate(private val maxWaitMillis: Long, private val now: () -> Long) {
     private val nextFree = HashMap<String, Long>()
 
     /** Books the next turn for [host] and returns the wait until it, or null when the queue is full. */
     @Synchronized
-    fun reserve(host: String): Long? {
+    fun reserve(host: String, gapMillis: Long): Long? {
         val time = now()
         val turn = maxOf(time, nextFree[host] ?: time)
         if (turn - time > maxWaitMillis) return null

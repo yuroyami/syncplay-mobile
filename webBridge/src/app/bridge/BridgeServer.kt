@@ -24,6 +24,7 @@ import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler
 import io.netty.handler.ssl.SslContext
 import io.netty.handler.ssl.SslContextBuilder
 import java.net.InetSocketAddress
+import java.util.concurrent.TimeUnit
 
 /** The longest protocol line, the same 64 KiB as in the app and in its built-in server. */
 internal const val MAX_LINE = 65_536
@@ -31,7 +32,7 @@ internal const val MAX_LINE = 65_536
 /** What the connections of one bridge share. */
 internal class BridgeState(val config: BridgeConfig, val serverTls: SslContext) {
     val limits = ConnectionLimits(config.maxConnections, config.maxPerAddress)
-    val gate = DialGate(config.dialGapMillis, config.maxDialWaitMillis, ::millis)
+    val gate = DialGate(config.maxDialWaitMillis, ::millis)
 }
 
 internal fun millis(): Long = System.nanoTime() / 1_000_000
@@ -47,8 +48,12 @@ class BridgeServer(config: BridgeConfig, serverTls: SslContext = SslContextBuild
 
     val openConnections: Int get() = state.limits.open()
 
+    /** Whether its threads have ended. Until then, they keep the process alive. */
+    internal val isStopped: Boolean get() = group.isTerminated
+
+    /** Throws when it cannot listen, for example because the port is taken. Its threads then end too. */
     fun start() {
-        listener = ServerBootstrap()
+        val binding = ServerBootstrap()
             .group(group)
             .channel(NioServerSocketChannel::class.java)
             .childOption(ChannelOption.TCP_NODELAY, true)
@@ -56,8 +61,15 @@ class BridgeServer(config: BridgeConfig, serverTls: SslContext = SslContextBuild
             .childHandler(object : ChannelInitializer<SocketChannel>() {
                 override fun initChannel(ch: SocketChannel) = pipeline(ch)
             })
-            .bind(state.config.bind, state.config.port).sync().channel()
+            .bind(state.config.bind, state.config.port).awaitUninterruptibly()
+        binding.cause()?.let { failure ->
+            val _ = stopThreads()
+            throw failure
+        }
+        listener = binding.channel()
     }
+
+    private fun stopThreads() = group.shutdownGracefully(0, 2, TimeUnit.SECONDS)
 
     private fun pipeline(ch: SocketChannel) {
         val webSocket = WebSocketServerProtocolConfig.newBuilder()
@@ -82,7 +94,7 @@ class BridgeServer(config: BridgeConfig, serverTls: SslContext = SslContextBuild
 
     override fun close() {
         listener.close().sync()
-        group.shutdownGracefully(0, 2, java.util.concurrent.TimeUnit.SECONDS).sync()
+        stopThreads().sync()
     }
 }
 

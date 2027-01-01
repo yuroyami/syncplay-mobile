@@ -1,6 +1,8 @@
 package app.bridge
 
 import io.netty.handler.ssl.SslContextBuilder
+import java.net.BindException
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
@@ -90,6 +92,15 @@ class BridgeServerTest {
         val config = change(BridgeConfig(targets.toList(), setOf(PAGE), port = 0, dialGapMillis = 1))
         val trust = SslContextBuilder.forClient().trustManager(certificate.trust).build()
         return BridgeServer(config, trust).also { it.start(); open += it }
+    }
+
+    /** A bridge without a port must not stay alive, or the service manager never starts it again. */
+    @Test
+    fun aTakenPortEndsTheBridge() {
+        val taken = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).also(open::add)
+        val bridge = BridgeServer(BridgeConfig(emptyList(), setOf(PAGE), port = taken.localPort))
+        assertFailsWith<BindException> { bridge.start() }
+        waitUntil { bridge.isStopped }
     }
 
     @Test

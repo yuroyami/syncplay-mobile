@@ -17,11 +17,8 @@ data class BridgeConfig(
     val trustProxy: Boolean = false,
     val maxConnections: Int = 500,
     val maxPerAddress: Int = 8,
-    /**
-     * The least time between two dials to one server host. The official server drops connections of
-     * one address that arrive less than 3 seconds apart, and all visitors share the bridge's address.
-     */
-    val dialGapMillis: Long = 3_100,
+    /** The least time between two dials to one server host. Null takes the default of [dialGap]. */
+    val dialGapMillis: Long? = null,
     /** The longest wait for a turn to dial. The web app gives up on a dial after 12 seconds. */
     val maxDialWaitMillis: Long = 7_000,
 ) {
@@ -31,9 +28,18 @@ data class BridgeConfig(
         return targets.firstOrNull { it.port == port && it.host.equals(host, ignoreCase = true) }
     }
 
+    /**
+     * The least time between two dials to [target]. The official server drops connections of one
+     * address that arrive less than 3 seconds apart, and all visitors share the bridge's address.
+     * The Syncplay server program itself has no such limit, so another server needs no gap.
+     */
+    fun dialGap(target: Target): Long = dialGapMillis ?: if (target.host.equals(OFFICIAL_HOST, ignoreCase = true)) 3_100 else 0
+
     companion object {
+        private const val OFFICIAL_HOST = "syncplay.pl"
+
         /** The public servers of the Syncplay project. All of them take TLS. */
-        val OFFICIAL_SERVERS = (8995..8999).map { Target("syncplay.pl", it) }
+        val OFFICIAL_SERVERS = (8995..8999).map { Target(OFFICIAL_HOST, it) }
     }
 }
 
@@ -47,7 +53,8 @@ internal fun parseAddress(address: String): Pair<String, Int>? {
 internal const val USAGE = """
 Synkplay web bridge: carries the Syncplay protocol from a browser to a Syncplay server.
 
-  --origin <url>           The address of your web app. Required. Repeat it for more than one.
+  --origin <url>           The address of the web app that may use the bridge: your own, or the
+                           public one. Required. Repeat it for more than one.
   --server <host:port>     A Syncplay server that visitors may join, over TLS. Repeat it for more
                            than one. Without --server and --plain-server: the official servers.
   --plain-server <host:port>
@@ -59,7 +66,8 @@ Synkplay web bridge: carries the Syncplay protocol from a browser to a Syncplay 
                            reverse proxy.
   --max-connections <n>    All visitors together (500).
   --max-per-address <n>    One visitor address (8).
-  --dial-gap <ms>          The least time between two dials to one server (3100).
+  --dial-gap <ms>          The least time between two dials to one server (3100 for syncplay.pl,
+                           none for another server).
 """
 
 /** Reads the command line. Throws [IllegalArgumentException] with a sentence for the operator. */
@@ -89,6 +97,6 @@ internal fun parseArguments(args: List<String>): BridgeConfig {
             else -> throw IllegalArgumentException("Unknown option: $name")
         }
     }
-    require(origins.isNotEmpty()) { "Name the address of your web app with --origin." }
+    require(origins.isNotEmpty()) { "Name the address of the web app with --origin." }
     return config.copy(targets = targets.ifEmpty { BridgeConfig.OFFICIAL_SERVERS }, origins = origins)
 }

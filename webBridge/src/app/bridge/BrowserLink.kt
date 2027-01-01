@@ -66,7 +66,7 @@ internal class BrowserLink(private val state: BridgeState) : SimpleChannelInboun
         val address = addressKey(visitorAddress(headers))
         if (!state.limits.enter(address)) return end(End.TooMany)
         heldPlace = address
-        val wait = state.gate.reserve(target.host) ?: return end(End.TooMany)
+        val wait = state.gate.reserve(target.host, state.config.dialGap(target)) ?: return end(End.TooMany)
         val _ = ctx.executor().schedule({ if (!ended && browser.isActive) dial(target) }, wait, TimeUnit.MILLISECONDS)
     }
 

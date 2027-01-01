@@ -25,13 +25,26 @@ class LimitsTest {
     @Test
     fun dialsToOneHostWaitForTheirTurn() {
         var now = 1_000L
-        val gate = DialGate(gapMillis = 3_000, maxWaitMillis = 7_000) { now }
-        assertEquals(listOf(0L, 3_000L, 6_000L, null), List(4) { gate.reserve("a") })
-        assertEquals(0L, gate.reserve("b"), "another host has its own turns")
+        val gate = DialGate(maxWaitMillis = 7_000) { now }
+        fun turn(host: String) = gate.reserve(host, gapMillis = 3_000)
+        assertEquals(listOf(0L, 3_000L, 6_000L, null), List(4) { turn("a") })
+        assertEquals(0L, turn("b"), "another host has its own turns")
         now += 4_000
-        assertEquals(5_000L, gate.reserve("a"))
+        assertEquals(5_000L, turn("a"))
         now += 60_000
-        assertEquals(0L, gate.reserve("a"))
+        assertEquals(0L, turn("a"))
+    }
+
+    @Test
+    fun onlyTheOfficialServerNeedsAGap() {
+        fun gaps(vararg more: String): List<Long> {
+            val config = parseArguments(listOf("--origin", "http://localhost", "--server", "Syncplay.pl:8997", "--server", "own.example:8999", *more))
+            return config.targets.map(config::dialGap)
+        }
+        assertEquals(listOf(3_100L, 0L), gaps())
+        assertEquals(listOf(50L, 50L), gaps("--dial-gap", "50"), "the operator's own value counts for every server")
+        val gate = DialGate(maxWaitMillis = 7_000) { 0 }
+        assertEquals(List<Long?>(20) { 0L }, List(20) { gate.reserve("own.example", gapMillis = 0) })
     }
 
     @Test
