@@ -21,13 +21,14 @@ body:
     id: platform
     attributes:
       label: Platform
-      options: [Android, iOS]
+      options: [Android, iOS, Windows, macOS, Linux, Web]
     validations:
       required: true
   - type: input
     id: device
     attributes:
       label: Device and OS version
+      description: For the web app, add the name and the version of your browser.
       placeholder: "Pixel 7, Android 15"
     validations:
       required: true
@@ -36,7 +37,7 @@ body:
     attributes:
       label: Video engine
       description: Settings, or the picker on the home screen.
-      options: [ExoPlayer, mpv, KitePlayer, AVPlayer, VLCKit, "Not sure"]
+      options: [ExoPlayer, mpv, KitePlayer, AVPlayer, VLCKit, "Browser (web app)", "Not sure"]
     validations:
       required: true
   - type: input
