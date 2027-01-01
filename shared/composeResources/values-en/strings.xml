@@ -862,6 +862,7 @@
     <!-- %1$s is a local address with its port, such as 127.0.0.1:8999. -->
     <string name="connect_host_join_note">Join lands on your own server at %1$s.</string>
     <string name="connect_custom_tip">The address and port the host gave you. Official servers are syncplay.pl on ports 8995 to 8999; a friend hosting from this app shares an address like 192.168.1.20:8999. Add the password only if the host set one.</string>
+    <string name="connect_custom_tip_web">The address and port the host gave you. In a browser, this works only if the server runs the Synkplay web bridge. If you run the server, the setup guide is on Synkplay's GitHub page. To join a friend who hosts from this app, use the app. Add the password only if the host set one.</string>
     <string name="engine_desc_exoplayer">Google's Media3 player, part of Android. Video is decoded by the device's own hardware. Comes with a tiny audio-only FFmpeg enhancer to play all types of audio files.</string>
     <string name="engine_desc_mpv">libmpv (the engine inside desktop mpv) powered by the full FFmpeg engine with dav1d and libass. Uses the device's hardware decoder when it can and software when it must. The pick for anime and MKV rips and probably everything else.</string>
     <string name="engine_desc_kiteplayer">Written by Synkplay's own developer on the full FFmpeg, with dav1d and libass. Designed to match mpv in terms of features and performance. Still experimental: if something looks off, switch engine.</string>

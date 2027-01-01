@@ -69,7 +69,7 @@ The installers are not signed by Apple or Microsoft yet, so the system asks you 
 - **IzzyOnDroid** has a smaller build with ExoPlayer only. The GitHub release also has it. Android treats it as a separate app instead of an update to the full one, which means the two can sit side by side with their own settings.
 - **On iPhone and iPad**, use the App Store. To sideload instead, [set up AltStore Classic](https://faq.altstore.io/) and tap **AltSource** above.
 - **On a computer**, the installed app plays many more formats. The web app plays only what your browser can play. MP4 with H.264 is a safe choice, and AVI does not work.
-- **The web app** has no voice chat, and it cannot host a room. You can also [host the web app yourself](docs/DEVELOPING.md#web).
+- **The web app** has no voice chat, and it cannot host a room. It joins the official servers, and other servers that [run the web bridge](docs/WEB_BRIDGE.md). You can also [host the web app yourself](docs/DEVELOPING.md#web).
 
 </details>
 
@@ -111,6 +111,13 @@ You decide whether the room sees your file name and size as they are, hashed, or
 Leave the room, pick another video player on Home (Synkplay calls them engines) and join again. Home shows what each engine supports, and the [engine table](docs/DEVELOPING.md#engine-capabilities) compares them all.
 
 The default engine is mpv in the full Android app, ExoPlayer in the IzzyOnDroid app and VLCKit on iOS. KitePlayer is still experimental, and AVPlayer cannot load subtitle files.
+
+</details>
+
+<details>
+<summary><b>The web app cannot connect to my own Syncplay server</b></summary>
+
+A browser cannot talk to a Syncplay server by itself. [Set up the web bridge](docs/WEB_BRIDGE.md), a small program that runs next to your server. Your friends then type the same address and port as in the other apps.
 
 </details>
 

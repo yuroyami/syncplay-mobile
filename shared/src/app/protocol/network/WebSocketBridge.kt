@@ -24,6 +24,13 @@ internal object WebSocketBridge {
     fun directUrl(pageIsSecure: Boolean, host: String, port: Int): String =
         "${if (pageIsSecure) "wss" else "ws"}://${bracketed(host)}:$port"
 
+    /**
+     * The bridge that runs next to a Syncplay server, on the server's own host and the https port.
+     * People set it up at this path (docs/WEB_BRIDGE.md), so the path can never change.
+     */
+    fun serverBridgeUrl(host: String, port: Int): String =
+        "wss://${bracketed(host)}/synkplay-bridge/?server=${bracketed(host)}:$port"
+
     /** An IPv6 address needs brackets before a port. */
     private fun bracketed(host: String): String = if (':' in host && !host.startsWith("[")) "[$host]" else host
 
@@ -49,5 +56,14 @@ internal object WebSocketBridge {
     }
 }
 
-/** The bridge ended the connection before the server took it. */
-internal class BridgeFailure(val closeCode: Int) : Exception("The bridge closed the connection with code $closeCode")
+/** The bridge ended the connection before the server took it, or no bridge answered. */
+internal class BridgeFailure(val closeCode: Int) : Exception("The bridge closed the connection with code $closeCode") {
+
+    /** Whether a bridge chose the code. A browser reports a missing bridge as [NO_ANSWER]. */
+    val isFromBridge: Boolean get() = closeCode in 4000..4999
+
+    companion object {
+        /** The code that a browser gives to a WebSocket that never opened. */
+        const val NO_ANSWER = 1006
+    }
+}

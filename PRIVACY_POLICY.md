@@ -42,6 +42,10 @@ list above through a web bridge, a small server that the operator of the website
 passes the data on to the Syncplay server and does not store it. The Syncplay server sees the IP
 address of the bridge instead of yours.
 
+The bridge of the website serves only some servers. For another server, the web app looks for a web
+bridge at the address of that server. The people who run the server then see your IP address, as they
+do when you join from the other apps.
+
 ### A server that you host
 
 With **Host mine** on Home, your device runs a Syncplay server. The people who join send the data

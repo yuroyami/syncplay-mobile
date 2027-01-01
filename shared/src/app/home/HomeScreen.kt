@@ -388,7 +388,11 @@ fun HomeScreenUI(viewmodel: HomeViewmodel) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.gapTight)) {
                         FormLabel(
                             text = strings.connectServer,
-                            tip = if (mode == ServerMode.Custom) strings.connectCustomTip else null,
+                            tip = when {
+                                mode != ServerMode.Custom -> null
+                                platform == Platform.Web -> strings.connectCustomTipWeb
+                                else -> strings.connectCustomTip
+                            },
                         )
                         Segmented(
                             options = listOfNotNull(strings.connectOfficial, strings.connectCustom, strings.connectHostMine.takeIf { hostingSupported }),

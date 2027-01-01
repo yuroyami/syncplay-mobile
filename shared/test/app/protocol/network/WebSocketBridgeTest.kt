@@ -15,6 +15,12 @@ class WebSocketBridgeTest {
     }
 
     @Test
+    fun theBridgeOfAServerIsOnItsOwnHost() {
+        assertEquals("wss://own.example/synkplay-bridge/?server=own.example:8999", WebSocketBridge.serverBridgeUrl("own.example", 8999))
+        assertEquals("wss://[::1]/synkplay-bridge/?server=[::1]:8999", WebSocketBridge.serverBridgeUrl("::1", 8999))
+    }
+
+    @Test
     fun aDirectSocketFollowsTheSchemeOfThePage() {
         assertEquals("ws://192.168.1.5:8999", WebSocketBridge.directUrl(pageIsSecure = false, "192.168.1.5", 8999))
         assertEquals("wss://[fe80::1]:8999", WebSocketBridge.directUrl(pageIsSecure = true, "fe80::1", 8999))

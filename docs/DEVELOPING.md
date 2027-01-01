@@ -351,6 +351,9 @@ TCP. So the web app needs the **web bridge**: a small server program, in [`webBr
 that carries each line between a browser and a Syncplay server. A room that a Synkplay app hosts on
 your own network needs no bridge.
 
+The bridge of the public web app connects only to the official servers. People who run their own
+Syncplay server can run a bridge next to it. [The guide for them](WEB_BRIDGE.md) has the steps.
+
 ### Run it on your computer
 
 1. Download the web files of KitePlayer, then build the web app and the bridge:
@@ -448,14 +451,19 @@ The bridge is not an open proxy. [`SECURITY.md`](../SECURITY.md) has the rules t
 - It takes connections only from the pages that `--origin` names.
 - The first line must be a Syncplay `Hello`. A line that is not Syncplay JSON closes the connection.
 - It limits the connections of one visitor, the connections in total, and the lines per second.
-- It leaves about 3 seconds between two connections to one server host. The official server refuses
-  one address that connects faster, and all visitors of a bridge share its address. So one bridge
-  brings about 20 people per minute into rooms of the official servers.
+- It leaves about 3 seconds between two connections to the official server, which refuses one address
+  that connects faster. All visitors of a bridge share its address. So one bridge brings about 20
+  people per minute into rooms of the official servers. Other servers have no such gap, unless you set
+  one with `--dial-gap`.
 
 ### How it works
 
 - **Servers.** `WebSocketNetworkManager` sends the same JSON lines as the other apps, over a
   WebSocket. `WebSocketBridge` makes the address of the bridge and reads its close codes.
+- **The way to a server.** `WebSocketRoute` asks the bridge of the page first. When that bridge does not
+  allow the server, a page on https asks the host of the server for a bridge of its own, at
+  `wss://<host>/synkplay-bridge/`. With no answer there, the room shows that this website cannot
+  connect to the server.
 - **Without a bridge.** The app's own built-in server takes TCP and WebSocket clients on one port. It
   looks at the first bytes of each connection (`WebSocketGate` on Android and the desktop,
   `ClientLines` on iOS). A page on http, or from localhost, joins it directly when the page has no
@@ -641,8 +649,8 @@ release before any upload.
   keychain before `./kotlin do packageDesktop -m desktopApp`.
 - The GitHub release waits for the builds, including enabled desktop builds. It does not wait for
   the store uploads.
-- The GitHub release gets the APKs, the IPA and any desktop installers. The AAB goes only to the
-  Play upload job.
+- The GitHub release gets the APKs, the IPA, the [web bridge](WEB_BRIDGE.md) and any desktop
+  installers. The AAB goes only to the Play upload job.
 
 To make a release:
 

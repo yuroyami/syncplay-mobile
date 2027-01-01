@@ -139,6 +139,9 @@ If you contribute, these rules are not optional.
 - **The web bridge reads what it carries.** It ends the encryption of the page and starts a new one
   to the server, so its operator can read the room, as the operator of a Syncplay server can. It
   must not log or store a room line.
+- **The web app uses the bridge of a server only over https, and only at the host of that server.** The
+  certificate then proves that the bridge belongs to the people who run the server. Never let a
+  server, a room or a link name another address for a bridge.
 - **The hosted server takes the WebSocket of any web page** and does not check its `Origin` header,
   because the web app has no fixed address. So a page that is open on the host's network can try to
   join, as any TCP client can. The server password keeps both out.

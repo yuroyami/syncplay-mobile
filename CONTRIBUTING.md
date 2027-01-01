@@ -543,6 +543,9 @@ the playlist) and `List` (the user list).
   connected. Before that, a dial that fails looks like a lost connection instead of a failed one.
 - `WebSocketBridge` in `shared` and `BrowserLink` in `webBridge` hold the same close codes and the
   same ready message. The two modules share no code, so change both together.
+- People run older versions of the bridge next to their own servers, while the web app is always the
+  newest. So never change the path `/synkplay-bridge/`, the `server` query, the ready message or the
+  meaning of a close code. Only add to them (#331).
 - `Hello`, `State`, the TLS request and every `List` request never go into the replay queue for a
   reconnect. A replayed `State` carries an old position and pulls the room back.
 - The reconnect re-anchor (`resetSyncAnchorForReconnect`) also clears the ignore counters. The

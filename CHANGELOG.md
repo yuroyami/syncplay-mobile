@@ -11,6 +11,7 @@ Written for people who use the app. The full engineering history is in the commi
 - Android: picture-in-picture now also opens when you leave the app from a room with no video loaded. The window shows the room artwork and the newest chat messages. This does not apply to a room that you watch alone.
 - Android: fixed the status strip at the top of the portrait room, which could turn white and move when the keyboard or the GIF panel opened, on some phones.
 - Android: page links (YT, SoundCloud and others) now play only in the ExoPlayer-only APK. The Google Play app and the full APK no longer play them, and play only links that point directly at a media file or stream. The desktop app still plays page links.
+- Synkplay for the web can now join rooms on your own Syncplay server. For this, you run the web bridge next to your server, a small program that is now part of each release. The official servers need nothing new. (#331, issue by @CogumeloNoGIT)
 - The "Did ya know?" tips no longer open at the start, and their setting is gone.
 - The App Store and Google Play may now ask you for a review when the app starts, but never on the first start. The ExoPlayer-only APK never asks.
 - Fixed the connection to servers that answered "This server does not support TLS" although they do support it. (#252)
