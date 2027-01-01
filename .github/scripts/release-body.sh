@@ -108,6 +108,7 @@ IPA=$(asset "*-ios.ipa")
 DMG=$(asset "*.dmg")
 MSI=$(asset "*.msi")
 DEB=$(asset "*.deb")
+BRIDGE=$(asset "*-web-bridge.jar")
 
 # Pin images to this checkout's commit. A version tag may predate new artwork on a rerun.
 # Old release pages still keep immutable image URLs if the assets later move.
@@ -115,6 +116,7 @@ ASSET_COMMIT=$(git rev-parse --verify HEAD)
 RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${ASSET_COMMIT}"
 ALTSTORE="https://celloserenity.github.io/altdirect/?url=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/refs/heads/master/altstore_yuroyami.json"
 WEBLATE="https://hosted.weblate.org/engage/syncplay-mobile/"
+WEB_APP="https://synkplay.vps.webdock.cloud"
 
 {
   # Logo on the left, store buttons in a 2x2 grid.
@@ -200,6 +202,15 @@ WEBLATE="https://hosted.weblate.org/engage/syncplay-mobile/"
       printf '<tr><td width="%s">%s</td><td width="%s" align="center"><a href="%s/%s"><b>%s</b></a><br><sub>%s</sub></td></tr>\n' \
         "$COL" "$label" "$COL" "$BASE" "$file" "$file" "$(size_mb "$FILES/$file")"
     done
+    echo "</table>"
+    echo
+  fi
+
+  if [ -n "$BRIDGE" ]; then
+    echo "<table>"
+    printf '<tr><th width="%s">For your own Syncplay server</th></tr>\n' "$((COL * 2))"
+    printf '<tr><td align="center"><a href="%s/%s"><b>%s</b></a><br><sub>%s</sub><br><br>The web bridge lets <a href="%s">Synkplay for the web</a> join rooms on your server. To set it up, follow the <a href="https://github.com/%s/blob/master/docs/WEB_BRIDGE.md">guide</a>.</td></tr>\n' \
+      "$BASE" "$BRIDGE" "$BRIDGE" "$(size_mb "$FILES/$BRIDGE")" "$WEB_APP" "$GITHUB_REPOSITORY"
     echo "</table>"
     echo
   fi

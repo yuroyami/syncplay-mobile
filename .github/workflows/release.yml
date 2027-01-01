@@ -109,6 +109,18 @@ jobs:
       - name: Run the web bridge tests
         run: ./kotlin test -m webBridge
 
+      # People run this file next to their own Syncplay server, so that the web app can join it
+      # (docs/WEB_BRIDGE.md). It is a Java program, so one file works on every system.
+      - name: Package the web bridge
+        run: ./kotlin package -m webBridge -f executable-jar
+
+      - name: Upload the web bridge
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-bridge
+          if-no-files-found: error
+          path: build/tasks/_webBridge_executableJarJvm/webBridge-jvm-executable.jar
+
       # The licences screen reads a committed file. It must list the libraries that the app ships
       # now. The check runs on the Mac, because it also reads the dependency graph of the iOS code.
       - name: Check the licences file
@@ -738,6 +750,8 @@ jobs:
           cp artifacts/desktop-macos/*.dmg release-files/ 2>/dev/null || echo "no macOS installer"
           cp artifacts/desktop-windows/*.msi release-files/ 2>/dev/null || echo "no Windows installer"
           cp artifacts/desktop-linux/*.deb release-files/ 2>/dev/null || echo "no Linux installer"
+          # No version in this name: docs/WEB_BRIDGE.md links to the file of the latest release.
+          cp artifacts/web-bridge/webBridge-jvm-executable.jar release-files/synkplay-web-bridge.jar
           echo "Release files:"
           ls -lh release-files/
 
