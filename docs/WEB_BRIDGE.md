@@ -22,7 +22,7 @@ The examples use `syncplay.example.org` and port `8999`. Put your own name and p
 
 ## 1. Start the bridge
 
-Download the bridge from the latest release. It is part of each release from 0.28.1 on.
+Download the bridge from the latest release. It is part of each release from 0.28.0 on.
 
 ```bash
 sudo mkdir -p /opt/synkplay
